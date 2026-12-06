@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../tokens.dart';
 import '../student.dart';
 import '../widgets/pressable.dart';
 
@@ -17,6 +18,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final _ = Theme.of(context); // rebuild when light/dark changes (colours come from tokens.dart)
     final t = lang.t;
     return ListenableBuilder(
       listenable: lang,
@@ -44,16 +46,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 child: SoftCard(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   child: Row(children: [
-                    SizedBox(width: 30, child: Text('${s.roll}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF64748B)))),
+                    SizedBox(width: 30, child: Text('${s.roll}', style: TextStyle(fontWeight: FontWeight.w800, color: T.mutedFg))),
                     Expanded(child: Text(s.name, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800))),
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 140),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: absent ? const Color(0xFFFFE4E6) : const Color(0xFFDCFCE7),
+                        color: absent ? T.destructive.withValues(alpha: 0.12) : T.success.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: Text(absent ? t('Absent') : t('Present'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: absent ? const Color(0xFFBE123C) : const Color(0xFF15803D))),
+                      child: Text(absent ? t('Absent') : t('Present'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: absent ? T.expenseText : T.success)),
                     ),
                   ]),
                 ),

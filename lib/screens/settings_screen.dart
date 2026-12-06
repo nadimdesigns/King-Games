@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../tokens.dart';
 import '../widgets/pressable.dart';
 import 'recycle_bin_screen.dart';
 
@@ -9,9 +10,11 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final _ = Theme.of(context); // rebuild when light/dark changes (colours come from tokens.dart)
     return ListenableBuilder(
       listenable: Listenable.merge([lang, themeMode, store]),
       builder: (context, _) {
+        final _ = Theme.of(context);
         final t = lang.t;
         final dark = themeMode.value == ThemeMode.dark;
         return SafeArea(
@@ -34,7 +37,7 @@ class SettingsScreen extends StatelessWidget {
                   const Icon(Icons.translate_rounded),
                   const SizedBox(width: 12),
                   Expanded(child: Text(t('Language'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800))),
-                  Text(lang.bn ? 'বাংলা' : 'English', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2F6FED))),
+                  Text(lang.bn ? 'বাংলা' : 'English', style: TextStyle(fontWeight: FontWeight.w800, color: T.primary)),
                 ]),
               ),
             ),
@@ -46,7 +49,7 @@ class SettingsScreen extends StatelessWidget {
                   const Icon(Icons.delete_outline_rounded),
                   const SizedBox(width: 12),
                   Expanded(child: Text(t('Recycle Bin'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800))),
-                  Text('${store.trash.length}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFDC2626))),
+                  Text('${store.trash.length}', style: TextStyle(fontWeight: FontWeight.w800, color: T.destructive)),
                 ]),
               ),
             ),
@@ -55,7 +58,7 @@ class SettingsScreen extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(t('Smooth UI preview'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                Text(t('No database, no internet: every screen runs on sample data.'), style: const TextStyle(fontSize: 13.5, height: 1.35, color: Color(0xFF64748B))),
+                Text(t('No database, no internet: every screen runs on sample data.'), style: TextStyle(fontSize: 13.5, height: 1.35, color: T.mutedFg)),
               ]),
             ),
           ]),

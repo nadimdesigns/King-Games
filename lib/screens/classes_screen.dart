@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../tokens.dart';
 import '../data.dart';
 import '../widgets/pressable.dart';
 import 'students_screen.dart';
@@ -11,6 +12,7 @@ class ClassesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final _ = Theme.of(context); // rebuild when light/dark changes (colours come from tokens.dart)
     final t = lang.t;
     final list = ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -26,19 +28,19 @@ class ClassesScreen extends StatelessWidget {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: BoxDecoration(color: const Color(0xFF2F6FED).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: T.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
                   alignment: Alignment.center,
-                  child: Text('${i + 1}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF2F6FED))),
+                  child: Text('${i + 1}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: T.primary)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(lang.bn ? c.nameBn : c.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
-                    Text('${c.students} ${t('students')} · ${c.teacher}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                    Text('${c.students} ${t('students')} · ${c.teacher}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: T.mutedFg)),
                   ]),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+                Icon(Icons.chevron_right_rounded, color: T.mutedFg),
               ]),
             ),
           ),

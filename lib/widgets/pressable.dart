@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens.dart';
+
 /// A tap target that reacts on finger-DOWN (scales to 0.97 at once, like an iOS control) and fires on finger-UP with a light haptic.
 class Pressable extends StatefulWidget {
   const Pressable({super.key, required this.child, required this.onTap, this.haptic = true});
@@ -19,6 +21,7 @@ class _PressableState extends State<Pressable> {
 
   @override
   Widget build(BuildContext context) {
+    final _ = Theme.of(context); // rebuild when light/dark changes (colours come from tokens.dart)
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => _set(true),
@@ -38,19 +41,25 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// The white card used everywhere (full white in light mode, white at 12 % in dark mode: same rule as the real app).
+/// The card: `--card` fill + 1 px `--border` (Hisab Nikash has no shadows). `kind` gives the blue revenue tint or the red expense / due tint.
+enum CardKind { plain, revenue, expense }
+
 class SoftCard extends StatelessWidget {
-  const SoftCard({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.tint});
+  const SoftCard({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.kind = CardKind.plain});
   final Widget child;
   final EdgeInsets padding;
-  final Color? tint;
+  final CardKind kind;
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final _ = Theme.of(context); // rebuild when light/dark changes (colours come from tokens.dart)
+    final gradient = switch (kind) { CardKind.revenue => T.revenueGradient, CardKind.expense => T.expenseGradient, _ => null };
+    final border = switch (kind) { CardKind.revenue => T.revenueBorder, CardKind.expense => T.expenseBorder, _ => T.border };
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: tint ?? (dark ? const Color(0x1FFFFFFF) : Colors.white),
+        color: gradient == null ? T.card : null,
+        gradient: gradient == null ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: gradient),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: border),
       ),
       child: Padding(padding: padding, child: child),
     );

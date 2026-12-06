@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../tokens.dart';
 import '../data.dart';
 import '../student.dart';
 import '../widgets/avatar.dart';
@@ -26,18 +27,20 @@ class _ProfileSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final _ = Theme.of(context); // rebuild when light/dark changes (colours come from tokens.dart)
     return ListenableBuilder(
       listenable: Listenable.merge([store, lang]),
       builder: (context, _) {
+        final _ = Theme.of(context);
         final s = store.byId(id);
         final t = lang.t;
         if (s == null) return const SizedBox(height: 120);
         Widget row(IconData i, String label, String v) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(children: [
-                Icon(i, size: 20, color: const Color(0xFF64748B)),
+                Icon(i, size: 20, color: T.mutedFg),
                 const SizedBox(width: 12),
-                Text(t(label), style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+                Text(t(label), style: TextStyle(fontSize: 13, color: T.mutedFg)),
                 const SizedBox(width: 12),
                 Expanded(child: Text(v.isEmpty ? '—' : v, textAlign: TextAlign.end, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700))),
               ]),
@@ -49,7 +52,7 @@ class _ProfileSheet extends StatelessWidget {
             const SizedBox(height: 12),
             Text(s.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            Text('${s.className} · ${t('Roll')} ${s.roll}', style: const TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+            Text('${s.className} · ${t('Roll')} ${s.roll}', style: TextStyle(color: T.mutedFg, fontWeight: FontWeight.w600)),
             const SizedBox(height: 16),
             row(Icons.phone_rounded, 'Phone', s.phone),
             row(Icons.family_restroom_rounded, 'Guardian', s.guardian),
@@ -61,7 +64,7 @@ class _ProfileSheet extends StatelessWidget {
                   onPressed: () => showEditStudent(context, s),
                   icon: const Icon(Icons.edit_rounded, size: 18),
                   label: Text(t('Edit')),
-                  style: _ghost(const Color(0xFF2F6FED)),
+                  style: _ghost(T.primary),
                 ),
               ),
               const SizedBox(width: 12),
@@ -70,7 +73,7 @@ class _ProfileSheet extends StatelessWidget {
                   onPressed: () => _confirmDelete(context, s),
                   icon: const Icon(Icons.delete_outline_rounded, size: 18),
                   label: Text(t('Delete')),
-                  style: _ghost(const Color(0xFFDC2626)),
+                  style: _ghost(T.destructive),
                 ),
               ),
             ]),
@@ -102,7 +105,7 @@ Future<void> _confirmDelete(BuildContext context, Student s) async {
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('Cancel'))),
         FilledButton(
           onPressed: () => Navigator.pop(ctx, true),
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+          style: FilledButton.styleFrom(backgroundColor: T.destructive),
           child: Text(t('Delete')),
         ),
       ],
@@ -173,6 +176,7 @@ class _EditDialogState extends State<_EditDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final _ = Theme.of(context); // rebuild when light/dark changes (colours come from tokens.dart)
     final t = lang.t;
     InputDecoration deco(String l) => InputDecoration(labelText: t(l), isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)));
     final preview = widget.student.copyWith(avatarUrl: _photo?.path ?? widget.student.avatarUrl);
@@ -183,7 +187,7 @@ class _EditDialogState extends State<_EditDialog> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           GestureDetector(onTap: _pick, child: Stack(alignment: Alignment.bottomRight, children: [
             StudentAvatar(preview, radius: 40),
-            const CircleAvatar(radius: 13, backgroundColor: Color(0xFF2F6FED), child: Icon(Icons.camera_alt_rounded, size: 14, color: Colors.white)),
+            CircleAvatar(radius: 13, backgroundColor: T.primary, child: Icon(Icons.camera_alt_rounded, size: 14, color: Colors.white)),
           ])),
           TextButton(onPressed: _pick, child: Text(t('Change photo'))),
           TextField(controller: _name, decoration: deco('Name')),

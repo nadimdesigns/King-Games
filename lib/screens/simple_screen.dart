@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../tokens.dart';
 import '../widgets/pressable.dart';
 
 /// A placeholder page for the screens that are not part of this smoothness preview (only the slide-in matters).
@@ -10,6 +11,7 @@ class SimpleScreen extends StatelessWidget {
   final IconData icon;
   @override
   Widget build(BuildContext context) {
+    final _ = Theme.of(context); // rebuild when light/dark changes (colours come from tokens.dart)
     return ListenableBuilder(
       listenable: lang,
       builder: (context, _) => Scaffold(
@@ -22,7 +24,7 @@ class SimpleScreen extends StatelessWidget {
                 onTap: () {},
                 child: SoftCard(
                   child: Row(children: [
-                    Icon(icon, color: const Color(0xFF2F6FED)),
+                    Icon(icon, color: T.primary),
                     const SizedBox(width: 12),
                     Expanded(child: Text('${lang.t(title)} · $i', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800))),
                   ]),

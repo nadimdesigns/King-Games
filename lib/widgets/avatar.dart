@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens.dart';
+
 import '../student.dart';
 
 /// The student's photo (Supabase URL or a local file), or a soft coloured initials circle when there is none.
@@ -12,7 +14,7 @@ class StudentAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = Colors.primaries[s.id.hashCode.abs() % Colors.primaries.length];
+    final _ = Theme.of(context); // rebuild when light/dark changes (colours come from tokens.dart)
     final url = s.avatarUrl;
     ImageProvider? img;
     if (url != null && url.isNotEmpty) {
@@ -20,9 +22,9 @@ class StudentAvatar extends StatelessWidget {
     }
     return CircleAvatar(
       radius: radius,
-      backgroundColor: base.withValues(alpha: 0.18),
+      backgroundColor: T.accent,
       foregroundImage: img,
-      child: Text(s.name.isEmpty ? '?' : s.name[0].toUpperCase(), style: TextStyle(fontSize: radius * 0.8, fontWeight: FontWeight.w700, color: base.shade700)),
+      child: Text(s.name.isEmpty ? '?' : s.name[0].toUpperCase(), style: TextStyle(fontSize: radius * 0.8, fontWeight: FontWeight.w700, color: T.primary)),
     );
   }
 }

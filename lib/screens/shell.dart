@@ -19,6 +19,7 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
+    final _ = Theme.of(context); // rebuild when light/dark changes (colours come from tokens.dart)
     final t = lang.t;
     return Scaffold(
       body: IndexedStack(index: _i, children: const [HomeScreen(), ClassesScreen(), StudentsScreen(), SettingsScreen()]),

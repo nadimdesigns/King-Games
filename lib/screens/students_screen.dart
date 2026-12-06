@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../tokens.dart';
 import '../widgets/avatar.dart';
 import 'student_sheet.dart';
 import '../widgets/pressable.dart';
@@ -18,9 +19,11 @@ class _StudentsScreenState extends State<StudentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final _ = Theme.of(context); // rebuild when light/dark changes (colours come from tokens.dart)
     return ListenableBuilder(
       listenable: Listenable.merge([lang, store]),
       builder: (context, _) {
+        final _ = Theme.of(context);
         final t = lang.t;
         final all = store.active;
         final base = widget.onlyClass == null ? all : all.where((s) => s.className == widget.onlyClass).toList();
@@ -61,7 +64,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(s.name, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-                              Text('${s.className} · ${t('Roll')} ${s.roll}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                              Text('${s.className} · ${t('Roll')} ${s.roll}', style: TextStyle(fontSize: 12.5, color: T.mutedFg)),
                             ]),
                           ),
                         ]),

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../tokens.dart';
 import '../student.dart';
 import '../widgets/avatar.dart';
 import '../widgets/pressable.dart';
@@ -11,9 +12,11 @@ class RecycleBinScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final _ = Theme.of(context); // rebuild when light/dark changes (colours come from tokens.dart)
     return ListenableBuilder(
       listenable: Listenable.merge([store, lang]),
       builder: (context, _) {
+        final _ = Theme.of(context);
         final t = lang.t;
         final items = store.trash;
         return Scaffold(
@@ -21,9 +24,9 @@ class RecycleBinScreen extends StatelessWidget {
           body: items.isEmpty
               ? Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.delete_outline_rounded, size: 56, color: Color(0xFF94A3B8)),
+                    Icon(Icons.delete_outline_rounded, size: 56, color: T.mutedFg),
                     const SizedBox(height: 10),
-                    Text(t('Recycle Bin is empty'), style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+                    Text(t('Recycle Bin is empty'), style: TextStyle(fontWeight: FontWeight.w700, color: T.mutedFg)),
                   ]),
                 )
               : ListView.separated(
@@ -41,7 +44,7 @@ class RecycleBinScreen extends StatelessWidget {
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
-                              Text('${s.className} · ${t('Roll')} ${s.roll}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                              Text('${s.className} · ${t('Roll')} ${s.roll}', style: TextStyle(fontSize: 12.5, color: T.mutedFg)),
                             ]),
                           ),
                           IconButton(
@@ -50,12 +53,12 @@ class RecycleBinScreen extends StatelessWidget {
                               HapticFeedback.selectionClick();
                               store.restore(s);
                             },
-                            icon: const Icon(Icons.restore_rounded, color: Color(0xFF16A34A)),
+                            icon: Icon(Icons.restore_rounded, color: T.success),
                           ),
                           IconButton(
                             tooltip: t('Delete permanently'),
                             onPressed: () => _confirmPurge(context, s),
-                            icon: const Icon(Icons.delete_forever_rounded, color: Color(0xFFDC2626)),
+                            icon: Icon(Icons.delete_forever_rounded, color: T.destructive),
                           ),
                         ]),
                       ),
@@ -80,7 +83,7 @@ Future<void> _confirmPurge(BuildContext context, Student s) async {
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('Cancel'))),
         FilledButton(
           onPressed: () => Navigator.pop(ctx, true),
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+          style: FilledButton.styleFrom(backgroundColor: T.destructive),
           child: Text(t('Delete permanently')),
         ),
       ],
