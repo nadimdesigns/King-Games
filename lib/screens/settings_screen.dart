@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../widgets/pressable.dart';
+import 'recycle_bin_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -9,7 +10,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([lang, themeMode]),
+      listenable: Listenable.merge([lang, themeMode, store]),
       builder: (context, _) {
         final t = lang.t;
         final dark = themeMode.value == ThemeMode.dark;
@@ -34,6 +35,18 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(child: Text(t('Language'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800))),
                   Text(lang.bn ? 'বাংলা' : 'English', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2F6FED))),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Pressable(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecycleBinScreen())),
+              child: SoftCard(
+                child: Row(children: [
+                  const Icon(Icons.delete_outline_rounded),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(t('Recycle Bin'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800))),
+                  Text('${store.trash.length}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFDC2626))),
                 ]),
               ),
             ),

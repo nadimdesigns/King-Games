@@ -8,11 +8,12 @@ import 'theme.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const SchoolzeeApp());
+  store.load();
+  runApp(const ShikkhaLoyApp());
 }
 
-class SchoolzeeApp extends StatelessWidget {
-  const SchoolzeeApp({super.key});
+class ShikkhaLoyApp extends StatelessWidget {
+  const ShikkhaLoyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +21,7 @@ class SchoolzeeApp extends StatelessWidget {
       listenable: Listenable.merge([lang, themeMode]),
       builder: (context, _) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'SchoolZee',
+        title: 'ShikkhaLoy',
         themeMode: themeMode.value,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),

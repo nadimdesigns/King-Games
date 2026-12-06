@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
-import '../data.dart';
+import '../student.dart';
 import '../widgets/pressable.dart';
 
 class AttendanceScreen extends StatefulWidget {
@@ -12,8 +12,8 @@ class AttendanceScreen extends StatefulWidget {
 }
 
 class _AttendanceScreenState extends State<AttendanceScreen> {
-  late final List<Student> _list = students.where((s) => s.className == 'Class 6').toList();
-  late final Set<int> _absent = {};
+  late final List<Student> _list = store.active.where((s) => s.className == 'Class 6').toList();
+  final Set<String> _absent = {};
 
   @override
   Widget build(BuildContext context) {

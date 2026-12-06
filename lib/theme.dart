@@ -17,6 +17,7 @@ ThemeData buildTheme(Brightness b) {
   final scheme = ColorScheme.fromSeed(seedColor: brand, brightness: b);
   return ThemeData(
     useMaterial3: true,
+    fontFamily: 'Comfortaa',
     colorScheme: scheme,
     scaffoldBackgroundColor: dark ? darkPage : softBlue,
     pageTransitionsTheme: _iosTransitions,
@@ -28,7 +29,7 @@ ThemeData buildTheme(Brightness b) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: dark ? Colors.white : const Color(0xFF14213D)),
+      titleTextStyle: TextStyle(fontFamily: 'Comfortaa', fontSize: 22, fontWeight: FontWeight.w700, color: dark ? Colors.white : const Color(0xFF14213D)),
     ),
     navigationBarTheme: NavigationBarThemeData(
       height: 66,

@@ -30,11 +30,15 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --release
+      - name: Build APK
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: flutter build apk --release --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
       - name: Publish release flutter-latest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk SchoolzeeFlutter.apk
+          cp build/app/outputs/flutter-apk/app-release.apk ShikkhaLoy.apk
           gh release delete flutter-latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create flutter-latest SchoolzeeFlutter.apk --title "SchoolZee Flutter preview (latest)" --notes "Commit ${GITHUB_SHA::7}. No database, no internet: sample data only." --latest --target "$GITHUB_SHA"
+          gh release create flutter-latest ShikkhaLoy.apk --title "ShikkhaLoy (latest)" --notes "Commit ${GITHUB_SHA::7}. Sample data unless the Supabase secrets are set." --latest --target "$GITHUB_SHA"

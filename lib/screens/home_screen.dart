@@ -5,6 +5,7 @@ import '../widgets/pressable.dart';
 import 'attendance_screen.dart';
 import 'classes_screen.dart';
 import 'notifications_screen.dart';
+import 'recycle_bin_screen.dart';
 import 'students_screen.dart';
 import 'simple_screen.dart';
 
@@ -24,6 +25,7 @@ class HomeScreen extends StatelessWidget {
       _Tile('Exam Result', Icons.emoji_events_rounded, const Color(0xFFDB2777), () => open(const SimpleScreen(title: 'Exam Result', icon: Icons.emoji_events_rounded))),
       _Tile('Class Routine', Icons.schedule_rounded, const Color(0xFF0891B2), () => open(const SimpleScreen(title: 'Class Routine', icon: Icons.schedule_rounded))),
       _Tile('Notice Board', Icons.campaign_rounded, const Color(0xFFD97706), () => open(const NotificationsScreen())),
+      _Tile('Recycle Bin', Icons.delete_outline_rounded, const Color(0xFFDC2626), () => open(const RecycleBinScreen())),
       _Tile('Subjects', Icons.category_rounded, const Color(0xFF4F46E5), () => open(const SimpleScreen(title: 'Subjects', icon: Icons.category_rounded))),
     ];
     return SafeArea(
@@ -38,7 +40,7 @@ class HomeScreen extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(t('Welcome back'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
                     const SizedBox(height: 2),
-                    Text(t('Meridian Coaching Center'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                    Text(t('ShikkhaLoy'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                   ]),
                 ),
                 Pressable(

@@ -1,4 +1,4 @@
-package com.schoolzee.schoolzee_flutter
+package com.shikkhaloy
 
 import io.flutter.embedding.android.FlutterActivity
 

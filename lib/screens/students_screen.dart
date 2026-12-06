@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
-import '../data.dart';
+import '../widgets/avatar.dart';
+import 'student_sheet.dart';
 import '../widgets/pressable.dart';
 
 class StudentsScreen extends StatefulWidget {
@@ -18,10 +19,11 @@ class _StudentsScreenState extends State<StudentsScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: lang,
+      listenable: Listenable.merge([lang, store]),
       builder: (context, _) {
         final t = lang.t;
-        final base = widget.onlyClass == null ? students : students.where((s) => s.className == widget.onlyClass).toList();
+        final all = store.active;
+        final base = widget.onlyClass == null ? all : all.where((s) => s.className == widget.onlyClass).toList();
         final q = _q.trim().toLowerCase();
         final list = q.isEmpty ? base : base.where((s) => s.name.toLowerCase().contains(q) || '${s.roll}' == q).toList();
         return Scaffold(
@@ -38,7 +40,11 @@ class _StudentsScreenState extends State<StudentsScreen> {
               ),
             ),
             Expanded(
-              child: ListView.separated(
+              child: store.loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : store.error != null && base.isEmpty
+                      ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Padding(padding: const EdgeInsets.all(24), child: Text(store.error!, textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis)), FilledButton(onPressed: store.load, child: Text(t('Retry')))]))
+                      : ListView.separated(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                 itemCount: list.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -46,15 +52,11 @@ class _StudentsScreenState extends State<StudentsScreen> {
                   final s = list[i];
                   return RepaintBoundary(
                     child: Pressable(
-                      onTap: () => showStudentSheet(context, s),
+                      onTap: () => showStudentProfile(context, s),
                       child: SoftCard(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         child: Row(children: [
-                          CircleAvatar(
-                            radius: 22,
-                            backgroundColor: Colors.primaries[s.id % Colors.primaries.length].withValues(alpha: 0.18),
-                            child: Text(s.name[0], style: TextStyle(fontWeight: FontWeight.w800, color: Colors.primaries[s.id % Colors.primaries.length].shade700)),
-                          ),
+                          StudentAvatar(s),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -74,21 +76,4 @@ class _StudentsScreenState extends State<StudentsScreen> {
       },
     );
   }
-}
-
-/// iOS-style sheet (opens from the bottom here because it is a preview of the NEW design, not of the old rule set).
-void showStudentSheet(BuildContext context, Student s) {
-  showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (_) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        CircleAvatar(radius: 34, child: Text(s.name[0], style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
-        const SizedBox(height: 12),
-        Text(s.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        Text('${s.className} · ${lang.t('Roll')} ${s.roll}', style: const TextStyle(color: Color(0xFF64748B))),
-      ]),
-    ),
-  );
 }

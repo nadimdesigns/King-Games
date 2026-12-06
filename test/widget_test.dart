@@ -1,20 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:schoolzee_flutter/app_state.dart';
 import 'package:schoolzee_flutter/main.dart';
 
 void main() {
-  testWidgets('home grid opens a page and the bottom bar switches tabs', (tester) async {
-    await tester.pumpWidget(const SchoolzeeApp());
-    expect(find.text('Meridian Coaching Center'), findsOneWidget);
-    await tester.tap(find.text('All Classes'));
+  testWidgets('open a student, delete it into the Recycle Bin, restore it', (tester) async {
+    await store.load();
+    await tester.pumpWidget(const ShikkhaLoyApp());
+    await tester.tap(find.text('Students'));
     await tester.pumpAndSettle();
-    expect(find.text('Play Group'), findsWidgets);
-    await tester.pageBack();
+    final first = store.active.first;
+    await tester.tap(find.text(first.name).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Language'));
+    expect(find.text('Delete student?'), findsOneWidget);
+    await tester.tap(find.text('Delete').last);
     await tester.pumpAndSettle();
-    expect(find.text('সেটিংস'), findsWidgets);
+    expect(store.trash.map((s) => s.id), contains(first.id));
+    expect(store.active.map((s) => s.id), isNot(contains(first.id)));
+    await store.restore(first);
+    expect(store.trash, isEmpty);
   });
 }

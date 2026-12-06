@@ -1,18 +1,10 @@
-/// Sample data only. Nothing here is ever sent anywhere.
+/// Sample classes + the seed students used when no backend is configured. Nothing here is sent anywhere.
 class SchoolClass {
   const SchoolClass(this.name, this.nameBn, this.students, this.teacher);
   final String name;
   final String nameBn;
   final int students;
   final String teacher;
-}
-
-class Student {
-  const Student(this.id, this.name, this.roll, this.className);
-  final int id;
-  final String name;
-  final int roll;
-  final String className;
 }
 
 class AppNotice {
@@ -38,14 +30,10 @@ const classes = <SchoolClass>[
   SchoolClass('Class 10', 'দশম শ্রেণি', 42, 'Moushumi Khan'),
 ];
 
-const _first = ['Rafi', 'Tanvir', 'Nusrat', 'Sadia', 'Imran', 'Mim', 'Arif', 'Tania', 'Sakib', 'Lamia', 'Fahim', 'Jannat', 'Rakib', 'Mahi', 'Shuvo', 'Puspita'];
-const _last = ['Ahmed', 'Hossain', 'Khan', 'Rahman', 'Islam', 'Chowdhury', 'Akter', 'Sarker', 'Mia', 'Das'];
-
-/// 240 students, spread over the classes, so a long list can be scrolled to judge smoothness.
-final List<Student> students = List.generate(240, (i) {
-  final c = classes[i % classes.length];
-  return Student(i, '${_first[i % _first.length]} ${_last[(i * 7) % _last.length]}', (i ~/ classes.length) + 1, c.name);
-});
+const classNames = [
+  'Play Group', 'Nursery', 'Class 1', 'Class 2', 'Class 3', 'Class 4',
+  'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10',
+];
 
 const notices = <AppNotice>[
   AppNotice('Monthly fee reminder', 'Please collect November fees before the 10th.', '9:30 AM', true),
