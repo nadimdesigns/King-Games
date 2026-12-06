@@ -1,0 +1,40 @@
+name: Android APK
+
+# Every push to main builds a release APK (debug-signed, for side-by-side testing) and refreshes ONE release, `flutter-latest`.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --release
+      - name: Publish release flutter-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk SchoolzeeFlutter.apk
+          gh release delete flutter-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create flutter-latest SchoolzeeFlutter.apk --title "SchoolZee Flutter preview (latest)" --notes "Commit ${GITHUB_SHA::7}. No database, no internet: sample data only." --latest --target "$GITHUB_SHA"
