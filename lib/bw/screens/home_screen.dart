@@ -86,7 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0),
                   sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 220 / 226),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 220 / 226),
                     delegate: SliverChildBuilderDelegate(
                       (context, i) {
                         final g = games[i];
@@ -97,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             toggleFavorite(g.id);
                             showToast(context, favorites.value.contains(g.id) ? context.tr('Added to Favorites', 'ফেভারিটে যোগ হয়েছে') : context.tr('Removed from Favorites', 'ফেভারিট থেকে সরানো হয়েছে'));
                           },
-                          child: GameArt(game: g, short: true, heart: true, radius: 14, titleSize: 10),
+                          child: GameArt(game: g, short: true, heart: true, radius: 16, titleSize: 12.5),
                         );
                       },
                       childCount: games.length,

@@ -39,6 +39,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk ShikkhaLoy.apk
+          cp build/app/outputs/flutter-apk/app-release.apk KingGames.apk
           gh release delete flutter-latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create flutter-latest ShikkhaLoy.apk --title "ShikkhaLoy (latest)" --notes "Commit ${GITHUB_SHA::7}. Sample data unless the Supabase secrets are set." --latest --target "$GITHUB_SHA"
+          gh release create flutter-latest KingGames.apk --title "KING GAMES (latest)" --notes "Commit ${GITHUB_SHA::7}. Sample data unless the Supabase secrets are set." --latest --target "$GITHUB_SHA"

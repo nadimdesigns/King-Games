@@ -19,7 +19,7 @@ class BetWin99App extends StatelessWidget {
         valueListenable: bwThemeMode,
         builder: (context, mode, _) => MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'BetWin99',
+          title: 'KING GAMES',
           themeMode: mode,
           theme: buildBwTheme(Brightness.light),
           darkTheme: buildBwTheme(Brightness.dark),
