@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../i18n.dart';
 import '../theme/palette.dart';
+import 'motion.dart';
 import 'tap.dart';
 
 /// Home / Promotion / [Wallet] / Rewards / Profile. Wallet is the gold-ringed button that rises out of the middle of the bar.
@@ -83,7 +84,17 @@ class _Item extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          SizedBox(height: 30, child: Image.asset('assets/bw/nav_$icon.png', fit: BoxFit.contain, excludeFromSemantics: true)),
+          SizedBox(
+            height: 30,
+            child: AnimatedScale(
+              scale: active ? 1.22 : 1,
+              duration: const Duration(milliseconds: 380),
+              curve: Curves.elasticOut,
+              child: active
+                  ? Floaty(amplitude: 1.6, period: const Duration(milliseconds: 1800), child: Image.asset('assets/bw/nav_$icon.png', fit: BoxFit.contain, excludeFromSemantics: true))
+                  : Image.asset('assets/bw/nav_$icon.png', fit: BoxFit.contain, excludeFromSemantics: true),
+            ),
+          ),
           AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             height: 2.5,
@@ -115,7 +126,9 @@ class _Center extends StatelessWidget {
       onTap: onTap,
       scale: .94,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
+        Glow(
+          radius: 16,
+          child: Container(
           width: 58,
           height: 58,
           padding: const EdgeInsets.all(3),
@@ -127,9 +140,9 @@ class _Center extends StatelessWidget {
           child: Container(
             alignment: Alignment.center,
             decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF06196E), Color(0xFF010E3B)])),
-            child: Image.asset('assets/bw/nav_wallet.png', width: 32, excludeFromSemantics: true),
+            child: Floaty(amplitude: 1.5, period: const Duration(milliseconds: 2200), child: Image.asset('assets/bw/nav_wallet.png', width: 32, excludeFromSemantics: true)),
           ),
-        ),
+        )),
         const SizedBox(height: 4),
         Text(label, maxLines: 1, style: TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w600, color: active ? p.navLabelActive : p.navLabel)),
       ]),

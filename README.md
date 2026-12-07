@@ -9,8 +9,12 @@ A UI-only Flutter app for a gaming / casino lobby, in **light and dark mode**. E
 - Bangla and English: by default the screens use the language shown in the design (Wallet / Profile in Bangla); Settings can force one language everywhere.
 - **Playable free games** (`lib/bw/play/`): tapping a game opens a real, play-money version: slots (Super Ace, Mahjong Ways 2, Fortune Gems, 777 Slots,
   Money Coming, Golden Empire, Mega Ace), European Roulette, Jacks-or-Better Video Poker and a fishing shooter (Dragon Fishing, Fishing World, Fishing Panda).
+  Wins pop an animated celebration (rays, confetti, count-up, greeting) with sound and a vibration; the speaker button in the game header mutes it.
+  Sounds are small synthesized WAVs in `assets/sfx/` played through a tiny native SoundPool (`MainActivity.kt`), so no plugin is needed.
   They use a separate **play-coin** balance (10,000 to start; tap the balance to top up). Coins have no cash value and nothing connects to a real-money
   provider. Payout maths is plain Dart (`slotPayout`, `rouletteMultiplier`, `evaluatePoker`, `fishCatchChance`) and unit-tested in `test/play_games_test.dart`.
+- Launch: native splash (`drawable/launch_background.xml`, Android 12 splash theme in `values-v31`) followed by an animated Flutter splash (`screens/splash_screen.dart`).
+  The app icon is an adaptive icon (full-bleed art, no white plate) with a legacy fallback in `mipmap-*`. The transparent logo is `assets/bw/logo.png`.
 - Artwork (logo, hero banner, jackpot panel, category icons, the 8 game covers, nav icons) is cut from the supplied design and lives in `assets/bw/`.
   Replace those PNGs with higher-resolution exports for crisper results. The 4 games not in the design (Money Coming, Golden Empire, Mega Ace, Fishing Panda)
   use placeholder art drawn in code (`lib/bw/widgets/art.dart`); set `Game.asset` in `lib/bw/data/games.dart` to give them covers.

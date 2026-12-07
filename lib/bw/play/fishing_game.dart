@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import '../data/games.dart';
 import '../format.dart';
 import '../i18n.dart';
+import '../sfx.dart';
 import 'play_scaffold.dart';
 import 'play_wallet.dart';
+import 'win_celebration.dart';
 
 class FishKind {
   const FishKind(this.emoji, this.mult, this.size, this.speed, this.weight);
@@ -44,6 +46,12 @@ class _Fish {
   final int dir; // 1 = swimming right
 }
 
+class _Bubble {
+  _Bubble(this.x, this.y, this.r, this.speed);
+  double x, y;
+  final double r, speed;
+}
+
 class _Fx {
   _Fx(this.pos, [this.text]);
   final Offset pos;
@@ -66,6 +74,8 @@ class _FishingGameScreenState extends State<FishingGameScreen> with SingleTicker
   late final Ticker _ticker = createTicker(_onTick);
   final List<_Fish> _fish = [];
   final List<_Fx> _fx = [];
+  final List<_Bubble> _bubbles = [];
+  double _time = 0;
   Duration _last = Duration.zero;
   Size _arena = Size.zero;
   int _betIdx = 0;
@@ -101,6 +111,20 @@ class _FishingGameScreenState extends State<FishingGameScreen> with SingleTicker
     final dt = ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, .1);
     _last = elapsed;
     if (_arena.isEmpty) return;
+    _time += dt;
+    if (_bubbles.isEmpty) {
+      for (var i = 0; i < 14; i++) {
+        _bubbles.add(_Bubble(_rng.nextDouble() * _arena.width, _rng.nextDouble() * _arena.height, 2 + _rng.nextDouble() * 5, 14 + _rng.nextDouble() * 26));
+      }
+    }
+    for (final b in _bubbles) {
+      b.y -= b.speed * dt;
+      b.x += sin(_time * 1.6 + b.r) * 6 * dt;
+      if (b.y < -10) {
+        b.y = _arena.height + 10;
+        b.x = _rng.nextDouble() * _arena.width;
+      }
+    }
     if (_fish.isEmpty && _fx.isEmpty && _spawnIn == 0) {
       for (var i = 0; i < 7; i++) {
         _spawn(anywhere: true);
@@ -125,6 +149,7 @@ class _FishingGameScreenState extends State<FishingGameScreen> with SingleTicker
   void _shoot(Offset p) {
     if (!playWallet.spend(_bet)) return notEnoughCoins(context);
     _fx.add(_Fx(p));
+    Sfx.play('shoot', volume: .8);
     _Fish? target;
     var best = double.infinity;
     for (final f in _fish) {
@@ -140,6 +165,11 @@ class _FishingGameScreenState extends State<FishingGameScreen> with SingleTicker
       _fish.remove(target);
       _caught++;
       _fx.add(_Fx(Offset(target.x, target.y), '+${groupInt(win)}'));
+      Sfx.play('coin');
+      if (target.kind.mult >= 12) {
+        final k = target.kind;
+        showWinCelebration(context, amount: win, bet: _bet, subtitle: '${k.emoji} ×${k.mult} ${context.tr('caught!', 'ধরা পড়েছে!')}', quick: true);
+      }
     }
     setState(() {});
   }
@@ -174,14 +204,16 @@ class _FishingGameScreenState extends State<FishingGameScreen> with SingleTicker
                     onTapDown: (d) => _shoot(d.localPosition),
                     child: Stack(clipBehavior: Clip.hardEdge, children: [
                       Positioned(left: 14, top: 12, child: Text('${context.tr('Caught', 'ধরা')}: $_caught', style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600))),
+                      for (final b in _bubbles)
+                        Positioned(left: b.x, top: b.y, child: Container(width: b.r * 2, height: b.r * 2, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .3), width: 1), color: Colors.white.withValues(alpha: .06)))),
                       for (final f in _fish)
                         Positioned(
                           left: f.x - f.kind.size / 2,
-                          top: f.y - f.kind.size / 2,
+                          top: f.y - f.kind.size / 2 + sin(_time * 2.2 + f.x * .015) * 5,
                           width: f.kind.size,
                           height: f.kind.size + 14,
                           child: Column(children: [
-                            Transform.flip(flipX: f.dir > 0, child: Text(f.kind.emoji, style: TextStyle(fontSize: f.kind.size * .8, height: 1.1))),
+                            Transform.rotate(angle: sin(_time * 5 + f.y) * .09, child: Transform.flip(flipX: f.dir > 0, child: Text(f.kind.emoji, style: TextStyle(fontSize: f.kind.size * .8, height: 1.1)))),
                             Text('×${f.kind.mult}', style: const TextStyle(color: kGold, fontSize: 10.5, fontWeight: FontWeight.w800)),
                           ]),
                         ),

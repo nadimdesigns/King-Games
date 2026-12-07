@@ -1,14 +1,17 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
 import '../i18n.dart';
+import '../sfx.dart';
 import '../widgets/art.dart';
 import '../widgets/common.dart';
 import '../widgets/tap.dart';
 import 'play_scaffold.dart';
 import 'play_wallet.dart';
+import 'win_celebration.dart';
 
 const Set<int> kRouletteReds = {1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36};
 
@@ -70,6 +73,7 @@ class _RouletteGameScreenState extends State<RouletteGameScreen> with SingleTick
   int _lastReturn = 0;
   int _lastStake = 0;
   bool _spinning = false;
+  Timer? _celebrate;
 
   int get _staked => _stakes.values.fold(0, (a, b) => a + b);
 
@@ -77,6 +81,7 @@ class _RouletteGameScreenState extends State<RouletteGameScreen> with SingleTick
     if (_spinning) return;
     final c = chips[_chip];
     if (!playWallet.spend(c)) return notEnoughCoins(context);
+    Sfx.play('chip');
     setState(() => _stakes[key] = (_stakes[key] ?? 0) + c);
   }
 
@@ -106,6 +111,7 @@ class _RouletteGameScreenState extends State<RouletteGameScreen> with SingleTick
       _spinning = true;
       _result = null;
     });
+    Sfx.play('spin');
     _spin.forward(from: 0);
   }
 
@@ -114,6 +120,13 @@ class _RouletteGameScreenState extends State<RouletteGameScreen> with SingleTick
     final r = _rng.nextInt(37);
     final back = rouletteReturn(_stakes, r);
     if (back > 0) playWallet.win(back);
+    Sfx.play('tick');
+    final net0 = back - _staked, stake0 = _staked;
+    if (net0 > 0) {
+      _celebrate = Timer(const Duration(milliseconds: 700), () {
+        if (mounted) showWinCelebration(context, amount: net0, bet: stake0, subtitle: '${context.tr('Number', 'নম্বর')} $r');
+      });
+    }
     setState(() {
       _result = r;
       _lastStake = _staked;
@@ -128,6 +141,7 @@ class _RouletteGameScreenState extends State<RouletteGameScreen> with SingleTick
 
   @override
   void dispose() {
+    _celebrate?.cancel();
     _spin.dispose();
     super.dispose();
   }
@@ -179,7 +193,22 @@ class _RouletteGameScreenState extends State<RouletteGameScreen> with SingleTick
           child: ListView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 10), children: [
             PlayPanel(
               child: Row(children: [
-                SizedBox(width: 112, height: 112, child: RotationTransition(turns: _turns, child: const CustomPaint(painter: RoulettePainter()))),
+                SizedBox(
+                  width: 112,
+                  height: 112,
+                  child: Stack(children: [
+                    RotationTransition(turns: _turns, child: const CustomPaint(size: Size(112, 112), painter: RoulettePainter())),
+                    // the ball runs against the wheel and settles at the top
+                    AnimatedBuilder(
+                      animation: _spin,
+                      builder: (context, _) {
+                        final a = -pi / 2 - 7 * 2 * pi * Curves.easeOutCubic.transform(_spin.value);
+                        final rr = 56 * (.9 - .12 * Curves.easeIn.transform(_spin.value));
+                        return Positioned(left: 56 + rr * cos(a) - 5, top: 56 + rr * sin(a) - 5, child: Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .5), blurRadius: 3)])));
+                      },
+                    ),
+                  ]),
+                ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -63,6 +63,7 @@ flutter:
   assets:
     - assets/app_icon.png
     - assets/bw/
+    - assets/sfx/
   fonts:
     - family: Comfortaa
       fonts:

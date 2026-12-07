@@ -5,7 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:schoolzee_flutter/bw/data/games.dart';
+import 'package:schoolzee_flutter/bw/app.dart';
 import 'package:schoolzee_flutter/bw/i18n.dart';
+import 'package:schoolzee_flutter/bw/play/win_celebration.dart';
+import 'package:schoolzee_flutter/bw/screens/splash_screen.dart';
+import 'package:schoolzee_flutter/bw/state.dart';
 import 'package:schoolzee_flutter/bw/play/fishing_game.dart';
 import 'package:schoolzee_flutter/bw/play/play_registry.dart';
 import 'package:schoolzee_flutter/bw/play/play_wallet.dart';
@@ -25,6 +29,12 @@ Future<void> _show(WidgetTester tester, Widget screen) async {
   langMode.value = LangMode.en;
   await tester.pumpWidget(LangScope(mode: langMode, child: MaterialApp(theme: buildBwTheme(Brightness.dark), home: screen)));
   await tester.pump(const Duration(milliseconds: 300));
+}
+
+/// Let any win celebration run out and close.
+Future<void> _drain(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 6));
+  await tester.pump(const Duration(milliseconds: 400));
 }
 
 void main() {
@@ -159,19 +169,24 @@ void main() {
   });
 
   group('screens', () {
-    testWidgets('slot: spin takes the bet and finishes', (tester) async {
+    testWidgets('slot: reels scroll, stop, and a spin costs the bet', (tester) async {
       await _show(tester, SlotGameScreen(game: gameById('super_ace'), rng: Random(3)));
       expect(find.byKey(const ValueKey('coins')), findsOneWidget);
       await tester.tap(find.text('SPIN'));
       await tester.pump();
       expect(playWallet.coins, 9990);
-      await tester.pump(const Duration(seconds: 2));
-      expect(find.byKey(const ValueKey('slot_msg')), findsOneWidget);
-      // all reels have stopped: another spin is possible
+      expect(find.text('Spinning…'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 300)); // reels are scrolling
+      expect(find.text('Spinning…'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3)); // all stopped
+      await tester.pump(const Duration(milliseconds: 400)); // message cross-fade
+      expect(find.text('Spinning…'), findsNothing);
+      await _drain(tester); // closes the celebration if this spin won
       await tester.tap(find.text('SPIN'));
       await tester.pump();
-      expect(playWallet.coins, lessThanOrEqualTo(9990 + 3000 * 30)); // sanity, second bet taken
-      await tester.pump(const Duration(seconds: 2));
+      expect(playWallet.coins, lessThanOrEqualTo(9990 + 3000 * 30));
+      await tester.pump(const Duration(seconds: 3));
+      await _drain(tester);
     });
 
     testWidgets('slot: bet picker changes the stake and a broke player is refused', (tester) async {
@@ -185,6 +200,7 @@ void main() {
       expect(playWallet.coins, 5);
       expect(find.textContaining('Not enough play coins'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
+      await _drain(tester);
     });
 
     testWidgets('roulette: chips are taken, cleared and refunded; a spin settles', (tester) async {
@@ -202,6 +218,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('rl_spin')));
       await tester.pump();
       await tester.pump(const Duration(seconds: 3));
+      await _drain(tester);
       final result = int.parse(tester.widget<Text>(find.descendant(of: find.byKey(const ValueKey('rl_result')), matching: find.byType(Text))).data!);
       expect(playWallet.coins, 9990 + rouletteReturn({'red': 10}, result));
       // the table is empty again and REBET repeats the last round
@@ -238,6 +255,57 @@ void main() {
       expect(playWallet.coins, lessThanOrEqualTo(9990 + 10 * 50));
       expect(playWallet.coins, isNot(10000));
       await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
+  group('celebration + launch', () {
+    test('win tiers follow the multiple of the stake', () {
+      expect(winTierFor(15, 10), WinTier.nice);
+      expect(winTierFor(50, 10), WinTier.big);
+      expect(winTierFor(200, 10), WinTier.mega);
+      expect(winTierFor(1000, 10), WinTier.jackpot);
+      expect(winTierFor(5, 0), WinTier.nice);
+    });
+
+    testWidgets('celebration counts up, shows the greeting and closes by itself', (tester) async {
+      await _show(tester, Builder(builder: (context) => Scaffold(body: Center(child: TextButton(onPressed: () => showWinCelebration(context, amount: 1200, bet: 10, subtitle: 'Test hand'), child: const Text('go'))))));
+      await tester.tap(find.text('go'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('MEGA WIN!'), findsNothing); // 120x -> jackpot
+      expect(find.text('JACKPOT!'), findsOneWidget);
+      expect(find.text('Congratulations!'), findsNothing);
+      expect(find.text('You are a KING!'), findsOneWidget);
+      expect(find.text('Test hand'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1600));
+      expect(tester.widget<Text>(find.byKey(const ValueKey('win_amount'))).data, '+1,200');
+      await _drain(tester);
+      expect(find.text('JACKPOT!'), findsNothing);
+    });
+
+    testWidgets('tapping the celebration dismisses it', (tester) async {
+      await _show(tester, Builder(builder: (context) => Scaffold(body: Center(child: TextButton(onPressed: () => showWinCelebration(context, amount: 30, bet: 10), child: const Text('go'))))));
+      await tester.tap(find.text('go'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('NICE WIN!'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('win_title')));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('NICE WIN!'), findsNothing);
+    });
+
+    testWidgets('splash shows the logo, then hands over to the login screen', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      auth.signOut();
+      await tester.pumpWidget(const BetWin99App());
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(SplashScreen), findsOneWidget);
+      expect(find.text('PLAY · ENJOY · WIN'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 3000)); // splash runs out
+      await tester.pump(const Duration(milliseconds: 800)); // cross-fade
+      expect(find.byType(SplashScreen), findsNothing);
+      expect(find.text('Login'), findsOneWidget);
     });
   });
 }

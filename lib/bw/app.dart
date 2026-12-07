@@ -4,12 +4,22 @@ import 'package:material_ui/material_ui.dart';
 import 'i18n.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
+import 'screens/splash_screen.dart';
 import 'state.dart';
 import 'theme/theme.dart';
 
 /// BetWin99: a gaming-lobby UI in light and dark mode. UI only: sample data, no backend, no real payments.
-class BetWin99App extends StatelessWidget {
-  const BetWin99App({super.key});
+class BetWin99App extends StatefulWidget {
+  /// [splash] = false skips the animated launch screen (tests).
+  const BetWin99App({super.key, this.splash = true});
+  final bool splash;
+
+  @override
+  State<BetWin99App> createState() => _BetWin99AppState();
+}
+
+class _BetWin99AppState extends State<BetWin99App> {
+  late bool _booting = widget.splash;
 
   @override
   Widget build(BuildContext context) {
@@ -32,12 +42,20 @@ class BetWin99App extends StatelessWidget {
               child: child!,
             );
           },
-          home: ListenableBuilder(
-            listenable: auth,
-            builder: (context, _) => AnimatedSwitcher(
-              duration: const Duration(milliseconds: 280),
-              child: auth.signedIn ? const BwShell(key: ValueKey('shell')) : const LoginScreen(key: ValueKey('login')),
-            ),
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 600),
+            switchInCurve: Curves.easeOut,
+            transitionBuilder: (child, anim) => FadeTransition(opacity: anim, child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(anim), child: child)),
+            child: _booting
+                ? SplashScreen(key: const ValueKey('splash'), onDone: () => setState(() => _booting = false))
+                : ListenableBuilder(
+                    key: const ValueKey('app'),
+                    listenable: auth,
+                    builder: (context, _) => AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 280),
+                      child: auth.signedIn ? const BwShell(key: ValueKey('shell')) : const LoginScreen(key: ValueKey('login')),
+                    ),
+                  ),
           ),
         ),
       ),

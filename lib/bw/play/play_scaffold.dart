@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
 import '../i18n.dart';
+import '../sfx.dart';
 import '../widgets/art.dart';
 import '../widgets/common.dart';
 import '../widgets/tap.dart';
@@ -32,6 +33,7 @@ class PlayScaffold extends StatelessWidget {
                 child: Row(children: [
                   BwTap(onTap: () => Navigator.of(context).maybePop(), child: const SizedBox(width: 44, height: 48, child: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 26))),
                   Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700))),
+                  const _SoundButton(),
                   const CoinPill(),
                   const SizedBox(width: 6),
                 ]),
@@ -50,6 +52,27 @@ class PlayScaffold extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Speaker toggle for the game sounds.
+class _SoundButton extends StatelessWidget {
+  const _SoundButton();
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: Sfx.enabled,
+        builder: (context, on, _) => BwTap(
+          onTap: () => Sfx.enabled.value = !on,
+          child: SizedBox(
+            width: 42,
+            height: 44,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+              child: Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded, key: ValueKey(on), color: on ? Colors.white : Colors.white54, size: 24),
+            ),
+          ),
+        ),
+      );
 }
 
 /// Play-coin balance. Tap it to top up to 10,000 (free).

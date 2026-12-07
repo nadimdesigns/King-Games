@@ -5,6 +5,7 @@ import '../state.dart';
 import '../theme/palette.dart';
 import '../widgets/background.dart';
 import '../widgets/logo.dart';
+import '../widgets/motion.dart';
 import '../widgets/tap.dart';
 import 'sheets.dart';
 
@@ -29,7 +30,7 @@ class LoginScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 32),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       const SizedBox(height: 24),
-                      BwLogo(width: (box.maxWidth * .62).clamp(160.0, 250.0)),
+                      Glow(radius: 36, color: const Color(0xFFFF9A1A), child: BwLogo(width: (box.maxWidth * .66).clamp(170.0, 270.0), float: true)),
                       const SizedBox(height: 14),
                       Text('PLAY · ENJOY · WIN', style: TextStyle(color: p.dark ? Colors.white : p.text, fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 1.2)),
                       const SizedBox(height: 40),

@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import '../data/games.dart';
 import '../format.dart';
 import '../i18n.dart';
+import '../sfx.dart';
 import 'play_scaffold.dart';
 import 'play_wallet.dart';
+import 'win_celebration.dart';
 
 /// Symbols for every slot, lowest to highest paying. Index = symbol id in [kSlotPays] / [kSlotWeights].
 const Map<String, List<String>> kSlotThemes = {
@@ -51,16 +53,18 @@ class SlotGameScreen extends StatefulWidget {
   State<SlotGameScreen> createState() => _SlotGameScreenState();
 }
 
-class _SlotGameScreenState extends State<SlotGameScreen> {
+const double _kCell = 78, _kGap = 8, _kUnit = _kCell + _kGap;
+
+class _SlotGameScreenState extends State<SlotGameScreen> with SingleTickerProviderStateMixin {
   static const bets = [10, 20, 50, 100, 200, 500, 1000];
   late final Random _rng = widget.rng ?? Random();
   late final List<String> _sym = kSlotThemes[widget.game.id] ?? kSlotDefaultTheme;
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 460));
   int _betIdx = 0;
   late final List<List<int>> _grid = List.generate(3, (_) => List.generate(3, (_) => pickSlotSymbol(_rng))); // [reel][row]
   List<List<int>> _target = [];
   final List<bool> _stopped = [true, true, true];
   final List<Timer> _timers = [];
-  Timer? _tick;
   int _win = 0;
   bool _played = false;
 
@@ -71,6 +75,9 @@ class _SlotGameScreenState extends State<SlotGameScreen> {
     if (_spinning) return;
     if (!playWallet.spend(_bet)) return notEnoughCoins(context);
     _target = List.generate(3, (_) => List.generate(3, (_) => pickSlotSymbol(_rng)));
+    _pulse.stop();
+    _pulse.value = 0;
+    Sfx.play('spin');
     setState(() {
       _win = 0;
       _played = false;
@@ -78,45 +85,45 @@ class _SlotGameScreenState extends State<SlotGameScreen> {
         _stopped[i] = false;
       }
     });
-    _tick = Timer.periodic(const Duration(milliseconds: 70), (_) {
-      if (!mounted) return;
-      setState(() {
-        for (var i = 0; i < 3; i++) {
-          if (!_stopped[i]) _grid[i] = List.generate(3, (_) => pickSlotSymbol(_rng));
-        }
-      });
-    });
     for (var i = 0; i < 3; i++) {
-      _timers.add(Timer(Duration(milliseconds: 550 + i * 320), () => _stop(i)));
+      _timers.add(Timer(Duration(milliseconds: 750 + i * 420), () => _stop(i)));
     }
   }
 
   void _stop(int i) {
     if (!mounted) return;
+    Sfx.play('tick');
     setState(() {
       _grid[i] = _target[i];
       _stopped[i] = true;
       if (!_spinning) {
-        _tick?.cancel();
-        _win = slotPayout([for (var r = 0; r < 3; r++) _grid[r][1]], _bet);
+        final line = [for (var r = 0; r < 3; r++) _grid[r][1]];
+        _win = slotPayout(line, _bet);
         _played = true;
-        if (_win > 0) playWallet.win(_win);
+        if (_win > 0) {
+          playWallet.win(_win);
+          _pulse.repeat(reverse: true);
+          final amount = _win, bet = _bet;
+          final sub = line[1] == line[2] ? '${_sym[line[0]]} ${_sym[line[0]]} ${_sym[line[0]]}  ×${kSlotPays[line[0]]}' : context.tr('Pair on reels 1–2  ×1.5', 'প্রথম দুই রিলে জোড়া  ×১.৫');
+          _timers.add(Timer(const Duration(milliseconds: 750), () {
+            if (mounted) showWinCelebration(context, amount: amount, bet: bet, subtitle: sub);
+          }));
+        }
       }
     });
   }
 
   @override
   void dispose() {
-    _tick?.cancel();
     for (final t in _timers) {
       t.cancel();
     }
+    _pulse.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    const cell = 78.0;
     final msg = _spinning
         ? context.tr('Spinning…', 'ঘুরছে…')
         : _win > 0
@@ -132,24 +139,13 @@ class _SlotGameScreenState extends State<SlotGameScreen> {
           PlayPanel(
             child: Column(children: [
               SizedBox(
-                height: cell * 3 + 16,
+                height: _kUnit * 3 - _kGap,
                 child: Stack(children: [
                   Row(children: [
                     for (var r = 0; r < 3; r++) ...[
                       if (r > 0) const SizedBox(width: 8),
                       Expanded(
-                        child: Column(children: [
-                          for (var row = 0; row < 3; row++) ...[
-                            if (row > 0) const SizedBox(height: 8),
-                            Expanded(
-                              child: Container(
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(color: const Color(0xFF020B4A), borderRadius: BorderRadius.circular(14)),
-                                child: Opacity(opacity: _stopped[r] ? 1 : .75, child: Text(_sym[_grid[r][row]], key: ValueKey('reel_${r}_$row'), style: const TextStyle(fontSize: 44))),
-                              ),
-                            ),
-                          ],
-                        ]),
+                        child: _Reel(index: r, glyphs: _sym, column: _grid[r], rolling: !_stopped[r], pulse: _win > 0 ? _pulse : null, rng: _rng),
                       ),
                     ],
                   ]),
@@ -160,7 +156,7 @@ class _SlotGameScreenState extends State<SlotGameScreen> {
                         alignment: Alignment.center,
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
-                          height: cell + 4,
+                          height: _kCell + 4,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: _win > 0 ? kGold : kGold.withValues(alpha: .35), width: _win > 0 ? 3 : 1.5),
@@ -173,7 +169,11 @@ class _SlotGameScreenState extends State<SlotGameScreen> {
                 ]),
               ),
               const SizedBox(height: 12),
-              Text(msg, key: const ValueKey('slot_msg'), style: TextStyle(color: _win > 0 ? kGold : Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                transitionBuilder: (c, a) => ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack), child: FadeTransition(opacity: a, child: c)),
+                child: Text(msg, key: ValueKey('slot_msg_$msg'), style: TextStyle(color: _win > 0 ? kGold : Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+              ),
             ]),
           ),
           const SizedBox(height: 14),
@@ -199,6 +199,120 @@ class _SlotGameScreenState extends State<SlotGameScreen> {
             ]),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One reel. While [rolling] it scrolls an endless strip of random symbols downwards; when [rolling] turns false the
+/// final [column] drops in from above with a little bounce.
+class _Reel extends StatefulWidget {
+  const _Reel({required this.index, required this.glyphs, required this.column, required this.rolling, required this.rng, this.pulse});
+  final int index;
+  final List<String> glyphs;
+  final List<int> column;
+  final bool rolling;
+  final Random rng;
+  final Animation<double>? pulse; // pulses the middle symbol on a win
+
+  @override
+  State<_Reel> createState() => _ReelState();
+}
+
+class _ReelState extends State<_Reel> with TickerProviderStateMixin {
+  static const _k = 8; // symbols in one strip loop
+  late final AnimationController _roll = AnimationController(vsync: this, duration: const Duration(milliseconds: 560));
+  late final AnimationController _land = AnimationController(vsync: this, duration: const Duration(milliseconds: 520), value: 1);
+  late List<int> _strip = _randoms(_k);
+  late List<int> _fill = _randoms(4);
+
+  List<int> _randoms(int n) => List.generate(n, (_) => pickSlotSymbol(widget.rng));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.rolling) _roll.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _Reel old) {
+    super.didUpdateWidget(old);
+    if (widget.rolling && !old.rolling) {
+      _strip = _randoms(_k);
+      _roll.repeat();
+    } else if (!widget.rolling && old.rolling) {
+      _roll.stop();
+      _fill = _randoms(4);
+      _land.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _roll.dispose();
+    _land.dispose();
+    super.dispose();
+  }
+
+  Widget _cell(int id, {bool win = false, bool blur = false}) {
+    Widget glyph = Text(widget.glyphs[id], style: const TextStyle(fontSize: 44));
+    if (win && widget.pulse != null) {
+      glyph = AnimatedBuilder(animation: widget.pulse!, builder: (_, c) => Transform.scale(scale: 1 + .2 * Curves.easeInOut.transform(widget.pulse!.value), child: c), child: glyph);
+    }
+    return SizedBox(
+      height: _kUnit,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: _kGap),
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: const Color(0xFF020B4A), borderRadius: BorderRadius.circular(14)),
+          child: Opacity(opacity: blur ? .7 : 1, child: glyph),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final i = widget.index;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        height: _kUnit * 3 - _kGap,
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          minHeight: 0,
+          maxHeight: double.infinity,
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_roll, _land]),
+            builder: (context, _) {
+              if (widget.rolling) {
+                // strip + its first three symbols again, so the loop is seamless
+                final dy = -_k * _kUnit * (1 - _roll.value);
+                return Transform.translate(
+                  offset: Offset(0, dy),
+                  child: Column(children: [for (final s in [..._strip, ..._strip.take(3)]) _cell(s, blur: true)]),
+                );
+              }
+              // [spare, t0, t1, t2, g0, g1, g2]: at rest the window shows t0..t2; it slides down from g0..g2.
+              final e = Curves.easeOutBack.transform(_land.value);
+              final dy = -_kUnit - 3 * _kUnit * (1 - e);
+              final col = widget.column;
+              return Transform.translate(
+                offset: Offset(0, dy),
+                child: Column(children: [
+                  _cell(_fill[0]),
+                  _cell(col[0]),
+                  KeyedSubtree(key: ValueKey('reel_${i}_1'), child: _cell(col[1], win: true)),
+                  _cell(col[2]),
+                  _cell(_fill[1]),
+                  _cell(_fill[2]),
+                  _cell(_fill[3]),
+                ]),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
 import '../i18n.dart';
+import '../sfx.dart';
 import '../widgets/tap.dart';
 import 'play_scaffold.dart';
 import 'play_wallet.dart';
+import 'win_celebration.dart';
 
 enum PokerHand { none, jacksOrBetter, twoPair, threeKind, straight, flush, fullHouse, fourKind, straightFlush, royalFlush }
 
@@ -82,13 +85,19 @@ class _VideoPokerScreenState extends State<VideoPokerScreen> {
   final List<bool> _held = List.filled(5, false);
   PokerHand? _result;
   int _won = 0;
+  final List<int> _ver = List.filled(5, 0); // bumps whenever a card is dealt so it flips in again
+  Timer? _celebrate;
 
   int get _bet => bets[_betIdx];
 
   void _deal() {
     if (!playWallet.spend(_bet)) return notEnoughCoins(context);
     _deck = List.generate(52, (i) => i)..shuffle(_rng);
+    Sfx.play('card');
     setState(() {
+      for (var i = 0; i < 5; i++) {
+        _ver[i]++;
+      }
       _hand = _deck.sublist(0, 5);
       _deck = _deck.sublist(5);
       for (var i = 0; i < 5; i++) {
@@ -104,17 +113,32 @@ class _VideoPokerScreenState extends State<VideoPokerScreen> {
     final next = [..._hand];
     var k = 0;
     for (var i = 0; i < 5; i++) {
-      if (!_held[i]) next[i] = _deck[k++];
+      if (!_held[i]) {
+        next[i] = _deck[k++];
+        _ver[i]++;
+      }
     }
+    Sfx.play('card');
     final r = evaluatePoker(next);
     final pay = _bet * (kPokerPays[r] ?? 0);
     if (pay > 0) playWallet.win(pay);
+    if (pay > _bet) {
+      _celebrate = Timer(const Duration(milliseconds: 900), () {
+        if (mounted) showWinCelebration(context, amount: pay, bet: _bet, subtitle: kPokerNames[r]);
+      });
+    }
     setState(() {
       _hand = next;
       _phase = _Phase.idle;
       _result = r;
       _won = pay;
     });
+  }
+
+  @override
+  void dispose() {
+    _celebrate?.cancel();
+    super.dispose();
   }
 
   Widget _card(int i, double w) {
@@ -133,7 +157,16 @@ class _VideoPokerScreenState extends State<VideoPokerScreen> {
           alignment: Alignment.center,
           child: held ? Text(context.tr('HELD', 'রাখা'), key: ValueKey('held_$i'), style: const TextStyle(color: kGold, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)) : null,
         ),
-        AnimatedContainer(
+        TweenAnimationBuilder<double>(
+          key: ValueKey('flip_${i}_${_ver[i]}'),
+          tween: Tween(begin: _hand.isEmpty ? 1 : 0, end: 1),
+          duration: Duration(milliseconds: 420 + i * 70),
+          curve: Curves.easeOutBack,
+          builder: (context, v, child) => Opacity(
+            opacity: v.clamp(0.0, 1.0),
+            child: Transform(alignment: Alignment.center, transform: Matrix4.identity()..setEntry(3, 2, .0012)..rotateY((1 - v) * pi / 2)..translateByDouble(0, (1 - v) * -26, 0, 1), child: child),
+          ),
+          child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
           width: w,
           height: w * 1.4,
@@ -150,7 +183,7 @@ class _VideoPokerScreenState extends State<VideoPokerScreen> {
                   Text(_rankLabels[c % 13], key: ValueKey('rank_$i'), style: TextStyle(color: red ? const Color(0xFFD7263D) : const Color(0xFF14141C), fontSize: w * .38, fontWeight: FontWeight.w800, height: 1.05)),
                   Text(_suitLabels[c ~/ 13], style: TextStyle(color: red ? const Color(0xFFD7263D) : const Color(0xFF14141C), fontSize: w * .42, height: 1)),
                 ]),
-        ),
+        )),
       ]),
     );
   }

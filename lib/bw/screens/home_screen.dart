@@ -11,6 +11,8 @@ import '../theme/palette.dart';
 import '../widgets/art.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
+import '../widgets/logo.dart';
+import '../widgets/motion.dart';
 import '../widgets/tap.dart';
 import 'games_screen.dart';
 import 'sheets.dart';
@@ -58,15 +60,15 @@ class _HomeScreenState extends State<HomeScreen> {
             final games = _games(favs);
             return CustomScrollView(slivers: [
               SliverToBoxAdapter(child: _Header(onDeposit: () => showAmountSheet(context, TxType.deposit))),
-              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(_kPad, 4, _kPad, 0), child: _HeroBanner(onPlay: _allGames))),
-              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0), child: JackpotPanel())),
+              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(_kPad, 4, _kPad, 0), child: Reveal(child: _HeroBanner(onPlay: _allGames)))),
+              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0), child: Reveal(index: 1, child: JackpotPanel()))),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0),
                   child: Row(children: [
                     for (final c in HomeCat.values) ...[
                       if (c != HomeCat.values.first) const SizedBox(width: 7),
-                      Expanded(child: _CatTile(cat: c, selected: c == _cat, onTap: () => setState(() => _cat = c))),
+                      Expanded(child: Reveal(index: 2 + c.index, step: 60, child: _CatTile(cat: c, selected: c == _cat, onTap: () => setState(() => _cat = c)))),
                     ],
                   ]),
                 ),
@@ -90,14 +92,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     delegate: SliverChildBuilderDelegate(
                       (context, i) {
                         final g = games[i];
-                        return BwTap(
-                          key: ValueKey('game_${g.id}'),
-                          onTap: () => openGame(context, g),
-                          onLongPress: () {
-                            toggleFavorite(g.id);
-                            showToast(context, favorites.value.contains(g.id) ? context.tr('Added to Favorites', 'ফেভারিটে যোগ হয়েছে') : context.tr('Removed from Favorites', 'ফেভারিট থেকে সরানো হয়েছে'));
-                          },
-                          child: GameArt(game: g, short: true, heart: true, radius: 16, titleSize: 12.5),
+                        return Reveal(
+                          key: ValueKey('${_cat.name}_${g.id}'),
+                          index: i % 3 + i ~/ 3,
+                          step: 80,
+                          child: BwTap(
+                            key: ValueKey('game_${g.id}'),
+                            onTap: () => openGame(context, g),
+                            onLongPress: () {
+                              toggleFavorite(g.id);
+                              showToast(context, favorites.value.contains(g.id) ? context.tr('Added to Favorites', 'ফেভারিটে যোগ হয়েছে') : context.tr('Removed from Favorites', 'ফেভারিট থেকে সরানো হয়েছে'));
+                            },
+                            child: GameArt(game: g, short: true, heart: true, radius: 16, titleSize: 12.5),
+                          ),
                         );
                       },
                       childCount: games.length,
@@ -149,7 +156,7 @@ class _Header extends StatelessWidget {
             child: Row(children: [
               BwTap(onTap: () => showSettingsSheet(context), child: const SizedBox(width: 36, height: 48, child: Center(child: _Burger()))),
               const SizedBox(width: 4),
-              Expanded(child: Align(alignment: Alignment.centerLeft, child: Image.asset('assets/bw/logo.png', height: 84, fit: BoxFit.contain, semanticLabel: 'BetWin99'))),
+              Expanded(child: Align(alignment: Alignment.centerLeft, child: const BwLogo(width: 80, float: true))),
               BalancePill(onPlus: onDeposit),
               const SizedBox(width: 8),
               Container(width: 1, height: 42, color: Colors.white.withValues(alpha: .18)),
@@ -211,7 +218,7 @@ class _HeroBanner extends StatelessWidget {
       child: LayoutBuilder(builder: (context, box) {
         final s = box.maxWidth / 900;
         return Stack(children: [
-          Positioned.fill(child: Image.asset('assets/bw/banner.png', fit: BoxFit.fill, filterQuality: FilterQuality.medium, semanticLabel: 'Play Big, Win Bigger')),
+          Positioned.fill(child: Shine(delay: .1, child: Image.asset('assets/bw/banner.png', fit: BoxFit.fill, filterQuality: FilterQuality.medium, semanticLabel: 'Play Big, Win Bigger'))),
           Positioned(
             left: 96 * s,
             top: 176 * s,
@@ -275,7 +282,7 @@ class _JackpotPanelState extends State<JackpotPanel> {
               child: _Tier(label: label, value: value, labelColor: labelColor, colors: colors, numSize: numSize),
             );
         return Stack(children: [
-          Positioned.fill(child: Image.asset('assets/bw/jackpot.png', fit: BoxFit.fill, filterQuality: FilterQuality.medium, semanticLabel: 'Jackpot')),
+          Positioned.fill(child: Shine(delay: .55, child: Image.asset('assets/bw/jackpot.png', fit: BoxFit.fill, filterQuality: FilterQuality.medium, semanticLabel: 'Jackpot'))),
           tier('MINI', _mini, const Rect.fromLTWH(61, 105, 232, 104), const Color(0xFFD7F53A), const [Color(0xFF14B02B), Color(0xFF06681A)], 17),
           tier('GRAND', _grand, const Rect.fromLTWH(314, 103, 284, 108), const Color(0xFFFFC21A), const [Color(0xFFE82424), Color(0xFF8A0808)], 19),
           tier('MAJOR', _major, const Rect.fromLTWH(621, 105, 232, 104), const Color(0xFFFFD25A), const [Color(0xFF1F63F0), Color(0xFF0A2A9E)], 17),
@@ -345,7 +352,10 @@ class _CatTile extends StatelessWidget {
             boxShadow: [BoxShadow(color: selected ? p.gold.withValues(alpha: .6) : p.tileBorder.withValues(alpha: p.dark ? .35 : .15), blurRadius: selected ? 14 : 8)],
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            SizedBox(height: 40, child: Image.asset('assets/bw/cat_$asset.png', fit: BoxFit.contain, excludeFromSemantics: true)),
+            SizedBox(
+              height: 40,
+              child: Floaty(amplitude: selected ? 3.2 : 2, phase: cat.index * .21, tilt: selected ? .06 : .03, period: const Duration(milliseconds: 2600), child: Image.asset('assets/bw/cat_$asset.png', fit: BoxFit.contain, excludeFromSemantics: true)),
+            ),
             const SizedBox(height: 2),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
           ]),
