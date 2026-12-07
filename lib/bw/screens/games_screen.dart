@@ -7,31 +7,12 @@ import '../theme/palette.dart';
 import '../widgets/art.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
+import '../play/play_registry.dart';
 import '../widgets/tap.dart';
 
-/// There is no game provider behind this demo, so "launching" a game just says so.
+/// Opens the free-to-play (play-coin) version of [g] above the bottom bar.
 void openGame(BuildContext context, Game g) {
-  showDialog<void>(
-    context: context,
-    builder: (ctx) {
-      final p = ctx.bw;
-      return AlertDialog(
-        contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(width: 120, height: 120, child: GameArt(game: g, radius: 20, titleSize: 12)),
-          const SizedBox(height: 16),
-          Text(g.name, style: TextStyle(color: p.text, fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          Text(
-            ctx.tr('This is a demo build. No game provider is connected yet.', 'এটি একটি ডেমো বিল্ড। এখনো কোনো গেম প্রোভাইডার যুক্ত নেই।'),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: p.textDim, fontSize: 13),
-          ),
-        ]),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text('OK', style: TextStyle(color: p.dark ? p.gold : p.secondaryBorder, fontWeight: FontWeight.w700)))],
-      );
-    },
-  );
+  Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => playScreenFor(g)));
 }
 
 enum GamesFilter { all, casino, sports, slots }

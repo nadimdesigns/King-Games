@@ -7,6 +7,10 @@ A UI-only Flutter app for a gaming / casino lobby, in **light and dark mode**. E
   Wallet (balance, deposit / withdraw, history), Profile, plus Promotion and Rewards tabs in the same style.
 - Light / dark follows the phone; override it (and the language) from the hamburger menu on Home or the gear on Profile.
 - Bangla and English: by default the screens use the language shown in the design (Wallet / Profile in Bangla); Settings can force one language everywhere.
+- **Playable free games** (`lib/bw/play/`): tapping a game opens a real, play-money version: slots (Super Ace, Mahjong Ways 2, Fortune Gems, 777 Slots,
+  Money Coming, Golden Empire, Mega Ace), European Roulette, Jacks-or-Better Video Poker and a fishing shooter (Dragon Fishing, Fishing World, Fishing Panda).
+  They use a separate **play-coin** balance (10,000 to start; tap the balance to top up). Coins have no cash value and nothing connects to a real-money
+  provider. Payout maths is plain Dart (`slotPayout`, `rouletteMultiplier`, `evaluatePoker`, `fishCatchChance`) and unit-tested in `test/play_games_test.dart`.
 - Artwork (logo, hero banner, jackpot panel, category icons, the 8 game covers, nav icons) is cut from the supplied design and lives in `assets/bw/`.
   Replace those PNGs with higher-resolution exports for crisper results. The 4 games not in the design (Money Coming, Golden Empire, Mega Ace, Fishing Panda)
   use placeholder art drawn in code (`lib/bw/widgets/art.dart`); set `Game.asset` in `lib/bw/data/games.dart` to give them covers.
