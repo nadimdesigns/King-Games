@@ -66,6 +66,35 @@ flutter:
     - family: Comfortaa
       fonts:
         - asset: assets/fonts/Comfortaa.ttf
+    # BetWin99 UI: Poppins for Latin, Hind Siliguri for Bengali and the taka sign (both SIL OFL).
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/poppins/Poppins-400.ttf
+          weight: 400
+        - asset: assets/fonts/poppins/Poppins-500.ttf
+          weight: 500
+        - asset: assets/fonts/poppins/Poppins-600.ttf
+          weight: 600
+        - asset: assets/fonts/poppins/Poppins-700.ttf
+          weight: 700
+        - asset: assets/fonts/poppins/Poppins-800.ttf
+          weight: 800
+        - asset: assets/fonts/poppins/Poppins-800i.ttf
+          weight: 800
+          style: italic
+        - asset: assets/fonts/poppins/Poppins-900i.ttf
+          weight: 900
+          style: italic
+    - family: HindSiliguri
+      fonts:
+        - asset: assets/fonts/hind/HindSiliguri-400.ttf
+          weight: 400
+        - asset: assets/fonts/hind/HindSiliguri-500.ttf
+          weight: 500
+        - asset: assets/fonts/hind/HindSiliguri-600.ttf
+          weight: 600
+        - asset: assets/fonts/hind/HindSiliguri-700.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

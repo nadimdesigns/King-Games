@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:schoolzee_flutter/app_state.dart';
-import 'package:schoolzee_flutter/main.dart';
+import 'package:schoolzee_flutter/school_app.dart';
 
 void main() {
   testWidgets('open a student, delete it into the Recycle Bin, restore it', (tester) async {

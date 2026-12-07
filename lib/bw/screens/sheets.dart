@@ -1,0 +1,345 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../format.dart';
+import '../i18n.dart';
+import '../state.dart';
+import '../theme/palette.dart';
+import '../widgets/common.dart';
+import '../widgets/tap.dart';
+
+/// Shared bottom-sheet chrome: drag handle, title, keyboard-aware padding.
+Future<T?> _sheet<T>(BuildContext context, {required String title, required Widget Function(BuildContext) body}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useRootNavigator: true, // above the bottom bar even when opened from inside the Home tab's own Navigator
+    showDragHandle: false,
+    builder: (ctx) {
+      final p = ctx.bw;
+      return SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 10, 20, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: p.border, borderRadius: BorderRadius.circular(3)))),
+              const SizedBox(height: 16),
+              Text(title, style: TextStyle(color: p.text, fontSize: 20, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 14),
+              body(ctx),
+            ]),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+InputDecoration _field(BwPalette p, {String? hint, String? prefix, Widget? suffix, IconData? icon}) {
+  OutlineInputBorder b(Color c, [double w = 1]) => OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c, width: w));
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: TextStyle(color: p.textDim),
+    prefixText: prefix,
+    prefixStyle: TextStyle(color: p.text, fontWeight: FontWeight.w600),
+    prefixIcon: icon == null ? null : Icon(icon, color: p.textDim),
+    suffixIcon: suffix,
+    filled: true,
+    fillColor: p.surfaceAlt,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    enabledBorder: b(p.border),
+    focusedBorder: b(p.gold, 1.6),
+    errorBorder: b(p.danger),
+    focusedErrorBorder: b(p.danger, 1.6),
+  );
+}
+
+// ---------------------------------------------------------------- Deposit / Withdraw
+
+Future<void> showAmountSheet(BuildContext context, TxType kind) {
+  assert(kind != TxType.bonus);
+  return _sheet(
+    context,
+    title: kind == TxType.deposit ? context.tr('Deposit', 'জমা দিন', bnByDefault: true) : context.tr('Withdraw', 'উত্তোলন', bnByDefault: true),
+    body: (_) => _AmountForm(kind: kind),
+  );
+}
+
+class _AmountForm extends StatefulWidget {
+  const _AmountForm({required this.kind});
+  final TxType kind;
+  @override
+  State<_AmountForm> createState() => _AmountFormState();
+}
+
+class _AmountFormState extends State<_AmountForm> {
+  final _ctl = TextEditingController();
+  String? _error;
+
+  bool get _deposit => widget.kind == TxType.deposit;
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final v = double.tryParse(_ctl.text.trim());
+    String? err;
+    if (v == null || v <= 0) {
+      err = context.tr('Enter an amount', 'টাকার পরিমাণ লিখুন', bnByDefault: true);
+    } else if (_deposit && v < WalletStore.minDeposit) {
+      err = context.tr('Minimum deposit is ${bdt(WalletStore.minDeposit, decimals: 0)}', 'ন্যূনতম জমা ${bdt(WalletStore.minDeposit, decimals: 0)}', bnByDefault: true);
+    } else if (_deposit && v > WalletStore.maxDeposit) {
+      err = context.tr('Maximum deposit is ${bdt(WalletStore.maxDeposit, decimals: 0)}', 'সর্বোচ্চ জমা ${bdt(WalletStore.maxDeposit, decimals: 0)}', bnByDefault: true);
+    } else if (!_deposit && v < WalletStore.minWithdraw) {
+      err = context.tr('Minimum withdrawal is ${bdt(WalletStore.minWithdraw, decimals: 0)}', 'ন্যূনতম উত্তোলন ${bdt(WalletStore.minWithdraw, decimals: 0)}', bnByDefault: true);
+    } else if (!_deposit && v > wallet.balance) {
+      err = context.tr('Not enough balance', 'ব্যালেন্স যথেষ্ট নয়', bnByDefault: true);
+    }
+    if (err != null) {
+      setState(() => _error = err);
+      return;
+    }
+    final amount = v!;
+    final messenger = ScaffoldMessenger.of(context);
+    final text = _deposit
+        ? context.tr('${bdt(amount, decimals: 0)} added (demo)', '${bdt(amount, decimals: 0)} জমা হয়েছে (ডেমো)', bnByDefault: true)
+        : context.tr('${bdt(amount, decimals: 0)} withdrawn (demo)', '${bdt(amount, decimals: 0)} উত্তোলন হয়েছে (ডেমো)', bnByDefault: true);
+    if (_deposit) {
+      wallet.deposit(amount);
+    } else {
+      wallet.withdraw(amount); // already validated above
+    }
+    Navigator.of(context).pop();
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.bw;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(
+        '${context.tr('Available balance', 'বর্তমান ব্যালেন্স', bnByDefault: true)}: ${bdt(wallet.balance)}',
+        style: TextStyle(color: p.textDim, fontSize: 13, fontWeight: FontWeight.w500),
+      ),
+      const SizedBox(height: 14),
+      TextField(
+        controller: _ctl,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
+        style: TextStyle(color: p.text, fontSize: 22, fontWeight: FontWeight.w700),
+        decoration: _field(p, hint: '0', prefix: '৳ ').copyWith(errorText: _error),
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+        onSubmitted: (_) => _submit(),
+      ),
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final a in const [500, 1000, 2000, 5000])
+          BwTap(
+            onTap: () => setState(() {
+              _ctl.text = '$a';
+              _ctl.selection = TextSelection.collapsed(offset: _ctl.text.length);
+              _error = null;
+            }),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+              decoration: BoxDecoration(color: p.chipIdle, borderRadius: BorderRadius.circular(20), border: Border.all(color: p.border)),
+              child: Text('৳${groupInt(a)}', style: TextStyle(color: p.chipIdleText, fontSize: 13, fontWeight: FontWeight.w600)),
+            ),
+          ),
+      ]),
+      const SizedBox(height: 18),
+      GradientButton(
+        label: _deposit ? context.tr('Deposit', 'জমা দিন', bnByDefault: true) : context.tr('Withdraw', 'উত্তোলন', bnByDefault: true),
+        onTap: _submit,
+        colors: const [Color(0xFFFFE14D), Color(0xFFFFA800)],
+        foreground: const Color(0xFF3A2200),
+      ),
+      const SizedBox(height: 10),
+      Center(
+        child: Text(
+          context.tr('Demo mode: no real money is moved.', 'ডেমো মোড: কোনো আসল টাকা লেনদেন হয় না।', bnByDefault: true),
+          style: TextStyle(color: p.textDim, fontSize: 11.5),
+        ),
+      ),
+    ]);
+  }
+}
+
+// ---------------------------------------------------------------- Settings
+
+Future<void> showSettingsSheet(BuildContext context) {
+  return _sheet(context, title: context.tr('Settings', 'সেটিংস'), body: (_) => const _SettingsBody());
+}
+
+class _SettingsBody extends StatelessWidget {
+  const _SettingsBody();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.bw;
+    TextStyle label() => TextStyle(color: p.textDim, fontSize: 12.5, fontWeight: FontWeight.w600);
+    return ListenableBuilder(
+      listenable: Listenable.merge([bwThemeMode, langMode]),
+      builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(context.tr('Appearance', 'থিম'), style: label()),
+        const SizedBox(height: 8),
+        _Segments<ThemeMode>(
+          value: bwThemeMode.value,
+          onChanged: (v) => bwThemeMode.value = v,
+          options: [
+            (ThemeMode.system, context.tr('System', 'সিস্টেম')),
+            (ThemeMode.light, context.tr('Light', 'লাইট')),
+            (ThemeMode.dark, context.tr('Dark', 'ডার্ক')),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Text(context.tr('Language', 'ভাষা'), style: label()),
+        const SizedBox(height: 8),
+        _Segments<LangMode>(
+          value: langMode.value,
+          onChanged: (v) => langMode.value = v,
+          options: const [(LangMode.design, 'Default'), (LangMode.en, 'English'), (LangMode.bn, 'বাংলা')],
+        ),
+      ]),
+    );
+  }
+}
+
+class _Segments<T> extends StatelessWidget {
+  const _Segments({required this.value, required this.options, required this.onChanged});
+  final T value;
+  final List<(T, String)> options;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.bw;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.border)),
+      child: Row(children: [
+        for (final (v, text) in options)
+          Expanded(
+            child: BwTap(
+              onTap: () => onChanged(v),
+              scale: .97,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: v == value ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: p.chipActive) : null,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(text, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: v == value ? Colors.white : p.chipIdleText)),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- Login / Register
+
+Future<void> showAuthSheet(BuildContext context, {required bool register}) {
+  return _sheet(
+    context,
+    title: register ? context.tr('Create account', 'অ্যাকাউন্ট খুলুন') : context.tr('Login', 'লগইন'),
+    body: (_) => _AuthForm(startAsRegister: register),
+  );
+}
+
+class _AuthForm extends StatefulWidget {
+  const _AuthForm({required this.startAsRegister});
+  final bool startAsRegister;
+  @override
+  State<_AuthForm> createState() => _AuthFormState();
+}
+
+class _AuthFormState extends State<_AuthForm> {
+  late bool _register = widget.startAsRegister;
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _pass = TextEditingController();
+  bool _hide = true;
+  String? _phoneErr, _passErr, _nameErr;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _pass.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final phoneOk = RegExp(r'^\d{10,11}$').hasMatch(_phone.text.trim());
+    final passOk = _pass.text.length >= 6;
+    final nameOk = !_register || _name.text.trim().isNotEmpty;
+    setState(() {
+      _phoneErr = phoneOk ? null : context.tr('Enter a valid phone number', 'সঠিক ফোন নম্বর দিন');
+      _passErr = passOk ? null : context.tr('At least 6 characters', 'কমপক্ষে ৬ অক্ষর');
+      _nameErr = nameOk ? null : context.tr('Enter your name', 'আপনার নাম লিখুন');
+    });
+    if (phoneOk && passOk && nameOk) {
+      Navigator.of(context).pop();
+      auth.signIn(displayName: _register ? _name.text : null); // demo only: no server, nothing is checked
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.bw;
+    TextStyle input() => TextStyle(color: p.text, fontSize: 16, fontWeight: FontWeight.w600);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (_register) ...[
+        TextField(controller: _name, textCapitalization: TextCapitalization.words, style: input(), decoration: _field(p, hint: context.tr('Full name', 'পুরো নাম'), icon: Icons.person_rounded).copyWith(errorText: _nameErr)),
+        const SizedBox(height: 12),
+      ],
+      TextField(
+        controller: _phone,
+        keyboardType: TextInputType.phone,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)],
+        style: input(),
+        decoration: _field(p, hint: context.tr('Phone number', 'ফোন নম্বর'), prefix: '+880  ').copyWith(errorText: _phoneErr),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _pass,
+        obscureText: _hide,
+        style: input(),
+        onSubmitted: (_) => _submit(),
+        decoration: _field(
+          p,
+          hint: context.tr('Password', 'পাসওয়ার্ড'),
+          icon: Icons.lock_rounded,
+          suffix: IconButton(icon: Icon(_hide ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: p.textDim), onPressed: () => setState(() => _hide = !_hide)),
+        ).copyWith(errorText: _passErr),
+      ),
+      const SizedBox(height: 18),
+      GradientButton(label: _register ? context.tr('Register', 'রেজিস্টার') : context.tr('Login', 'লগইন'), onTap: _submit),
+      const SizedBox(height: 10),
+      Center(
+        child: BwTap(
+          onTap: () => setState(() => _register = !_register),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(
+              _register ? context.tr('Already have an account? Login', 'অ্যাকাউন্ট আছে? লগইন করুন') : context.tr('New here? Create an account', 'নতুন? অ্যাকাউন্ট খুলুন'),
+              style: TextStyle(color: p.dark ? p.gold : p.secondaryBorder, fontSize: 13.5, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ),
+      Center(child: Text(context.tr('Demo build: any details sign you in.', 'ডেমো বিল্ড: যেকোনো তথ্য দিলেই ঢোকা যাবে।'), style: TextStyle(color: p.textDim, fontSize: 11.5))),
+    ]);
+  }
+}

@@ -1,3 +1,21 @@
+# BetWin99: gaming app UI (Flutter)
+
+A UI-only Flutter app for a gaming / casino lobby, in **light and dark mode**. Everything runs on sample data: no backend, no accounts,
+**no real payments**. Sign-in accepts any details and Deposit / Withdraw only change an in-memory demo balance.
+
+- Screens: Login / Register, Home (hero banner, live-ticking JACKPOT, category tiles, game grid), Games (filters, search, Fishing section),
+  Wallet (balance, deposit / withdraw, history), Profile, plus Promotion and Rewards tabs in the same style.
+- Light / dark follows the phone; override it (and the language) from the hamburger menu on Home or the gear on Profile.
+- Bangla and English: by default the screens use the language shown in the design (Wallet / Profile in Bangla); Settings can force one language everywhere.
+- Game covers and the logo are drawn in code (`lib/bw/widgets/art.dart`). To use real artwork put the images under `assets/`, list them in `pubspec.yaml`
+  and set `Game.asset` in `lib/bw/data/games.dart`.
+- Code lives in `lib/bw/` (`theme/palette.dart` holds every colour for both modes). Fonts: Poppins + Hind Siliguri (SIL OFL).
+- Run: `flutter pub get && flutter run`. Tests: `flutter test`.
+
+The original ShikkhaLoy school preview is still in the repo (`lib/school_app.dart` and the rest of `lib/`), it is just no longer the entry point.
+
+---
+
 # SchoolZee Flutter (UI preview)
 
 A fresh, **UI-only** Flutter app to judge iOS-level smoothness against the React/Capacitor SchoolZee app.
