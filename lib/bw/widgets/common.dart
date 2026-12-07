@@ -104,25 +104,26 @@ class BalancePill extends StatelessWidget {
       builder: (context, _) => BwTap(
         onTap: () => currentTab.value = 2,
         child: Container(
-          height: 38,
-          padding: const EdgeInsets.only(left: 8, right: 4),
+          height: 36,
+          padding: const EdgeInsets.only(left: 9, right: 4),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2347D6), Color(0xFF0E1E86)]),
-            borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: Colors.white.withValues(alpha: .45)),
+            color: const Color(0xFF000B3A),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFF3A74FF), width: 1.4),
+            boxShadow: const [BoxShadow(color: Color(0x663A74FF), blurRadius: 8)],
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.account_balance_wallet_rounded, size: 18, color: Color(0xFFFFC21A)),
+            Image.asset('assets/bw/nav_wallet.png', width: 22, excludeFromSemantics: true),
             const SizedBox(width: 6),
-            Text('৳ ${money(wallet.balance)}', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+            Text('৳ ${money(wallet.balance)}', style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w500)),
             const SizedBox(width: 8),
             BwTap(
               onTap: onPlus,
               child: Container(
-                width: 28,
-                height: 28,
+                width: 27,
+                height: 27,
                 decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE14D), Color(0xFFFFA800)])),
-                child: const Icon(Icons.add_rounded, size: 20, color: Color(0xFF3A2200)),
+                child: const Icon(Icons.add_rounded, size: 20, color: Color(0xFF1A1200)),
               ),
             ),
           ]),

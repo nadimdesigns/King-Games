@@ -18,7 +18,7 @@ class BwBackground extends StatelessWidget {
       DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: p.bg))),
       DecoratedBox(
         decoration: BoxDecoration(
-          gradient: RadialGradient(center: const Alignment(0, -1.05), radius: 1.0, colors: [p.glow.withValues(alpha: p.dark ? .45 : .75), p.glow.withValues(alpha: 0)]),
+          gradient: RadialGradient(center: const Alignment(0, -1.05), radius: 1.0, colors: [p.glow.withValues(alpha: p.dark ? .16 : .75), p.glow.withValues(alpha: 0)]),
         ),
       ),
       if (rays) CustomPaint(painter: _RaysPainter(p.dark ? const Color(0x14FFFFFF) : const Color(0x40FFFFFF))),

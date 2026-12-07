@@ -7,8 +7,9 @@ A UI-only Flutter app for a gaming / casino lobby, in **light and dark mode**. E
   Wallet (balance, deposit / withdraw, history), Profile, plus Promotion and Rewards tabs in the same style.
 - Light / dark follows the phone; override it (and the language) from the hamburger menu on Home or the gear on Profile.
 - Bangla and English: by default the screens use the language shown in the design (Wallet / Profile in Bangla); Settings can force one language everywhere.
-- Game covers and the logo are drawn in code (`lib/bw/widgets/art.dart`). To use real artwork put the images under `assets/`, list them in `pubspec.yaml`
-  and set `Game.asset` in `lib/bw/data/games.dart`.
+- Artwork (logo, hero banner, jackpot panel, category icons, the 8 game covers, nav icons) is cut from the supplied design and lives in `assets/bw/`.
+  Replace those PNGs with higher-resolution exports for crisper results. The 4 games not in the design (Money Coming, Golden Empire, Mega Ace, Fishing Panda)
+  use placeholder art drawn in code (`lib/bw/widgets/art.dart`); set `Game.asset` in `lib/bw/data/games.dart` to give them covers.
 - Code lives in `lib/bw/` (`theme/palette.dart` holds every colour for both modes). Fonts: Poppins + Hind Siliguri (SIL OFL).
 - Run: `flutter pub get && flutter run`. Tests: `flutter test`.
 

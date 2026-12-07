@@ -173,6 +173,7 @@ class _GamesScreenState extends State<GamesScreen> {
           (context, i) {
             final g = games[i];
             return BwTap(
+              key: ValueKey('game_${g.id}'),
               onTap: () => openGame(context, g),
               onLongPress: () {
                 toggleFavorite(g.id);

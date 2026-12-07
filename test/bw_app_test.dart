@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:schoolzee_flutter/bw/app.dart';
 import 'package:schoolzee_flutter/bw/format.dart';
 import 'package:schoolzee_flutter/bw/i18n.dart';
+import 'package:schoolzee_flutter/bw/screens/home_screen.dart';
 import 'package:schoolzee_flutter/bw/state.dart';
 
 /// Phone-sized surface (the default 800x600 test window is a landscape tablet).
@@ -61,19 +62,20 @@ void main() {
       await _login(tester);
 
       // Home
-      expect(find.text('JACKPOT'), findsWidgets);
+      expect(find.byType(JackpotPanel), findsOneWidget);
       expect(find.text('MINI'), findsOneWidget);
-      expect(find.text('Super Ace'), findsOneWidget);
-      expect(find.text('Roulette'), findsOneWidget);
-      expect(find.text('Play Now'), findsOneWidget);
+      expect(find.text('GRAND'), findsOneWidget);
+      expect(find.text('MAJOR'), findsOneWidget);
+      expect(find.byKey(const ValueKey('game_super_ace')), findsOneWidget); // illustrated covers carry their own titles
+      expect(find.byKey(const ValueKey('game_roulette')), findsOneWidget);
       expect(find.textContaining('5,000.00'), findsWidgets);
 
       // Games (pushed inside the Home tab, bottom bar stays)
-      await tester.tap(find.text('Play Now'));
+      await tester.tap(find.bySemanticsLabel('Play Now'));
       await _settle(tester);
       expect(find.text('Games'), findsOneWidget);
       expect(find.text('Fishing Games'), findsOneWidget);
-      expect(find.text('Fortune Gems 3'), findsOneWidget);
+      expect(find.byKey(const ValueKey('game_fortune_gems')), findsOneWidget);
       expect(find.text('Wallet'), findsOneWidget); // bottom bar still there
       await tester.tap(find.text('Sports'));
       await _settle(tester);
@@ -148,19 +150,19 @@ void main() {
     await _settle(tester);
     await tester.tap(find.text('Fishing'));
     await _settle(tester);
-    expect(find.text('Fishing World'), findsOneWidget);
-    expect(find.text('Super Ace'), findsNothing);
+    expect(find.byKey(const ValueKey('game_fishing_world')), findsOneWidget);
+    expect(find.byKey(const ValueKey('game_super_ace')), findsNothing);
     await tester.tap(find.text('Favorites'));
     await _settle(tester);
     expect(find.textContaining('No favourites yet'), findsOneWidget);
     await tester.tap(find.text('Popular'));
     await _settle(tester);
-    await tester.longPress(find.text('Super Ace'));
+    await tester.longPress(find.byKey(const ValueKey('game_super_ace')));
     await _settle(tester);
     expect(favorites.value, contains('super_ace'));
     await tester.tap(find.text('Favorites'));
     await _settle(tester);
-    expect(find.text('Super Ace'), findsOneWidget);
-    expect(find.text('Roulette'), findsNothing);
+    expect(find.byKey(const ValueKey('game_super_ace')), findsOneWidget);
+    expect(find.byKey(const ValueKey('game_roulette')), findsNothing);
   });
 }

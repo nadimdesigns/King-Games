@@ -196,6 +196,23 @@ class GameArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = short ? game.label : game.name;
+    if (game.asset != null) {
+      // Illustrated cover with the title already in the picture.
+      return Semantics(
+        label: game.name,
+        image: true,
+        child: Stack(fit: StackFit.expand, children: [
+          Image.asset(game.asset!, fit: BoxFit.fill, filterQuality: FilterQuality.medium, excludeFromSemantics: true),
+          if (heart)
+            ValueListenableBuilder<Set<String>>(
+              valueListenable: favorites,
+              builder: (_, favs, _) => favs.contains(game.id)
+                  ? const Positioned(top: 6, right: 6, child: Icon(Icons.favorite_rounded, size: 16, color: Color(0xFFFF5C7A)))
+                  : const SizedBox.shrink(),
+            ),
+        ]),
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: Stack(fit: StackFit.expand, children: [
@@ -205,10 +222,7 @@ class GameArt extends StatelessWidget {
         const DecoratedBox(
           decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.25), radius: .85, colors: [Color(0x55FFFFFF), Color(0x00FFFFFF)])),
         ),
-        if (game.asset != null)
-          Image.asset(game.asset!, fit: BoxFit.cover, errorBuilder: (_, _, _) => _art(game))
-        else
-          _art(game),
+        _art(game),
         Positioned(
           left: 0,
           right: 0,
