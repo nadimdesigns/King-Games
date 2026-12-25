@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../i18n.dart';
+import '../admin/admin_screens.dart';
 import '../provider/provider_hub.dart';
 import '../state.dart';
 import '../theme/palette.dart';
@@ -63,6 +64,12 @@ class LoginScreen extends StatelessWidget {
                       Text(context.tr('Trusted & Secure Betting Platform', 'বিশ্বস্ত ও নিরাপদ বেটিং প্ল্যাটফর্ম'), textAlign: TextAlign.center, style: TextStyle(color: p.dark ? Colors.white : p.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
                       Text(context.tr('18+ only · Play responsibly', '১৮+ · দায়িত্বের সাথে খেলুন'), textAlign: TextAlign.center, style: TextStyle(color: p.textDim, fontSize: 11)),
+                      const SizedBox(height: 6),
+                      BwTap(
+                        key: const ValueKey('staff_login'),
+                        onTap: () => AdminEntry.open(context),
+                        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), child: Text(context.tr('Staff login', 'স্টাফ লগইন'), style: TextStyle(color: p.textDim, fontSize: 11.5, decoration: TextDecoration.underline))),
+                      ),
                       const SizedBox(height: 20),
                     ]),
                   ),

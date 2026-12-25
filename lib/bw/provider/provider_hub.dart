@@ -61,6 +61,16 @@ class GameProviderHub {
     return _cached ??= configuredUrl == 'mock' ? MockGameProvider() : HttpGameProvider(baseUrl: configuredUrl, tokenProvider: () => sessionToken, onUnauthorized: () => onUnauthorized?.call());
   }
 
+  /// Base URL of the staff API. Set `--dart-define=GAME_ADMIN_URL=...` or leave it out to use `<origin of GAME_API_URL>/admin/api`.
+  /// Empty when no backend is configured: the in-app admin panel then runs on offline demo data.
+  static String get adminBaseUrl {
+    const explicit = String.fromEnvironment('GAME_ADMIN_URL');
+    if (explicit.isNotEmpty) return explicit;
+    final u = Uri.tryParse(configuredUrl);
+    if (u == null || !(u.scheme == 'http' || u.scheme == 'https') || u.host.isEmpty) return '';
+    return '${u.origin}/admin/api';
+  }
+
   static bool get enabled => provider != null;
 
   static bool serves(String gameId) => enabled && (providerGameIds == null || providerGameIds!.contains(gameId));

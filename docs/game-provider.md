@@ -87,6 +87,21 @@ Real providers use their own field names and signing scheme; change the bodies, 
 
 ## Admin panel
 
+### In-app admin panel (Flutter)
+
+The same panel also lives inside the app (`lib/bw/admin/`). Open it from the player login screen: **Staff login** (small link at the bottom).
+It has Dashboard, Users (search, balance adjustment with a required reason, ban/unban), Money (ledger with type and player filters),
+Games (on/off), and More (maintenance mode, audit log, sign out). Every adjustment, ban and maintenance change asks for confirmation.
+
+- **With a backend**: it talks to `<origin of GAME_API_URL>/admin/api/*`. Set `--dart-define=GAME_ADMIN_URL=https://host/admin/api` to
+  point it somewhere else. The staff token is kept in memory only, is never written to disk, and is dropped on sign-out or when the panel
+  is closed. A 401 from the server returns staff to the sign-in screen.
+- **Without a backend** (`GAME_API_URL` empty or `mock`): it runs on made-up offline data, labelled `DEMO DATA`, sign in with `admin` / `admin123`.
+- Staff screens are English only.
+- Honest warning: the panel is inside the player app, so anyone can open the sign-in screen. The only protection is the staff password
+  and the server's checks (separate staff token, throttling, audit log). For a real launch prefer a separate staff app or the web panel
+  behind an IP allow-list and two-factor login, and strip the in-app entry from the public build.
+
 `backend_mock` also serves a web admin panel: `http://localhost:8787/admin` (user `admin`, password `admin123`; set `ADMIN_USER` /
 `ADMIN_PASS` to change them, and never keep the default anywhere real).
 
