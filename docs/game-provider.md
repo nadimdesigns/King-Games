@@ -121,7 +121,7 @@ Games (on/off), and More (maintenance mode, audit log, sign out). Every adjustme
   and the server's checks (separate staff token, throttling, audit log). For a real launch prefer a separate staff app or the web panel
   behind an IP allow-list and two-factor login, and strip the in-app entry from the public build.
 
-`backend_mock` also serves a web admin panel: `http://localhost:8787/admin` (user `admin`, password `admin123`; set `ADMIN_USER` /
+`backend_mock` also serves a web admin panel (dark or light; it follows the browser setting at first, and the **Light mode / Dark mode** button in the sidebar or on the sign-in page switches it and is remembered): `http://localhost:8787/admin` (user `admin`, password `admin123`; set `ADMIN_USER` /
 `ADMIN_PASS` to change them, and never keep the default anywhere real).
 
 | Page | What it does |

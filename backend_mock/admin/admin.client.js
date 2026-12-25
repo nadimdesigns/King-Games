@@ -42,6 +42,19 @@
 
   function signOutLocal() { token = ''; sessionStorage.removeItem(KEY); renderLogin(); }
 
+  // ---------------------------------------------------------------- theme (light / dark)
+  const THEME_KEY = 'bw-admin-theme';
+  const prefersLight = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  let theme = localStorage.getItem(THEME_KEY) || (prefersLight() ? 'light' : 'dark');
+  const applyTheme = () => { document.documentElement.setAttribute('data-theme', theme); };
+  applyTheme();
+  const themeLabel = () => (theme === 'light' ? 'Dark mode' : 'Light mode');
+  function themeButton(cls) {
+    const b = h('button', { class: cls, type: 'button', 'data-theme-toggle': '1' }, themeLabel());
+    b.onclick = () => { theme = theme === 'light' ? 'dark' : 'light'; localStorage.setItem(THEME_KEY, theme); applyTheme(); document.querySelectorAll('[data-theme-toggle]').forEach((x) => { x.textContent = themeLabel(); }); };
+    return b;
+  }
+
   // ---------------------------------------------------------------- login
   function renderLogin(msg) {
     const err = h('div', { class: 'err' }, msg || '');
@@ -59,7 +72,8 @@
     app.replaceChildren(h('div', { class: 'login' }, h('form', { class: 'card', onsubmit: go },
       h('div', { class: 'brand' }, 'BetWin', h('span', null, '999'), ' · Admin'),
       h('label', null, 'Username', u), h('label', null, 'Password', p), err,
-      h('button', { class: 'btn', type: 'submit' }, 'Sign in'))));
+      h('button', { class: 'btn', type: 'submit' }, 'Sign in'),
+      themeButton('btn ghost'))));
     u.focus();
   }
 
@@ -71,6 +85,7 @@
     const side = h('aside', { class: 'side' }, h('div', { class: 'brand' }, 'BetWin', h('span', null, '999')),
       NAV.map(([id, label]) => h('button', { class: 'nav' + (id === view ? ' on' : ''), 'data-view': id, onclick: () => { view = id; renderShell(); } }, label)),
       h('div', { class: 'spacer' }),
+      themeButton('nav'),
       h('button', { class: 'nav', onclick: async () => { try { await api('/logout', { method: 'POST' }); } catch (_) {} signOutLocal(); } }, 'Sign out' + (user ? ' (' + user + ')' : '')));
     app.replaceChildren(h('div', { class: 'shell' }, side, content));
     ({ dashboard, users, transactions, deposits, referrals, games, audit, settings })[view]();
@@ -108,9 +123,9 @@
     const bw = (W - pad * 2) / days.length, el = svg('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Staked and paid per day' });
     days.forEach((d, i) => {
       const x = pad + i * bw, hs = ((H - pad * 2) * d.staked) / max, hp = ((H - pad * 2) * d.paid) / max;
-      el.append(svg('rect', { x: x + bw * 0.12, y: H - pad - hs, width: bw * 0.34, height: hs, rx: 3, fill: '#ffc21a' }, svg('title', {}, d.day + ' staked ' + fmt(d.staked))),
-        svg('rect', { x: x + bw * 0.52, y: H - pad - hp, width: bw * 0.34, height: hp, rx: 3, fill: '#c2454f' }, svg('title', {}, d.day + ' paid ' + fmt(d.paid))),
-        svg('text', { x: x + bw / 2, y: H - 8, 'text-anchor': 'middle', fill: '#c7b08a', 'font-size': 11 }, d.day.slice(5)));
+      el.append(svg('rect', { x: x + bw * 0.12, y: H - pad - hs, width: bw * 0.34, height: hs, rx: 3, class: 'bar-a' }, svg('title', {}, d.day + ' staked ' + fmt(d.staked))),
+        svg('rect', { x: x + bw * 0.52, y: H - pad - hp, width: bw * 0.34, height: hp, rx: 3, class: 'bar-b' }, svg('title', {}, d.day + ' paid ' + fmt(d.paid))),
+        svg('text', { x: x + bw / 2, y: H - 8, 'text-anchor': 'middle', class: 'axis', 'font-size': 11 }, d.day.slice(5)));
     });
     return h('div', null, el, h('div', { class: 'legend' }, h('span', null, h('i', { class: 'a' }), 'Staked'), h('span', null, h('i', { class: 'b' }), 'Paid out')));
   }
