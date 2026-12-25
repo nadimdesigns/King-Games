@@ -191,9 +191,9 @@ class _Header extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.only(top: top),
         child: SizedBox(
-          height: 84,
+          height: 74, // was 84: the gap above the menu / coin pill / bell is 10 px smaller, the space below is unchanged
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
             child: Row(children: [
               BwTap(onTap: () => showSettingsSheet(context), child: const SizedBox(width: 36, height: 48, child: Center(child: _Burger()))),
               const SizedBox(width: 4),
