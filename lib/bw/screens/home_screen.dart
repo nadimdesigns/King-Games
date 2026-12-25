@@ -62,8 +62,8 @@ class _HomeScreenState extends State<HomeScreen> {
             final games = _games(favs);
             return CustomScrollView(slivers: [
               SliverToBoxAdapter(child: _Header(onDeposit: () => showAmountSheet(context, TxType.deposit))),
-              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(_kPad, 4, _kPad, 0), child: Reveal(child: JackpotPanel()))),
-              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0), child: Reveal(index: 1, child: const PromoCarousel()))),
+              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(_kPad, 4, _kPad, 0), child: Reveal(child: const PromoCarousel()))),
+              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0), child: Reveal(index: 1, child: JackpotPanel()))),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0),
