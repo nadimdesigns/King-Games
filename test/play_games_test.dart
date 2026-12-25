@@ -166,7 +166,7 @@ void main() {
         if (g.id == 'roulette') expect(w, isA<RouletteGameScreen>());
         if (g.id == 'poker') expect(w, isA<VideoPokerScreen>());
         if (g.tags.contains(GameTag.fishing)) expect(w, isA<FishingGameScreen>());
-        if (g.tags.contains(GameTag.slots)) expect(w, isA<SlotGameScreen>());
+        if (g.tags.contains(GameTag.slots)) expect(w, g.id == 'super_ace' ? isA<SuperAceScreen>() : isA<SlotGameScreen>());
       }
     });
   });
