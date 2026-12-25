@@ -7,6 +7,7 @@ import '../theme/palette.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
 import '../widgets/tap.dart';
+import 'referral_screen.dart';
 
 /// Not in the mock-ups: a simple list of offers in the same style. Claiming credits a demo bonus to the wallet.
 class PromotionScreen extends StatefulWidget {
@@ -24,7 +25,7 @@ class _PromotionScreenState extends State<PromotionScreen> {
     final promos = <_Promo>[
       _Promo('welcome', context.tr('Welcome Gift', 'ওয়েলকাম গিফট'), context.tr('A ৳100 bonus for joining BetWin999.', 'BetWin999-এ যোগ দেওয়ার জন্য ৳১০০ বোনাস।'), '🎁', const [Color(0xFFB650F7), Color(0xFF5B1FD8)], 100),
       _Promo('weekend', context.tr('Weekend Reload', 'উইকেন্ড রিলোড'), context.tr('Claim ৳200 extra every weekend.', 'প্রতি সপ্তাহান্তে ৳২০০ অতিরিক্ত।'), '🔥', const [Color(0xFFFF8A1F), Color(0xFFD7263D)], 200),
-      _Promo('refer', context.tr('Refer & Earn', 'রেফার করুন ও আয় করুন'), context.tr('Invite friends and earn on every one who plays.', 'বন্ধুদের আমন্ত্রণ জানান, প্রতিজনের জন্য আয় করুন।'), '🤝', const [Color(0xFF22C55E), Color(0xFF0B6B3A)], 0),
+      _Promo('refer', context.tr('Refer & Earn', 'রেফার করুন ও আয় করুন'), context.tr('Invite friends with your code and earn coins when they make their first deposit.', 'আপনার কোডে বন্ধুদের আমন্ত্রণ জানান; তারা প্রথম জমা দিলে কয়েন পান।'), '🤝', const [Color(0xFF22C55E), Color(0xFF0B6B3A)], 0),
     ];
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -40,7 +41,7 @@ class _PromotionScreenState extends State<PromotionScreen> {
                 claimed: _claimed.contains(promo.id),
                 onTap: () {
                   if (promo.reward == 0) {
-                    showToast(context, context.tr('Invite link copied (demo)', 'ইনভাইট লিংক কপি হয়েছে (ডেমো)'));
+                    showReferralScreen(context);
                   } else if (_claimed.add(promo.id)) {
                     wallet.addBonus(promo.reward.toDouble());
                     setState(() {});

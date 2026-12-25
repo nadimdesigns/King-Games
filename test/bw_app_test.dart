@@ -207,7 +207,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('guest_signup')));
       await _settle(tester);
       expect(find.byKey(const ValueKey('auth_submit')), findsOneWidget);
-      expect(find.byType(TextField), findsNWidgets(3)); // name, phone, password
+      expect(find.byType(TextField), findsNWidgets(4)); // name, phone, password, referral code (optional)
     });
 
     testWidgets('tapping any game opens a free DEMO version that only uses play coins', (tester) async {

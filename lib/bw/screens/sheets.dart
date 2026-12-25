@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,6 +79,7 @@ class _AmountForm extends StatefulWidget {
 class _AmountFormState extends State<_AmountForm> {
   final _ctl = TextEditingController();
   String? _error;
+  String _method = 'bkash';
 
   bool get _deposit => widget.kind == TxType.deposit;
 
@@ -111,6 +114,8 @@ class _AmountFormState extends State<_AmountForm> {
         : context.tr('${bdt(amount, decimals: 0)} withdrawn (demo)', '${bdt(amount, decimals: 0)} উত্তোলন হয়েছে (ডেমো)', bnByDefault: true);
     if (_deposit) {
       wallet.deposit(amount);
+      // Tell the backend (when there is one) so the deposit shows up in the admin panel and can pay the referrer. Best effort.
+      unawaited(GameProviderHub.referralService.reportDeposit(amount, method: _method, clientRef: '${DateTime.now().microsecondsSinceEpoch}'));
     } else {
       wallet.withdraw(amount); // already validated above
     }
@@ -156,6 +161,28 @@ class _AmountFormState extends State<_AmountForm> {
             ),
           ),
       ]),
+      if (_deposit) ...[
+        const SizedBox(height: 14),
+        Text(context.tr('Pay with', 'পেমেন্ট মাধ্যম', bnByDefault: true), style: TextStyle(color: p.textDim, fontSize: 12.5, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (id, label) in [('bkash', 'bKash'), ('nagad', 'Nagad'), ('rocket', 'Rocket'), ('bank', context.tr('Bank', 'ব্যাংক', bnByDefault: true))])
+            BwTap(
+              key: ValueKey('method_$id'),
+              onTap: () => setState(() => _method = id),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                decoration: BoxDecoration(
+                  gradient: _method == id ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: p.chipActive) : null,
+                  color: _method == id ? null : p.chipIdle,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: p.border),
+                ),
+                child: Text(label, style: TextStyle(color: _method == id ? Colors.white : p.chipIdleText, fontSize: 13, fontWeight: FontWeight.w600)),
+              ),
+            ),
+        ]),
+      ],
       const SizedBox(height: 18),
       GradientButton(
         label: _deposit ? context.tr('Deposit', 'জমা দিন', bnByDefault: true) : context.tr('Withdraw', 'উত্তোলন', bnByDefault: true),
@@ -271,6 +298,7 @@ class _AuthFormState extends State<_AuthForm> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _pass = TextEditingController();
+  final _ref = TextEditingController();
   bool _hide = true;
   bool _busy = false;
   String? _phoneErr, _passErr, _nameErr, _serverErr;
@@ -280,6 +308,7 @@ class _AuthFormState extends State<_AuthForm> {
     _name.dispose();
     _phone.dispose();
     _pass.dispose();
+    _ref.dispose();
     super.dispose();
   }
 
@@ -295,6 +324,8 @@ class _AuthFormState extends State<_AuthForm> {
         return context.tr('Too many attempts. Try again in a minute', 'অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে চেষ্টা করুন');
       case AuthError.invalidInput:
         return context.tr('Please check what you entered', 'আপনার দেওয়া তথ্য দেখে নিন');
+      case AuthError.invalidReferral:
+        return context.tr('This referral code is not valid. Check it, or leave it empty.', 'রেফারেল কোডটি সঠিক নয়। দেখে নিন, অথবা ফাঁকা রাখুন।');
       case AuthError.network:
         return context.tr('No connection. Check your internet', 'সংযোগ নেই। ইন্টারনেট দেখুন');
       default:
@@ -318,7 +349,7 @@ class _AuthFormState extends State<_AuthForm> {
     final svc = GameProviderHub.authService; // the backend when one is configured, otherwise the offline demo
     try {
       final phone = _phone.text.trim();
-      final session = _register ? await svc.register(name: _name.text.trim(), phone: phone, password: _pass.text) : await svc.login(phone: phone, password: _pass.text);
+      final session = _register ? await svc.register(name: _name.text.trim(), phone: phone, password: _pass.text, referralCode: _ref.text.trim()) : await svc.login(phone: phone, password: _pass.text);
       if (!mounted) return;
       Navigator.of(context).pop();
       await auth.signInWith(session);
@@ -360,6 +391,17 @@ class _AuthFormState extends State<_AuthForm> {
           suffix: IconButton(icon: Icon(_hide ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: p.textDim), onPressed: () => setState(() => _hide = !_hide)),
         ).copyWith(errorText: _passErr),
       ),
+      if (_register) ...[
+        const SizedBox(height: 12),
+        TextField(
+          key: const ValueKey('auth_referral'),
+          controller: _ref,
+          textCapitalization: TextCapitalization.characters,
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9 -]')), LengthLimitingTextInputFormatter(14), TextInputFormatter.withFunction((o, n) => n.copyWith(text: n.text.toUpperCase()))], // codes are capitals
+          style: input(),
+          decoration: _field(p, hint: context.tr('Referral code (optional)', 'রেফারেল কোড (ঐচ্ছিক)'), icon: Icons.card_giftcard_rounded),
+        ),
+      ],
       if (_serverErr != null) ...[
         const SizedBox(height: 10),
         Text(_serverErr!, key: const ValueKey('auth_error'), style: TextStyle(color: p.danger, fontSize: 13.5, fontWeight: FontWeight.w600)),

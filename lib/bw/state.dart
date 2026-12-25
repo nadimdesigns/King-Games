@@ -22,6 +22,10 @@ class AuthState extends ChangeNotifier {
   String name = 'BD WEBNEX';
   String id = 'BW123456';
 
+  /// The player's own referral code. The backend sends it at sign-in; the offline demo uses the player id.
+  String _code = '';
+  String get referralCode => _code.isEmpty ? id : _code;
+
   /// Session token for the backend. Null in the offline demo.
   String? token;
 
@@ -40,6 +44,7 @@ class AuthState extends ChangeNotifier {
   Future<void> signInWith(AuthSession s, {bool persist = true}) async {
     if (s.name.trim().isNotEmpty) name = s.name.trim().toUpperCase();
     if (s.id.isNotEmpty) id = s.id;
+    _code = s.referralCode;
     token = s.token.isEmpty ? null : s.token;
     GameProviderHub.sessionToken = token;
     _enter();
@@ -79,6 +84,7 @@ class AuthState extends ChangeNotifier {
       if (!expired) GameProviderHub.authService.logout(t).catchError((Object _) {}); // best effort; the token is gone locally either way
     }
     currentTab.value = 0;
+    _code = '';
     if (!_in) return;
     _in = false;
     sessionExpired = expired;

@@ -29,8 +29,8 @@ class _FakeAuth implements AuthService {
   }
 
   @override
-  Future<AuthSession> register({required String name, required String phone, required String password}) async {
-    calls.add('register:$name:$phone');
+  Future<AuthSession> register({required String name, required String phone, required String password, String referralCode = ''}) async {
+    calls.add('register:$name:$phone${referralCode.isEmpty ? '' : ':$referralCode'}');
     if (failWith != null) throw failWith!;
     return session!;
   }

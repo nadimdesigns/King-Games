@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'auth_service.dart';
 import 'game_provider.dart';
 import 'models.dart';
+import '../referral/referral_service.dart';
+import '../state.dart';
 import 'http_provider.dart';
 import 'mock_provider.dart';
 
@@ -46,6 +48,12 @@ class GameProviderHub {
   static AuthService get authService => _authOverride ?? (_authCached ??= requiresServerLogin ? HttpAuthService(baseUrl: configuredUrl) : const LocalAuthService());
   static TokenStore get tokenStore => _storeOverride ?? (_storeCached ??= requiresServerLogin ? SecureTokenStore() : MemoryTokenStore());
 
+  static ReferralService? _referralOverride;
+  static ReferralService? _referralCached;
+
+  /// The backend's referral and deposit endpoints when a backend is configured, otherwise an offline demo.
+  static ReferralService get referralService => _referralOverride ?? (_referralCached ??= (configuredUrl.isNotEmpty && configuredUrl != 'mock') ? HttpReferralService(baseUrl: configuredUrl, tokenProvider: () => sessionToken, onUnauthorized: () => onUnauthorized?.call()) : DemoReferralService(codeProvider: () => auth.referralCode));
+
   static GameProvider? _override;
   static GameProvider? _cached;
 
@@ -80,6 +88,9 @@ class GameProviderHub {
     _override = p;
     providerGameIds = ids;
   }
+
+  @visibleForTesting
+  static void debugSetReferral(ReferralService? service) => _referralOverride = service;
 
   @visibleForTesting
   static void debugSetAuth({AuthService? service, TokenStore? store}) {

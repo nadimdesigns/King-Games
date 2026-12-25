@@ -37,9 +37,27 @@ class GameStat {
 }
 
 class AdminStats {
-  const AdminStats({required this.users, required this.banned, required this.online, required this.totalBalance, required this.rounds, required this.staked, required this.paid, required this.ggr, required this.rtp, required this.byGame, required this.days, required this.maintenance});
-  final int users, banned, online, rounds;
-  final double totalBalance, staked, paid, ggr;
+  const AdminStats({
+    required this.users,
+    required this.banned,
+    required this.online,
+    required this.totalBalance,
+    required this.rounds,
+    required this.staked,
+    required this.paid,
+    required this.ggr,
+    required this.rtp,
+    required this.byGame,
+    required this.days,
+    required this.maintenance,
+    this.deposits = 0,
+    this.depositTotal = 0,
+    this.referrals = 0,
+    this.referralsRewarded = 0,
+    this.referralPaid = 0,
+  });
+  final int users, banned, online, rounds, deposits, referrals, referralsRewarded;
+  final double totalBalance, staked, paid, ggr, depositTotal, referralPaid;
   final double? rtp;
   final List<GameStat> byGame;
   final List<DayStat> days;
@@ -58,12 +76,17 @@ class AdminStats {
         byGame: [for (final g in (j['byGame'] as List? ?? const [])) GameStat(id: '${g['id']}', name: '${g['name'] ?? g['id']}', rounds: _i(g['rounds']), staked: _d(g['staked']), paid: _d(g['paid']))],
         days: [for (final d in (j['days'] as List? ?? const [])) DayStat('${d['day']}', _d(d['staked']), _d(d['paid']))],
         maintenance: j['maintenance'] == true,
+        deposits: _i(j['deposits']),
+        depositTotal: _d(j['depositTotal']),
+        referrals: _i(j['referrals']),
+        referralsRewarded: _i(j['referralsRewarded']),
+        referralPaid: _d(j['referralPaid']),
       );
 }
 
 class AdminUser {
-  const AdminUser({required this.id, required this.name, required this.phone, required this.balance, required this.banned, this.banReason = '', this.createdAt, this.lastLogin});
-  final String id, name, phone, banReason;
+  const AdminUser({required this.id, required this.name, required this.phone, required this.balance, required this.banned, this.banReason = '', this.createdAt, this.lastLogin, this.referralCode = ''});
+  final String id, name, phone, banReason, referralCode;
   final double balance;
   final bool banned;
   final DateTime? createdAt, lastLogin;
@@ -77,6 +100,7 @@ class AdminUser {
         banReason: '${j['banReason'] ?? ''}',
         createdAt: _t(j['createdAt']),
         lastLogin: _t(j['lastLogin']),
+        referralCode: '${j['referralCode'] ?? ''}',
       );
 }
 
@@ -130,4 +154,90 @@ class AuditRow {
   final DateTime at;
   final String admin, action, detail;
   factory AuditRow.fromJson(Map<String, dynamic> j) => AuditRow(at: _t(j['ts']) ?? DateTime.fromMillisecondsSinceEpoch(0), admin: '${j['admin']}', action: '${j['action']}', detail: '${j['detail'] ?? ''}');
+}
+
+/// One deposit the app reported. Money is in taka; nothing here comes from a payment gateway (the app's wallet is a demo).
+class AdminDeposit {
+  const AdminDeposit({required this.id, required this.at, required this.playerId, required this.playerName, required this.phone, required this.amount, required this.method, required this.status});
+  final int id;
+  final DateTime at;
+  final String playerId, playerName, phone, method, status;
+  final double amount;
+
+  factory AdminDeposit.fromJson(Map<String, dynamic> j) => AdminDeposit(
+        id: _i(j['id']),
+        at: _t(j['ts']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+        playerId: '${j['playerId']}',
+        playerName: '${j['playerName'] ?? ''}',
+        phone: '${j['phone'] ?? ''}',
+        amount: _d(j['amount']),
+        method: '${j['method'] ?? ''}',
+        status: '${j['status'] ?? ''}',
+      );
+}
+
+/// A page of deposits plus the total of ALL deposits matching the filter (not only this page).
+class DepositPage extends PageResult<AdminDeposit> {
+  const DepositPage({required super.items, required super.total, required super.page, required super.size, required this.sum});
+  final double sum;
+}
+
+/// One player's own referral code and what it has brought in.
+class ReferralCodeRow {
+  const ReferralCodeRow({required this.playerId, required this.name, required this.phone, required this.code, required this.referredBy, required this.referred, required this.rewarded, required this.earned});
+  final String playerId, name, phone, code, referredBy;
+  final int referred, rewarded;
+  final double earned;
+
+  factory ReferralCodeRow.fromJson(Map<String, dynamic> j) => ReferralCodeRow(
+        playerId: '${j['playerId']}',
+        name: '${j['name'] ?? ''}',
+        phone: '${j['phone'] ?? ''}',
+        code: '${j['code'] ?? ''}',
+        referredBy: '${j['referredBy'] ?? ''}',
+        referred: _i(j['referred']),
+        rewarded: _i(j['rewarded']),
+        earned: _d(j['earned']),
+      );
+}
+
+/// One friend who signed up with someone's code. [status]: joined (no qualifying deposit yet), rewarded, blocked (referrer banned).
+class ReferralRow {
+  const ReferralRow({required this.id, required this.at, required this.code, required this.referrerId, required this.referrerName, required this.refereeId, required this.refereeName, required this.status, required this.bonus, required this.reward, required this.depositAmount, this.rewardedAt});
+  final int id;
+  final DateTime at;
+  final DateTime? rewardedAt;
+  final String code, referrerId, referrerName, refereeId, refereeName, status;
+  final double bonus, reward, depositAmount;
+
+  factory ReferralRow.fromJson(Map<String, dynamic> j) => ReferralRow(
+        id: _i(j['id']),
+        at: _t(j['ts']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+        code: '${j['code']}',
+        referrerId: '${j['referrerId']}',
+        referrerName: '${j['referrerName'] ?? ''}',
+        refereeId: '${j['refereeId']}',
+        refereeName: '${j['refereeName'] ?? ''}',
+        status: '${j['status']}',
+        bonus: _d(j['bonus']),
+        reward: _d(j['reward']),
+        depositAmount: _d(j['depositAmount']),
+        rewardedAt: _t(j['rewardedAt']),
+      );
+}
+
+/// A page of referrals plus the total reward paid for ALL referrals matching the filter.
+class ReferralPage extends PageResult<ReferralRow> {
+  const ReferralPage({required super.items, required super.total, required super.page, required super.size, required this.paid});
+  final double paid;
+}
+
+/// What the program pays. Amounts are play coins; [minDeposit] is in taka.
+class ReferralRules {
+  const ReferralRules({required this.enabled, required this.referrerReward, required this.refereeBonus, required this.minDeposit});
+  final bool enabled;
+  final double referrerReward, refereeBonus, minDeposit;
+
+  factory ReferralRules.fromJson(Map<String, dynamic> j) => ReferralRules(enabled: j['enabled'] != false, referrerReward: _d(j['referrerReward']), refereeBonus: _d(j['refereeBonus']), minDeposit: _d(j['minDeposit']));
+  Map<String, Object> toJson() => {'enabled': enabled, 'referrerReward': referrerReward, 'refereeBonus': refereeBonus, 'minDeposit': minDeposit};
 }

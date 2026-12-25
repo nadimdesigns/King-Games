@@ -52,6 +52,7 @@ String _serverText(BuildContext c, String m) {
     'a note of 3 to 200 characters is required': 'কারণ ৩ থেকে ২০০ অক্ষরের মধ্যে লিখতে হবে।',
     'unknown user': 'প্লেয়ার খুঁজে পাওয়া যায়নি।',
     'unknown game': 'গেম খুঁজে পাওয়া যায়নি।',
+    'enabled, referrerReward, refereeBonus (0 to 10000) and minDeposit (0 to 50000) are required': 'রেফারেল রিওয়ার্ড ও বোনাস ০ থেকে ১০,০০০ এবং ন্যূনতম জমা ০ থেকে ৫০,০০০-এর মধ্যে হতে হবে।',
   };
   final en = '${m[0].toUpperCase()}${m.substring(1)}.';
   return c.tr(en, bn[m] ?? en);
@@ -75,6 +76,40 @@ String _typeLabel(BuildContext c, String t) {
   }
 }
 
+String _methodLabel(BuildContext c, String m) {
+  switch (m) {
+    case 'bkash':
+      return 'bKash';
+    case 'nagad':
+      return 'Nagad';
+    case 'rocket':
+      return 'Rocket';
+    case 'bank':
+      return c.tr('Bank', 'ব্যাংক');
+    case 'demo':
+      return c.tr('Demo', 'ডেমো');
+    case '':
+      return c.tr('All', 'সব');
+    default:
+      return m;
+  }
+}
+
+String _referralStatusLabel(BuildContext c, String st) {
+  switch (st) {
+    case 'joined':
+      return c.tr('Joined', 'যোগ দিয়েছে');
+    case 'rewarded':
+      return c.tr('Rewarded', 'রিওয়ার্ড দেওয়া হয়েছে');
+    case 'blocked':
+      return c.tr('Blocked', 'ব্লকড');
+    case '':
+      return c.tr('All', 'সব');
+    default:
+      return st;
+  }
+}
+
 String _actionLabel(BuildContext c, String a) {
   const bn = {
     'login': 'লগইন',
@@ -87,6 +122,7 @@ String _actionLabel(BuildContext c, String a) {
     'disable_game': 'গেম বন্ধ',
     'maintenance_on': 'মেইনটেন্যান্স চালু',
     'maintenance_off': 'মেইনটেন্যান্স বন্ধ',
+    'referral_settings': 'রেফারেল নিয়ম পরিবর্তন',
   };
   return c.tr(a.replaceAll('_', ' '), bn[a] ?? a.replaceAll('_', ' '));
 }
@@ -296,7 +332,7 @@ class _AdminShellState extends State<AdminShell> {
   int _tab = 0;
 
   /// Bumped when a tab is opened again, so its page is rebuilt and reloads fresh data.
-  final List<int> _gen = List.filled(5, 0);
+  final List<int> _gen = List.filled(6, 0);
 
   @override
   Widget build(BuildContext context) {
@@ -305,14 +341,16 @@ class _AdminShellState extends State<AdminShell> {
       _DashboardTab(key: ValueKey('t0_${_gen[0]}')),
       _UsersTab(key: ValueKey('t1_${_gen[1]}')),
       _MoneyTab(key: ValueKey('t2_${_gen[2]}')),
-      _GamesTab(key: ValueKey('t3_${_gen[3]}')),
-      _MoreTab(key: ValueKey('t4_${_gen[4]}'), user: widget.user),
+      _ReferralTab(key: ValueKey('t3_${_gen[3]}')),
+      _GamesTab(key: ValueKey('t4_${_gen[4]}')),
+      _MoreTab(key: ValueKey('t5_${_gen[5]}'), user: widget.user),
     ];
     return Scaffold(
       body: BwBackground(child: SafeArea(bottom: false, child: IndexedStack(index: _tab, children: pages))),
       bottomNavigationBar: NavigationBar(
         key: const ValueKey('admin_nav'),
         selectedIndex: _tab,
+        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected, // six tabs: only the open one shows its name
         onDestinationSelected: (i) => setState(() {
           if (i != _tab) _gen[i]++;
           _tab = i;
@@ -322,6 +360,7 @@ class _AdminShellState extends State<AdminShell> {
           NavigationDestination(icon: const Icon(Icons.dashboard_rounded), label: context.tr('Dashboard', 'ড্যাশবোর্ড')),
           NavigationDestination(icon: const Icon(Icons.people_alt_rounded), label: context.tr('Users', 'প্লেয়ার')),
           NavigationDestination(icon: const Icon(Icons.receipt_long_rounded), label: context.tr('Money', 'লেনদেন')),
+          NavigationDestination(icon: const Icon(Icons.group_add_rounded), label: context.tr('Referral', 'রেফারেল')),
           NavigationDestination(icon: const Icon(Icons.sports_esports_rounded), label: context.tr('Games', 'গেম')),
           NavigationDestination(icon: const Icon(Icons.tune_rounded), label: context.tr('More', 'আরও')),
         ],
@@ -474,6 +513,16 @@ class _DashboardTab extends StatelessWidget {
                   ),
               ]),
             ),
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(spacing: 10, runSpacing: 10, children: [
+              card(context.tr('Deposits', 'ডিপোজিট'), groupInt(s.deposits), key: 'stat_deposits'),
+              card(context.tr('Deposited total', 'মোট জমা'), '৳${money(s.depositTotal, decimals: 0)}'),
+              card(context.tr('Referrals', 'রেফারেল'), context.tr('${groupInt(s.referralsRewarded)} of ${groupInt(s.referrals)} paid', '${groupInt(s.referrals)}-এর মধ্যে ${groupInt(s.referralsRewarded)} পেইড'), key: 'stat_referrals'),
+              card(context.tr('Referral paid', 'রেফারেল পেআউট'), money(s.referralPaid, decimals: 0)),
+            ]),
           ),
         ]);
       },
@@ -778,6 +827,7 @@ class _UserBodyState extends State<_UserBody> {
       Wrap(spacing: 10, runSpacing: 10, children: [
         kv(context.tr('ID', 'আইডি'), u.id),
         kv(context.tr('Phone', 'ফোন'), u.phone),
+        if (u.referralCode.isNotEmpty) kv(context.tr('Referral code', 'রেফারেল কোড'), u.referralCode),
         kv(context.tr('Balance', 'ব্যালেন্স'), money(u.balance)),
         kv(context.tr('Staked / paid', 'বাজি / পেআউট'), '${money(d.staked, decimals: 0)} / ${money(d.paid, decimals: 0)}'),
         kv(context.tr('Joined', 'যোগ দিয়েছে'), u.createdAt == null ? '–' : stamp(u.createdAt!)),
@@ -849,6 +899,7 @@ class _LedgerTile extends StatelessWidget {
 
 // ---------------------------------------------------------------- money (ledger)
 
+/// Money: the play-coin ledger (bets, wins, bonuses) and the deposits the app reported.
 class _MoneyTab extends StatefulWidget {
   const _MoneyTab({super.key});
   @override
@@ -856,6 +907,241 @@ class _MoneyTab extends StatefulWidget {
 }
 
 class _MoneyTabState extends State<_MoneyTab> {
+  int _view = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      _title(context, context.tr('Money', 'লেনদেন')),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: _Segmented(
+          index: _view,
+          onChanged: (i) => setState(() => _view = i),
+          options: [('money_seg_ledger', context.tr('Ledger', 'লেজার')), ('money_seg_deposits', context.tr('Deposits', 'ডিপোজিট'))],
+        ),
+      ),
+      Expanded(child: _view == 0 ? const _LedgerPane() : const _DepositsPane()),
+    ]);
+  }
+}
+
+/// Two or three labelled choices in a pill, like the language toggle but full width.
+class _Segmented extends StatelessWidget {
+  const _Segmented({required this.index, required this.onChanged, required this.options});
+  final int index;
+  final ValueChanged<int> onChanged;
+  final List<(String, String)> options;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.bw;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(99), border: Border.all(color: p.border)),
+      child: Row(children: [
+        for (var i = 0; i < options.length; i++)
+          Expanded(
+            child: BwTap(
+              key: ValueKey(options[i].$1),
+              onTap: () => onChanged(i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: i == index ? p.goldText : Colors.transparent, borderRadius: BorderRadius.circular(99)),
+                child: Text(options[i].$2, style: TextStyle(color: i == index ? p.surface : p.textDim, fontWeight: FontWeight.w700, fontSize: 13)),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+/// A list that loads page by page. Give it a new key to start over (after a filter changed).
+class _PagedPane<T, R extends PageResult<T>> extends StatefulWidget {
+  const _PagedPane({super.key, required this.fetch, required this.rowBuilder, required this.emptyText, required this.moreKey, this.header});
+  final Future<R> Function(int page) fetch;
+  final Widget Function(BuildContext context, T item) rowBuilder;
+
+  /// Shown above the rows. Gets the latest page (null until the first one arrived).
+  final Widget Function(BuildContext context, R? latest)? header;
+  final String emptyText, moreKey;
+  @override
+  State<_PagedPane<T, R>> createState() => _PagedPaneState<T, R>();
+}
+
+class _PagedPaneState<T, R extends PageResult<T>> extends State<_PagedPane<T, R>> {
+  final List<T> _items = [];
+  R? _latest;
+  int _total = 0, _page = 0;
+  bool _loading = false, _loaded = false;
+  AdminException? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _load();
+    });
+  }
+
+  Future<void> _load({bool reset = false}) async {
+    if (_loading) return;
+    final scope = AdminScope.of(context);
+    setState(() {
+      _loading = true;
+      _error = null;
+      if (reset) {
+        _items.clear();
+        _page = 0;
+      }
+    });
+    try {
+      final r = await widget.fetch(_page + 1);
+      if (!mounted) return;
+      setState(() {
+        _items.addAll(r.items);
+        _latest = r;
+        _total = r.total;
+        _page = r.page;
+        _loaded = true;
+      });
+    } on AdminException catch (e) {
+      if (!mounted) return;
+      if (e.error == AdminError.unauthorized) return scope.onExpired();
+      setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.bw;
+    return RefreshIndicator(
+      onRefresh: () => _load(reset: true),
+      child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+        ?widget.header?.call(context, _latest),
+        if (_error != null) Padding(padding: const EdgeInsets.all(16), child: Text(adminMessage(context, _error!), key: const ValueKey('admin_list_error'), style: TextStyle(color: p.danger))),
+        if (_loaded && _items.isEmpty && !_loading) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(widget.emptyText, style: TextStyle(color: p.textDim)))),
+        for (final it in _items) widget.rowBuilder(context, it),
+        if (_loading) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+        if (!_loading && _items.length < _total) Center(child: TextButton(key: ValueKey(widget.moreKey), onPressed: _load, child: Text(context.tr('Load more (${_items.length} of $_total)', 'আরও দেখুন (${_items.length} / $_total)')))),
+      ]),
+    );
+  }
+}
+
+InputDecoration _searchDeco(BwPalette p, String hint, IconData icon) => InputDecoration(hintText: hint, prefixIcon: Icon(icon, color: p.textDim), filled: true, fillColor: p.surfaceAlt, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.border)));
+
+Widget _chipRow(List<Widget> chips) => SizedBox(
+      height: 42,
+      child: SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), child: Row(children: [for (final c in chips) Padding(padding: const EdgeInsets.only(right: 8), child: c)])),
+    );
+
+// ---- deposits
+
+class _DepositsPane extends StatefulWidget {
+  const _DepositsPane();
+  @override
+  State<_DepositsPane> createState() => _DepositsPaneState();
+}
+
+class _DepositsPaneState extends State<_DepositsPane> {
+  static const methods = ['', 'bkash', 'nagad', 'rocket', 'bank'];
+  final _q = TextEditingController();
+  String _query = '', _method = '';
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.bw;
+    final api = AdminScope.of(context).api;
+    return Column(children: [
+      _chipRow([
+        for (final m in methods) ChoiceChip(key: ValueKey('dep_method_${m.isEmpty ? 'all' : m}'), label: Text(_methodLabel(context, m)), selected: _method == m, onSelected: (_) => setState(() => _method = m)),
+      ]),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+        child: TextField(
+          key: const ValueKey('admin_deposit_search'),
+          controller: _q,
+          style: TextStyle(color: p.text),
+          textInputAction: TextInputAction.search,
+          onSubmitted: (v) => setState(() => _query = v.trim()),
+          decoration: _searchDeco(p, context.tr('Player name, phone or id', 'প্লেয়ারের নাম, ফোন বা আইডি'), Icons.search_rounded),
+        ),
+      ),
+      Expanded(
+        child: _PagedPane<AdminDeposit, DepositPage>(
+          key: ValueKey('deposits_${_query}_$_method'),
+          moreKey: 'admin_deposits_more',
+          emptyText: context.tr('No deposits.', 'কোনো ডিপোজিট নেই।'),
+          fetch: (page) => api.deposits(q: _query, method: _method, page: page),
+          header: (c, r) => r == null
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: BwCard(
+                    key: const ValueKey('admin_deposit_summary'),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(c.tr('Deposits: ${groupInt(r.total)} · total ৳${money(r.sum, decimals: 0)}', 'ডিপোজিট: ${groupInt(r.total)}টি · মোট ৳${money(r.sum, decimals: 0)}'), style: TextStyle(color: p.text, fontWeight: FontWeight.w800, fontSize: 15)),
+                      const SizedBox(height: 3),
+                      Text(c.tr('Reported by the app. There is no payment gateway yet, so these are demo deposits and no real money moved.', 'অ্যাপ থেকে পাঠানো। এখনও পেমেন্ট গেটওয়ে নেই, তাই এগুলো ডেমো ডিপোজিট; আসল টাকা লেনদেন হয়নি।'), style: TextStyle(color: p.textDim, fontSize: 11.5, height: 1.35)),
+                    ]),
+                  ),
+                ),
+          rowBuilder: (c, d) => _DepositTile(d),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _DepositTile extends StatelessWidget {
+  const _DepositTile(this.d);
+  final AdminDeposit d;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.bw;
+    final who = [if (d.playerName.isNotEmpty) d.playerName, d.playerId, if (d.phone.isNotEmpty) d.phone].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: BwCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        radius: 14,
+        child: Row(children: [
+          Icon(Icons.account_balance_wallet_rounded, color: p.textDim, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('#${d.id}  ·  ${_methodLabel(context, d.method)}', style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 13.5)),
+            Text(who, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.textDim, fontSize: 12)),
+            Text(stamp(d.at), style: TextStyle(color: p.textDim, fontSize: 11)),
+          ])),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('+৳${money(d.amount, decimals: 0)}', style: TextStyle(color: p.success, fontWeight: FontWeight.w800, fontSize: 15)),
+            Text(d.status == 'completed' ? context.tr('completed', 'সম্পন্ন') : d.status, style: TextStyle(color: p.textDim, fontSize: 11)),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+class _LedgerPane extends StatefulWidget {
+  const _LedgerPane();
+  @override
+  State<_LedgerPane> createState() => _LedgerPaneState();
+}
+
+class _LedgerPaneState extends State<_LedgerPane> {
   static const types = ['', 'bet', 'win', 'rollback', 'adjust', 'bonus'];
   final _player = TextEditingController();
   String _type = '';
@@ -909,7 +1195,6 @@ class _MoneyTabState extends State<_MoneyTab> {
   Widget build(BuildContext context) {
     final p = context.bw;
     return Column(children: [
-      _title(context, context.tr('Money', 'লেনদেন')),
       SizedBox(
         height: 42,
         child: SingleChildScrollView(
@@ -956,6 +1241,299 @@ class _MoneyTabState extends State<_MoneyTab> {
         ),
       ),
     ]);
+  }
+}
+
+// ---------------------------------------------------------------- referral
+
+/// Referral: the rules, every player's code, and every friend who signed up with one.
+class _ReferralTab extends StatefulWidget {
+  const _ReferralTab({super.key});
+  @override
+  State<_ReferralTab> createState() => _ReferralTabState();
+}
+
+class _ReferralTabState extends State<_ReferralTab> {
+  final _q = TextEditingController();
+  int _view = 0; // 0 codes, 1 friends
+  String _query = '', _status = '';
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.bw;
+    final api = AdminScope.of(context).api;
+    return Column(children: [
+      _title(context, context.tr('Referral', 'রেফারেল')),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: _Segmented(
+          index: _view,
+          onChanged: (i) => setState(() {
+            _view = i;
+            _status = '';
+          }),
+          options: [('ref_seg_codes', context.tr('Codes', 'কোড')), ('ref_seg_friends', context.tr('Friends', 'বন্ধুরা'))],
+        ),
+      ),
+      if (_view == 1)
+        _chipRow([
+          for (final st in const ['', 'joined', 'rewarded', 'blocked']) ChoiceChip(key: ValueKey('ref_status_${st.isEmpty ? 'all' : st}'), label: Text(_referralStatusLabel(context, st)), selected: _status == st, onSelected: (_) => setState(() => _status = st)),
+        ]),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+        child: TextField(
+          key: const ValueKey('admin_referral_search'),
+          controller: _q,
+          style: TextStyle(color: p.text),
+          textInputAction: TextInputAction.search,
+          onSubmitted: (v) => setState(() => _query = v.trim()),
+          decoration: _searchDeco(p, context.tr('Code, name, phone or player id', 'কোড, নাম, ফোন বা প্লেয়ার আইডি'), Icons.search_rounded),
+        ),
+      ),
+      Expanded(
+        child: _view == 0
+            ? _PagedPane<ReferralCodeRow, PageResult<ReferralCodeRow>>(
+                key: ValueKey('codes_$_query'),
+                moreKey: 'admin_codes_more',
+                emptyText: context.tr('No codes found.', 'কোনো কোড পাওয়া যায়নি।'),
+                fetch: (page) => api.referralCodes(q: _query, page: page),
+                header: (c, r) => const _RulesCard(),
+                rowBuilder: (c, row) => _CodeTile(row),
+              )
+            : _PagedPane<ReferralRow, ReferralPage>(
+                key: ValueKey('friends_${_query}_$_status'),
+                moreKey: 'admin_friends_more',
+                emptyText: context.tr('Nobody has used a code yet.', 'এখনও কেউ কোড ব্যবহার করেনি।'),
+                fetch: (page) => api.referrals(q: _query, status: _status, page: page),
+                header: (c, r) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const _RulesCard(),
+                  if (r != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8, left: 2),
+                      child: Text(c.tr('Friends: ${groupInt(r.total)} · ${money(r.paid, decimals: 0)} coins paid to referrers', 'বন্ধু: ${groupInt(r.total)} জন · রেফারারদের ${money(r.paid, decimals: 0)} কয়েন দেওয়া হয়েছে'), key: const ValueKey('admin_friends_summary'), style: TextStyle(color: p.textDim, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    ),
+                ]),
+                rowBuilder: (c, row) => _FriendTile(row),
+              ),
+      ),
+    ]);
+  }
+}
+
+/// The referral rules, with an Edit button. Amounts are play coins; the minimum deposit is in taka.
+class _RulesCard extends StatefulWidget {
+  const _RulesCard();
+  @override
+  State<_RulesCard> createState() => _RulesCardState();
+}
+
+class _RulesCardState extends State<_RulesCard> {
+  Future<ReferralRules>? _f;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _f ??= AdminScope.of(context).api.referralRules();
+  }
+
+  void _retry() {
+    final f = AdminScope.of(context).api.referralRules();
+    setState(() {
+      _f = f;
+    });
+  }
+
+  Future<void> _edit(ReferralRules now) async {
+    final scope = AdminScope.of(context);
+    final next = await showDialog<ReferralRules>(context: context, builder: (_) => _RulesDialog(initial: now));
+    if (next == null || !mounted) return;
+    try {
+      await scope.api.setReferralRules(next);
+      if (!mounted) return;
+      _toast(context, context.tr('Referral rules saved', 'রেফারেল নিয়ম সংরক্ষিত হয়েছে'));
+    } on AdminException catch (e) {
+      if (!mounted) return;
+      if (e.error == AdminError.unauthorized) return scope.onExpired();
+      _toast(context, adminMessage(context, e));
+    }
+    final f = scope.api.referralRules();
+    setState(() {
+      _f = f;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.bw;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: BwCard(
+        key: const ValueKey('admin_referral_rules'),
+        child: FutureBuilder<ReferralRules>(
+          future: _f,
+          builder: (context, snap) {
+            if (snap.hasError) {
+              final e = snap.error;
+              if (e is AdminException && e.error == AdminError.unauthorized) {
+                WidgetsBinding.instance.addPostFrameCallback((_) => AdminScope.of(context).onExpired());
+                return const SizedBox.shrink();
+              }
+              return Row(children: [
+                Expanded(child: Text(e is AdminException ? adminMessage(context, e) : context.tr('Could not load.', 'লোড করা যায়নি।'), style: TextStyle(color: p.danger))),
+                TextButton(onPressed: _retry, child: Text(context.tr('Try again', 'আবার চেষ্টা করুন'))),
+              ]);
+            }
+            final r = snap.data;
+            if (r == null) return const SizedBox(height: 56, child: Center(child: CircularProgressIndicator()));
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text(context.tr('Referral program', 'রেফারেল প্রোগ্রাম'), style: TextStyle(color: p.text, fontSize: 16, fontWeight: FontWeight.w800))),
+                _Pill(r.enabled ? context.tr('On', 'চালু') : context.tr('Off', 'বন্ধ'), ok: r.enabled),
+              ]),
+              const SizedBox(height: 8),
+              Text(context.tr('A friend who signs up with a code gets ${money(r.refereeBonus, decimals: 0)} coins.', 'কোড দিয়ে সাইন আপ করলে বন্ধু পায় ${money(r.refereeBonus, decimals: 0)} কয়েন।'), key: const ValueKey('rules_friend_text'), style: TextStyle(color: p.textDim, fontSize: 13, height: 1.35)),
+              Text(context.tr('The referrer gets ${money(r.referrerReward, decimals: 0)} coins when that friend first deposits ৳${money(r.minDeposit, decimals: 0)} or more.', 'বন্ধু প্রথমবার ৳${money(r.minDeposit, decimals: 0)} বা বেশি জমা দিলে রেফারার পায় ${money(r.referrerReward, decimals: 0)} কয়েন।'), key: const ValueKey('rules_referrer_text'), style: TextStyle(color: p.textDim, fontSize: 13, height: 1.35)),
+              const SizedBox(height: 8),
+              Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(key: const ValueKey('referral_edit'), onPressed: () => _edit(r), icon: const Icon(Icons.edit_rounded, size: 16), label: Text(context.tr('Edit rules', 'নিয়ম বদলান')))),
+            ]);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _RulesDialog extends StatefulWidget {
+  const _RulesDialog({required this.initial});
+  final ReferralRules initial;
+  @override
+  State<_RulesDialog> createState() => _RulesDialogState();
+}
+
+class _RulesDialogState extends State<_RulesDialog> {
+  late bool _on = widget.initial.enabled;
+  late final _referrer = TextEditingController(text: _fmt(widget.initial.referrerReward));
+  late final _friend = TextEditingController(text: _fmt(widget.initial.refereeBonus));
+  late final _min = TextEditingController(text: _fmt(widget.initial.minDeposit));
+  String? _err;
+
+  static String _fmt(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
+
+  @override
+  void dispose() {
+    _referrer.dispose();
+    _friend.dispose();
+    _min.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    double? read(TextEditingController c, double max) {
+      final v = double.tryParse(c.text.trim());
+      return v == null || v < 0 || v > max || !v.isFinite ? null : v;
+    }
+
+    final a = read(_referrer, 10000), b = read(_friend, 10000), m = read(_min, 50000);
+    if (a == null || b == null || m == null) {
+      setState(() => _err = context.tr('Rewards and bonus: 0 to 10,000. Minimum deposit: 0 to 50,000.', 'রিওয়ার্ড ও বোনাস: ০ থেকে ১০,০০০। ন্যূনতম জমা: ০ থেকে ৫০,০০০।'));
+      return;
+    }
+    Navigator.pop(context, ReferralRules(enabled: _on, referrerReward: a, refereeBonus: b, minDeposit: m));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget field(String key, String label, TextEditingController c) => Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: TextField(key: ValueKey(key), controller: c, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))], decoration: InputDecoration(labelText: label, border: const OutlineInputBorder())),
+        );
+    return AlertDialog(
+      title: Text(context.tr('Referral rules', 'রেফারেল নিয়ম')),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SwitchListTile(key: const ValueKey('rule_enabled'), contentPadding: EdgeInsets.zero, title: Text(context.tr('Program on', 'প্রোগ্রাম চালু')), value: _on, onChanged: (v) => setState(() => _on = v)),
+          field('rule_referrer', context.tr('Referrer reward (coins)', 'রেফারারের রিওয়ার্ড (কয়েন)'), _referrer),
+          field('rule_friend', context.tr('Friend sign-up bonus (coins)', 'বন্ধুর সাইন আপ বোনাস (কয়েন)'), _friend),
+          field('rule_min', context.tr('Minimum first deposit (৳)', 'প্রথম জমার ন্যূনতম (৳)'), _min),
+          if (_err != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_err!, key: const ValueKey('rule_error'), style: TextStyle(color: context.bw.danger, fontWeight: FontWeight.w600))),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.tr('Cancel', 'বাতিল'))),
+        TextButton(key: const ValueKey('rule_save'), onPressed: _save, child: Text(context.tr('Save', 'সংরক্ষণ'), style: const TextStyle(fontWeight: FontWeight.w800))),
+      ],
+    );
+  }
+}
+
+class _CodeTile extends StatelessWidget {
+  const _CodeTile(this.r);
+  final ReferralCodeRow r;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.bw;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: BwCard(
+        padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
+        radius: 14,
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(r.code, style: TextStyle(color: p.goldText, fontWeight: FontWeight.w800, fontSize: 16, letterSpacing: 1.2)),
+            Text('${r.name} · ${r.playerId}${r.phone.isEmpty ? '' : ' · ${r.phone}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
+            Text(
+              context.tr('Friends ${r.referred} · deposited ${r.rewarded} · earned ${money(r.earned, decimals: 0)}${r.referredBy.isEmpty ? '' : ' · from ${r.referredBy}'}', 'বন্ধু ${r.referred} · জমা দিয়েছে ${r.rewarded} · আয় ${money(r.earned, decimals: 0)}${r.referredBy.isEmpty ? '' : ' · এসেছে ${r.referredBy}-এর কোডে'}'),
+              style: TextStyle(color: p.textDim, fontSize: 11.5),
+            ),
+          ])),
+          IconButton(
+            tooltip: context.tr('Copy code', 'কোড কপি'),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: r.code));
+              _toast(context, context.tr('Code ${r.code} copied', 'কোড ${r.code} কপি হয়েছে'));
+            },
+            icon: Icon(Icons.copy_rounded, size: 18, color: p.textDim),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _FriendTile extends StatelessWidget {
+  const _FriendTile(this.r);
+  final ReferralRow r;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.bw;
+    final color = r.status == 'rewarded' ? p.success : (r.status == 'blocked' ? p.danger : p.textDim);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: BwCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        radius: 14,
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${r.referrerName.isEmpty ? r.referrerId : r.referrerName}  →  ${r.refereeName.isEmpty ? r.refereeId : r.refereeName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 13.5)),
+            Text('${r.code} · ${r.referrerId} → ${r.refereeId}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.textDim, fontSize: 11.5)),
+            Text(
+              r.depositAmount > 0 ? context.tr('Joined ${stamp(r.at)} · first deposit ৳${money(r.depositAmount, decimals: 0)}', 'যোগ দিয়েছে ${stamp(r.at)} · প্রথম জমা ৳${money(r.depositAmount, decimals: 0)}') : context.tr('Joined ${stamp(r.at)} · no deposit yet', 'যোগ দিয়েছে ${stamp(r.at)} · এখনও জমা নেই'),
+              style: TextStyle(color: p.textDim, fontSize: 11),
+            ),
+          ])),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(r.reward > 0 ? '+${money(r.reward, decimals: 0)}' : '–', style: TextStyle(color: r.reward > 0 ? p.success : p.textDim, fontWeight: FontWeight.w800, fontSize: 15)),
+            Text(_referralStatusLabel(context, r.status), style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w700)),
+          ]),
+        ]),
+      ),
+    );
   }
 }
 

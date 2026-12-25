@@ -26,6 +26,17 @@ abstract class AdminApi {
   Future<bool> maintenance();
   Future<void> setMaintenance(bool on);
   Future<PageResult<AuditRow>> audit({int page = 1, int size = 25});
+
+  /// Every deposit the app reported, newest first. [q] matches player id, name, phone or deposit number.
+  Future<DepositPage> deposits({String q = '', String method = '', int page = 1, int size = 20});
+
+  /// Every player's own referral code with how many friends it brought and what it earned.
+  Future<PageResult<ReferralCodeRow>> referralCodes({String q = '', int page = 1, int size = 20});
+
+  /// Every friend who signed up with a code. [status]: '', joined, rewarded, blocked.
+  Future<ReferralPage> referrals({String q = '', String status = '', int page = 1, int size = 20});
+  Future<ReferralRules> referralRules();
+  Future<ReferralRules> setReferralRules(ReferralRules rules);
 }
 
 /// Staff API of the backend (see backend_mock/admin.js). The staff token lives only in memory: it is never saved to disk.
@@ -140,6 +151,29 @@ class HttpAdminApi implements AdminApi {
 
   @override
   Future<PageResult<AuditRow>> audit({int page = 1, int size = 25}) async => _page(await _send('GET', '/audit', query: {'page': '$page', 'size': '$size'}), AuditRow.fromJson);
+
+  @override
+  Future<DepositPage> deposits({String q = '', String method = '', int page = 1, int size = 20}) async {
+    final j = await _send('GET', '/deposits', query: {'q': q, 'method': method, 'page': '$page', 'size': '$size'});
+    final r = _page(j, AdminDeposit.fromJson);
+    return DepositPage(items: r.items, total: r.total, page: r.page, size: r.size, sum: (j['sum'] as num?)?.toDouble() ?? 0);
+  }
+
+  @override
+  Future<PageResult<ReferralCodeRow>> referralCodes({String q = '', int page = 1, int size = 20}) async => _page(await _send('GET', '/referral-codes', query: {'q': q, 'page': '$page', 'size': '$size'}), ReferralCodeRow.fromJson);
+
+  @override
+  Future<ReferralPage> referrals({String q = '', String status = '', int page = 1, int size = 20}) async {
+    final j = await _send('GET', '/referrals', query: {'q': q, 'status': status, 'page': '$page', 'size': '$size'});
+    final r = _page(j, ReferralRow.fromJson);
+    return ReferralPage(items: r.items, total: r.total, page: r.page, size: r.size, paid: (j['paid'] as num?)?.toDouble() ?? 0);
+  }
+
+  @override
+  Future<ReferralRules> referralRules() async => ReferralRules.fromJson(await _send('GET', '/referral-settings'));
+
+  @override
+  Future<ReferralRules> setReferralRules(ReferralRules rules) async => ReferralRules.fromJson(await _send('POST', '/referral-settings', body: rules.toJson()));
 }
 
 /// Offline stand-in with made-up players, so the panel can be looked at and tried without a backend. Follows the same rules as the server.
@@ -169,8 +203,46 @@ class DemoAdminApi implements AdminApi {
         _row(u.id, 'win', win, u.balance, game: g, at: at.add(const Duration(seconds: 6)));
       }
     }
+    _seedMoney(now);
     _ledger.sort((a, b) => a.at.compareTo(b.at));
     _log('login', '', who: 'demo');
+  }
+
+  /// Made-up deposits and referrals: p1 brought p2 and p3 (both deposited, so p1 was paid), p2 brought p4 (no deposit yet),
+  /// banned p5 brought p6 (deposited, but a banned referrer is not paid).
+  void _seedMoney(DateTime now) {
+    final deposits = <(String, double, String, int)>[
+      ('player-1', 2000, 'bkash', 18),
+      ('player-2', 1000, 'bkash', 15),
+      ('player-3', 500, 'rocket', 11),
+      ('player-1', 1500, 'nagad', 9),
+      ('player-6', 300, 'bank', 7),
+      ('player-2', 500, 'nagad', 4),
+      ('player-3', 700, 'bkash', 2),
+    ];
+    for (final d in deposits..sort((a, b) => b.$4.compareTo(a.$4))) {
+      final u = _find(d.$1);
+      _deposits.add(AdminDeposit(id: _deposits.length + 1, at: now.subtract(Duration(days: d.$4)), playerId: u.id, playerName: u.name, phone: u.phone, amount: d.$2, method: d.$3, status: 'completed'));
+    }
+    var n = 0;
+    void join(String referrer, String friend, String status, double firstDeposit, int daysAgo) {
+      final a = _find(referrer), f = _find(friend);
+      final reward = status == 'rewarded' ? _rules.referrerReward : 0.0;
+      final at = now.subtract(Duration(days: daysAgo));
+      _referrals.add(ReferralRow(id: ++n, at: at, code: a.code, referrerId: a.id, referrerName: a.name, refereeId: f.id, refereeName: f.name, status: status, bonus: _rules.refereeBonus, reward: reward, depositAmount: firstDeposit, rewardedAt: firstDeposit > 0 ? at.add(const Duration(hours: 5)) : null));
+      f.balance += _rules.refereeBonus;
+      _row(f.id, 'bonus', _rules.refereeBonus, f.balance, note: 'referral bonus (code ${a.code})', at: at);
+      if (reward > 0) {
+        a.balance += reward;
+        _row(a.id, 'bonus', reward, a.balance, note: 'referral reward: ${f.id} deposited', at: at.add(const Duration(hours: 5)));
+      }
+    }
+
+    // oldest first, like the server's list (which is shown newest first)
+    join('player-1', 'player-2', 'rewarded', 1000, 16);
+    join('player-1', 'player-3', 'rewarded', 500, 12);
+    join('player-5', 'player-6', 'blocked', 300, 8);
+    join('player-2', 'player-4', 'joined', 0, 5);
   }
 
   final List<_DemoUser> _users = [];
@@ -181,6 +253,9 @@ class DemoAdminApi implements AdminApi {
     AdminGame(id: 'demo_fishing', name: 'Demo Fishing', category: 'fishing', provider: 'demo', enabled: true),
     AdminGame(id: 'demo_cards', name: 'Demo Cards', category: 'table', provider: 'demo', enabled: true),
   ].toList();
+  final List<AdminDeposit> _deposits = [];
+  final List<ReferralRow> _referrals = [];
+  ReferralRules _rules = const ReferralRules(enabled: true, referrerReward: 100, refereeBonus: 50, minDeposit: 100);
   bool _maint = false;
   bool _in = false;
 
@@ -195,7 +270,7 @@ class DemoAdminApi implements AdminApi {
   }
 
   _DemoUser _find(String id) => _users.firstWhere((u) => u.id == id, orElse: () => throw const AdminException(AdminError.notFound, 'unknown user'));
-  AdminUser _view(_DemoUser u) => AdminUser(id: u.id, name: u.name, phone: u.phone, balance: u.balance, banned: u.banned, banReason: u.banReason, createdAt: u.createdAt, lastLogin: u.lastLogin);
+  AdminUser _view(_DemoUser u) => AdminUser(id: u.id, name: u.name, phone: u.phone, balance: u.balance, banned: u.banned, banReason: u.banReason, createdAt: u.createdAt, lastLogin: u.lastLogin, referralCode: u.code);
   PageResult<T> _paged<T>(List<T> all, int page, int size) => PageResult(items: all.skip((page - 1) * size).take(size).toList(), total: all.length, page: page, size: size);
 
   @override
@@ -245,6 +320,11 @@ class DemoAdminApi implements AdminApi {
       byGame: [for (final e in byGame.entries) GameStat(id: e.key, name: _games.firstWhere((g) => g.id == e.key).name, rounds: e.value[0].toInt(), staked: e.value[1], paid: e.value[2])],
       days: [for (final e in days.entries) DayStat(e.key, e.value[0], e.value[1])],
       maintenance: _maint,
+      deposits: _deposits.length,
+      depositTotal: _deposits.fold<double>(0, (a, d) => a + d.amount),
+      referrals: _referrals.length,
+      referralsRewarded: _referrals.where((r) => r.status == 'rewarded').length,
+      referralPaid: _referrals.fold<double>(0, (a, r) => a + r.reward),
     );
   }
 
@@ -337,11 +417,70 @@ class DemoAdminApi implements AdminApi {
     _need();
     return _paged(_audit.reversed.toList(), page, size);
   }
+
+  @override
+  Future<DepositPage> deposits({String q = '', String method = '', int page = 1, int size = 20}) async {
+    _need();
+    final t = q.trim().toLowerCase();
+    final all = [
+      for (final d in _deposits.reversed)
+        if ((method.isEmpty || d.method == method) && (t.isEmpty || d.playerId.contains(t) || d.playerName.toLowerCase().contains(t) || d.phone.contains(t) || '${d.id}' == t)) d,
+    ];
+    final r = _paged(all, page, size);
+    return DepositPage(items: r.items, total: r.total, page: r.page, size: r.size, sum: all.fold<double>(0, (a, d) => a + d.amount));
+  }
+
+  @override
+  Future<PageResult<ReferralCodeRow>> referralCodes({String q = '', int page = 1, int size = 20}) async {
+    _need();
+    final t = q.trim().toLowerCase();
+    final rows = [
+      for (final u in _users)
+        if (t.isEmpty || u.code.toLowerCase().contains(t) || u.name.toLowerCase().contains(t) || u.phone.contains(t) || u.id.contains(t))
+          () {
+            final mine = _referrals.where((r) => r.referrerId == u.id).toList();
+            final by = _referrals.where((r) => r.refereeId == u.id);
+            return ReferralCodeRow(playerId: u.id, name: u.name, phone: u.phone, code: u.code, referredBy: by.isEmpty ? '' : by.first.referrerId, referred: mine.length, rewarded: mine.where((r) => r.status == 'rewarded').length, earned: mine.fold<double>(0, (a, r) => a + r.reward));
+          }(),
+    ]..sort((a, b) => b.referred.compareTo(a.referred));
+    return _paged(rows, page, size);
+  }
+
+  @override
+  Future<ReferralPage> referrals({String q = '', String status = '', int page = 1, int size = 20}) async {
+    _need();
+    final t = q.trim().toLowerCase();
+    final all = [
+      for (final r in _referrals.reversed)
+        if ((status.isEmpty || r.status == status) && (t.isEmpty || r.code.toLowerCase().contains(t) || [r.referrerId, r.referrerName, r.refereeId, r.refereeName].any((x) => x.toLowerCase().contains(t)))) r,
+    ];
+    final r = _paged(all, page, size);
+    return ReferralPage(items: r.items, total: r.total, page: r.page, size: r.size, paid: all.fold<double>(0, (a, x) => a + x.reward));
+  }
+
+  @override
+  Future<ReferralRules> referralRules() async {
+    _need();
+    return _rules;
+  }
+
+  @override
+  Future<ReferralRules> setReferralRules(ReferralRules rules) async {
+    _need();
+    bool ok(double v, double max) => v.isFinite && v >= 0 && v <= max;
+    if (!ok(rules.referrerReward, 10000) || !ok(rules.refereeBonus, 10000) || !ok(rules.minDeposit, 50000)) {
+      throw const AdminException(AdminError.invalid, 'enabled, referrerReward, refereeBonus (0 to 10000) and minDeposit (0 to 50000) are required');
+    }
+    _rules = rules;
+    _log('referral_settings', '${rules.enabled ? 'on' : 'off'}, referrer ${rules.referrerReward}, friend ${rules.refereeBonus}, min deposit ${rules.minDeposit}');
+    return _rules;
+  }
 }
 
 class _DemoUser {
-  _DemoUser(this.id, this.name, this.phone, this.createdAt, {this.banned = false});
-  final String id, name, phone;
+  _DemoUser(this.id, this.name, this.phone, this.createdAt, {this.banned = false}) : code = _codes[int.parse(id.split('-').last) - 1];
+  static const _codes = ['BWK7M2QX', 'BWR4T9NA', 'BWZ3H8PD', 'BWC6V5YE', 'BWF2J7SB', 'BWM9X4LG'];
+  final String id, name, phone, code;
   final DateTime createdAt;
   double balance = 1000;
   bool banned;

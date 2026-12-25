@@ -53,8 +53,11 @@ Future<void> _signIn(WidgetTester tester, {String pass = 'admin123'}) async {
   await _tapKey(tester, 'admin_submit');
 }
 
+/// Only the open tab shows its name (six tabs), so tabs are picked by position.
+const _tabs = ['Dashboard', 'Users', 'Money', 'Referral', 'Games', 'More'];
+const _tabsBn = ['ড্যাশবোর্ড', 'প্লেয়ার', 'লেনদেন', 'রেফারেল', 'গেম', 'আরও'];
 Future<void> _tab(WidgetTester tester, String label) async {
-  await tester.tap(find.descendant(of: find.byKey(const ValueKey('admin_nav')), matching: find.text(label)));
+  await tester.tap(find.descendant(of: find.byKey(const ValueKey('admin_nav')), matching: find.byType(NavigationDestination)).at(_tabs.contains(label) ? _tabs.indexOf(label) : _tabsBn.indexOf(label)));
   await _settle(tester);
 }
 
@@ -213,7 +216,7 @@ void main() {
       await _tapKey(tester, 'admin_apply');
       expect(find.text('Add coins?'), findsOneWidget);
       await _tapKey(tester, 'admin_confirm_no'); // cancel changes nothing
-      expect((await api.user('player-3')).user.balance, 1000 - await _lost(api, 'player-3')); // cancelling changed nothing
+      expect((await api.user('player-3')).user.balance, await _ledgerBalance(api, 'player-3')); // cancelling changed nothing
       final bal = (await api.user('player-3')).user.balance;
       await _tapKey(tester, 'admin_apply');
       await _tapKey(tester, 'admin_confirm_yes');
@@ -375,7 +378,8 @@ void main() {
 }
 
 /// Net result of the player's bets and wins (what the seeded history did to the 1,000 they started with).
-Future<double> _lost(DemoAdminApi api, String id) async {
+/// A player's balance is the sum of every signed ledger row (signup coins, bets, wins, referral bonuses...).
+Future<double> _ledgerBalance(DemoAdminApi api, String id) async {
   final rows = (await api.transactions(player: id, size: 1000)).items;
-  return -rows.where((r) => r.type == 'bet' || r.type == 'win').fold<double>(0, (t, r) => t + r.signed);
+  return rows.fold<double>(0, (t, r) => t + r.signed);
 }

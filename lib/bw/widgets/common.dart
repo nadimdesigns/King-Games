@@ -56,7 +56,7 @@ class GradientButton extends StatelessWidget {
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, color: foreground, size: fontSize + 4), const SizedBox(width: 8)],
-          Text(label, style: TextStyle(color: foreground, fontSize: fontSize, fontWeight: FontWeight.w700)),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(color: foreground, fontSize: fontSize, fontWeight: FontWeight.w700)))), // long (Bangla) labels shrink instead of overflowing
         ]),
       ),
     );

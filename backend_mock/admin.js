@@ -52,7 +52,7 @@ function adminOf(req) {
 const signed = (ctx, row) => (ctx.SIGNED[row.type] || 0) * row.amount;
 
 function userView(ctx, phone, u) {
-  return { id: u.id, name: u.name, phone, balance: ctx.wallets[u.id], banned: u.banned, banReason: u.banReason, createdAt: u.createdAt, lastLogin: u.lastLogin };
+  return { id: u.id, name: u.name, phone, balance: ctx.wallets[u.id], banned: u.banned, banReason: u.banReason, createdAt: u.createdAt, lastLogin: u.lastLogin, referralCode: u.referralCode };
 }
 function findUser(ctx, id) {
   for (const [phone, u] of ctx.users) if (u.id === id) return [phone, u];
@@ -90,6 +90,11 @@ function stats(ctx) {
     byGame: [...byGame.values()].map((g) => ({ ...g, staked: ctx.round(g.staked), paid: ctx.round(g.paid), name: (ctx.games.find((x) => x.id === g.id) || {}).name || g.id })),
     days: [...byDay.values()].map((d) => ({ ...d, staked: ctx.round(d.staked), paid: ctx.round(d.paid) })),
     maintenance: ctx.settings.maintenance,
+    deposits: ctx.deposits.length,
+    depositTotal: ctx.round(ctx.deposits.reduce((a, d) => a + d.amount, 0)),
+    referrals: ctx.referrals.length,
+    referralsRewarded: ctx.referrals.filter((r) => r.status === 'rewarded').length,
+    referralPaid: ctx.round(ctx.referrals.reduce((a, r) => a + r.reward, 0)),
   };
 }
 
@@ -109,6 +114,38 @@ function filterLedger(ctx, q) {
   const type = q.get('type') || '', player = q.get('player') || '', game = q.get('game') || '';
   return ctx.ledger.filter((r) => (!type || r.type === type) && (!player || r.playerId === player) && (!game || r.gameId === game)).reverse();
 }
+
+const nameOf = (ctx, id) => (ctx.userById(id) || {}).name || id;
+
+function depositRow(ctx, d) {
+  const u = ctx.userById(d.playerId) || {};
+  return { id: d.id, ts: d.ts, playerId: d.playerId, playerName: u.name || '', phone: u.phone || '', amount: d.amount, method: d.method, status: d.status, note: d.note };
+}
+function filterDeposits(ctx, q) {
+  const term = (q.get('q') || '').trim().toLowerCase(), method = q.get('method') || '', status = q.get('status') || '';
+  return ctx.deposits.map((d) => depositRow(ctx, d)).filter((r) => (!method || r.method === method) && (!status || r.status === status)
+    && (!term || r.playerId.toLowerCase().includes(term) || r.playerName.toLowerCase().includes(term) || r.phone.includes(term) || String(r.id) === term)).reverse();
+}
+function referralRow(ctx, r) {
+  const ee = ctx.userById(r.refereeId) || {};
+  return { id: r.id, ts: r.ts, code: r.code, referrerId: r.referrerId, referrerName: nameOf(ctx, r.referrerId), refereeId: r.refereeId, refereeName: ee.name || '', refereePhone: ee.phone || '', status: r.status, bonus: r.bonus, reward: r.reward, rewardedAt: r.rewardedAt, depositAmount: r.depositAmount };
+}
+function filterReferrals(ctx, q) {
+  const term = (q.get('q') || '').trim().toLowerCase(), status = q.get('status') || '';
+  return ctx.referrals.map((r) => referralRow(ctx, r)).filter((r) => (!status || r.status === status)
+    && (!term || r.code.toLowerCase().includes(term) || [r.referrerId, r.referrerName, r.refereeId, r.refereeName].some((x) => String(x).toLowerCase().includes(term)))).reverse();
+}
+function referralCodes(ctx, q) {
+  const term = (q.get('q') || '').trim().toLowerCase();
+  const rows = [...ctx.users.entries()].map(([phone, u]) => {
+    const mine = ctx.referrals.filter((r) => r.referrerId === u.id);
+    const by = ctx.referrals.find((r) => r.refereeId === u.id);
+    return { playerId: u.id, name: u.name, phone, code: u.referralCode, referredBy: by ? by.referrerId : '', referred: mine.length, rewarded: mine.filter((r) => r.status === 'rewarded').length, earned: ctx.round(mine.reduce((a, r) => a + r.reward, 0)), createdAt: u.createdAt };
+  });
+  const term2 = term.toUpperCase();
+  return rows.filter((r) => !term || r.code.includes(term2) || r.name.toLowerCase().includes(term) || r.phone.includes(term) || r.playerId.toLowerCase().includes(term)).sort((a, b) => b.referred - a.referred || b.createdAt - a.createdAt);
+}
+const csv = (head, lines) => [head, ...lines.map((l) => l.map(csvCell).join(','))].join('\n');
 
 async function json(ctx, req, res) {
   try {
@@ -237,6 +274,44 @@ async function handle(ctx, req, res, url) {
       return send(200, [head, ...lines].join('\n'), 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="transactions.csv"' }), true;
     }
     return send(200, page(rows, q)), true;
+  }
+
+  // ---- deposits ----
+  if (route === '/deposits' && req.method === 'GET') {
+    const rows = filterDeposits(ctx, q);
+    if (q.get('format') === 'csv') {
+      const text = csv('id,time,player_id,player,phone,amount,method,status', rows.slice(0, 50000).map((r) => [r.id, new Date(r.ts).toISOString(), r.playerId, r.playerName, r.phone, r.amount, r.method, r.status]));
+      return send(200, text, 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="deposits.csv"' }), true;
+    }
+    return send(200, { ...page(rows, q), sum: ctx.round(rows.reduce((a, r) => a + r.amount, 0)) }), true;
+  }
+
+  // ---- referrals ----
+  if (route === '/referral-codes' && req.method === 'GET') {
+    const rows = referralCodes(ctx, q);
+    if (q.get('format') === 'csv') {
+      const text = csv('player_id,player,phone,code,referred_by,friends_joined,friends_deposited,earned', rows.map((r) => [r.playerId, r.name, r.phone, r.code, r.referredBy, r.referred, r.rewarded, r.earned]));
+      return send(200, text, 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="referral-codes.csv"' }), true;
+    }
+    return send(200, page(rows, q)), true;
+  }
+  if (route === '/referrals' && req.method === 'GET') {
+    const rows = filterReferrals(ctx, q);
+    if (q.get('format') === 'csv') {
+      const text = csv('id,time,code,referrer_id,referrer,friend_id,friend,status,signup_bonus,reward,first_deposit,rewarded_at', rows.map((r) => [r.id, new Date(r.ts).toISOString(), r.code, r.referrerId, r.referrerName, r.refereeId, r.refereeName, r.status, r.bonus, r.reward, r.depositAmount, r.rewardedAt ? new Date(r.rewardedAt).toISOString() : '']));
+      return send(200, text, 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="referrals.csv"' }), true;
+    }
+    return send(200, { ...page(rows, q), paid: ctx.round(rows.reduce((a, r) => a + r.reward, 0)) }), true;
+  }
+  if (route === '/referral-settings' && req.method === 'GET') return send(200, ctx.referralSettings), true;
+  if (route === '/referral-settings' && req.method === 'POST') {
+    const b = await json(ctx, req, res);
+    const num = (v, max) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max;
+    if (!b || typeof b.enabled !== 'boolean' || !num(b.referrerReward, 10000) || !num(b.refereeBonus, 10000) || !num(b.minDeposit, 50000)) return send(400, { error: 'enabled, referrerReward, refereeBonus (0 to 10000) and minDeposit (0 to 50000) are required' }), true;
+    Object.assign(ctx.referralSettings, { enabled: b.enabled, referrerReward: ctx.round(b.referrerReward), refereeBonus: ctx.round(b.refereeBonus), minDeposit: ctx.round(b.minDeposit) });
+    const r = ctx.referralSettings;
+    audit(ctx, who.user, 'referral_settings', `${r.enabled ? 'on' : 'off'}, referrer ${r.referrerReward}, friend ${r.refereeBonus}, min deposit ${r.minDeposit}`);
+    return send(200, ctx.referralSettings), true;
   }
 
   // ---- games & settings ----

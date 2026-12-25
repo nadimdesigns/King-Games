@@ -16,6 +16,7 @@ import '../widgets/logo.dart';
 import '../widgets/motion.dart';
 import '../widgets/tap.dart';
 import 'games_screen.dart';
+import 'referral_screen.dart';
 import 'sheets.dart';
 
 enum HomeCat { popular, favorites, slots, live, fishing }
@@ -236,10 +237,13 @@ class _Burger extends StatelessWidget {
 
 /// The hero artwork (title, phoenix, 777 reel) is one picture; only the "Play Now" button is live.
 /// The three promo banners that slide on their own. [kPromoSlides] is the single place that lists them.
+/// A slide's `tab` of this value opens the Refer & Earn page instead of a tab.
+const kReferralTab = -1;
+
 const kPromoSlides = <({String asset, String en, String bn, int tab})>[
   (asset: 'assets/bw/promo_1.jpg', en: '100% bonus on registration', bn: 'রেজিস্ট্রেশনে ১০০% বোনাস', tab: 1),
   (asset: 'assets/bw/promo_2.jpg', en: 'Daily login and deposit rewards', bn: 'দৈনিক লগইন ও ডিপোজিট পুরস্কার', tab: 3),
-  (asset: 'assets/bw/promo_3.jpg', en: 'Royal bonus offer: refer a friend', bn: 'রয়্যাল বোনাস অফার: রেফারেল', tab: 1),
+  (asset: 'assets/bw/promo_3.jpg', en: 'Royal bonus offer: refer a friend', bn: 'রয়্যাল বোনাস অফার: রেফারেল', tab: kReferralTab),
 ];
 
 /// Auto-sliding banner carousel (swipe to change; the timer pauses while a finger is down and restarts after).
@@ -279,7 +283,9 @@ class _PromoCarouselState extends State<PromoCarousel> {
 
   void _open(int i) {
     if (!auth.signedIn) return unawaited(showAuthSheet(context, register: true));
-    currentTab.value = kPromoSlides[i].tab;
+    final tab = kPromoSlides[i].tab;
+    if (tab == kReferralTab) return unawaited(showReferralScreen(context));
+    currentTab.value = tab;
   }
 
   @override

@@ -58,8 +58,8 @@ When `GAME_API_URL` points at a real backend the login / register form calls it,
 | Call | Request | Response |
 | --- | --- | --- |
 | `POST /v1/auth/login` | `{"phone","password"}` | `{"token","name","id"}`; 401 wrong password, 429 too many tries |
-| `POST /v1/auth/register` | `{"name","phone","password"}` | `{"token","name","id"}`; 409 phone taken, 400 bad input |
-| `GET /v1/me` | (Bearer) | `{"name","id"}`; 401 token not valid |
+| `POST /v1/auth/register` | `{"name","phone","password","referralCode"?}` | `{"token","name","id","referralCode"}`; 409 phone taken, 400 bad input or unknown code |
+| `GET /v1/me` | (Bearer) | `{"name","id","referralCode"}`; 401 token not valid |
 | `POST /v1/auth/logout` | (Bearer) | 200 |
 
 - The token is held by `AuthState`, handed to `GameProviderHub.sessionToken` (so every provider call carries it) and saved in
@@ -72,6 +72,25 @@ When `GAME_API_URL` points at a real backend the login / register form calls it,
 - Without a backend (default, or `GAME_API_URL=mock`) login stays the offline demo: nothing is checked, no token.
 
 Hash passwords on the server (scrypt / argon2 / bcrypt), throttle failed logins and give tokens an expiry. The mock does the first two.
+
+## Referral program and deposits
+
+Every player gets a readable, unique code (`BW` + 6 characters, no 0/O/1/I). The sign-up form has an optional **Referral code** field.
+
+| Call | Request | Response |
+| --- | --- | --- |
+| `POST /v1/auth/register` | `{..., "referralCode"}` | a friend who registers with a valid code gets the **friend bonus**; unknown code = 400 (the app says the code is not valid), program off = 400 |
+| `POST /v1/deposits` | (Bearer) `{"amount","method","clientRef"?}` (100 to 50,000; method `bkash`/`nagad`/`rocket`/`bank`/`demo`) | `201 {"deposit":{...},"referralRewarded":bool}`. `clientRef` makes a retry safe (same key = same row) |
+| `GET /v1/referral` | (Bearer) | `{"enabled","code","referrerReward","refereeBonus","minDeposit","joined","deposited","earned","invited":[{"name","joinedAt","status","reward"}]}`; friend names are shortened ("Rahim U."), phone numbers never come down |
+
+Rules (changed by staff, audited): **friend bonus** (default 50 coins) at sign-up, **referrer reward** (default 100 coins) when that friend's
+**first** deposit is at least the **minimum** (default ৳100). Paid once per friend, as a `bonus` ledger row. A banned referrer is not paid
+(the friend's row shows `blocked`). Switching the program off stops new codes being accepted and stops payouts.
+
+Honest limits: the app's ৳ wallet is a demo and no payment gateway exists, so `deposits` are *reports* from the app (labelled demo in
+the admin panel), not money that arrived; rewards are play coins in the backend wallet. Before real money, the deposit must be created by the
+payment gateway's confirmed callback (never by the app), and you will want per-device / per-phone abuse checks, a cap per referrer,
+and a legal review of paying rewards for deposits in your market.
 
 ## Seamless wallet (provider → your backend)
 
@@ -90,7 +109,8 @@ Real providers use their own field names and signing scheme; change the bodies, 
 ### In-app admin panel (Flutter)
 
 The same panel also lives inside the app (`lib/bw/admin/`). Open it from the small **Staff login** link under the Sign in / Sign up buttons.
-It follows the app language (EN / বাংলা toggle on the staff sign-in page and under More). It has Dashboard, Users (search, balance adjustment with a required reason, ban/unban), Money (ledger with type and player filters),
+It follows the app language (EN / বাংলা toggle on the staff sign-in page and under More). It has Dashboard, Users (search, balance adjustment with a required reason, ban/unban, each player's referral code), Money (**Ledger** with type and player filters, and **Deposits**: every deposit with player, phone, method, amount and the total, filter by method, search by name / phone / id),
+**Referral** (the program rules with an **Edit rules** dialog; **Codes**: every player's code with friends joined, friends who deposited and coins earned; **Friends**: who brought whom, status joined / rewarded / blocked, first deposit and reward, filter by status),
 Games (on/off), and More (maintenance mode, audit log, sign out). Every adjustment, ban and maintenance change asks for confirmation.
 
 - **With a backend**: it talks to `<origin of GAME_API_URL>/admin/api/*`. Set `--dart-define=GAME_ADMIN_URL=https://host/admin/api` to
@@ -111,6 +131,8 @@ Games (on/off), and More (maintenance mode, audit log, sign out). Every adjustme
 | (user) Adjust balance | add or remove coins; amount and a written reason are required, balance cannot go below zero |
 | (user) Ban / unban | a ban signs the player out at once (app tokens and open game sessions are revoked) and blocks login (HTTP 403) |
 | Transactions | every bet, win, rollback, adjustment and bonus; filter by type / player / game; CSV export (formula-safe) |
+| Deposits | every deposit the app reported (player, phone, method, amount, status) with the total of the filter; search and method filter; CSV export |
+| Referrals | rules form (on/off, referrer reward, friend bonus, minimum first deposit); every referral code with friends / deposited / earned; every friend who used a code with status and reward; status filter; CSV export |
 | Games | switch a game off: it disappears from the app and cannot be launched |
 | Audit log | who did what and when (logins, adjustments, bans, game and maintenance switches) |
 | Settings | maintenance mode: the app shows "under maintenance" instead of opening games; logins still work |

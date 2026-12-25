@@ -7,6 +7,7 @@ import '../theme/palette.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
 import '../widgets/tap.dart';
+import 'referral_screen.dart';
 import 'sheets.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -35,7 +36,7 @@ class ProfileScreen extends StatelessWidget {
     final items = <(IconData, String, VoidCallback)>[
       (Icons.account_circle_rounded, context.tr('My Account', 'আমার হিসাব', bnByDefault: true), soon),
       (Icons.history_rounded, context.tr('Bet History', 'বেট ইতিহাস', bnByDefault: true), soon),
-      (Icons.group_add_rounded, context.tr('Referral', 'রেফারেল', bnByDefault: true), soon),
+      (Icons.group_add_rounded, context.tr('Referral', 'রেফারেল', bnByDefault: true), () => showReferralScreen(context)),
       (Icons.support_agent_rounded, context.tr('Support Center', 'সাপোর্ট সেন্টার', bnByDefault: true), soon),
       (Icons.description_rounded, context.tr('Rules & Terms', 'নিয়ম ও শর্তাবলী', bnByDefault: true), soon),
       (Icons.logout_rounded, context.tr('Log out', 'লগ আউট', bnByDefault: true), () => _confirmLogout(context)),

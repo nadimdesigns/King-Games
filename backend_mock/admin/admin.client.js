@@ -57,23 +57,23 @@
       } catch (e) { err.textContent = e.message; }
     };
     app.replaceChildren(h('div', { class: 'login' }, h('form', { class: 'card', onsubmit: go },
-      h('div', { class: 'brand' }, 'KING ', h('span', null, 'GAMES'), ' · Admin'),
+      h('div', { class: 'brand' }, 'BetWin', h('span', null, '999'), ' · Admin'),
       h('label', null, 'Username', u), h('label', null, 'Password', p), err,
       h('button', { class: 'btn', type: 'submit' }, 'Sign in'))));
     u.focus();
   }
 
   // ---------------------------------------------------------------- shell
-  const NAV = [['dashboard', 'Dashboard'], ['users', 'Users'], ['transactions', 'Transactions'], ['games', 'Games'], ['audit', 'Audit log'], ['settings', 'Settings']];
+  const NAV = [['dashboard', 'Dashboard'], ['users', 'Users'], ['transactions', 'Transactions'], ['deposits', 'Deposits'], ['referrals', 'Referrals'], ['games', 'Games'], ['audit', 'Audit log'], ['settings', 'Settings']];
   let content;
   function renderShell() {
     content = h('main', { class: 'main' });
-    const side = h('aside', { class: 'side' }, h('div', { class: 'brand' }, 'KING ', h('span', null, 'GAMES')),
+    const side = h('aside', { class: 'side' }, h('div', { class: 'brand' }, 'BetWin', h('span', null, '999')),
       NAV.map(([id, label]) => h('button', { class: 'nav' + (id === view ? ' on' : ''), 'data-view': id, onclick: () => { view = id; renderShell(); } }, label)),
       h('div', { class: 'spacer' }),
       h('button', { class: 'nav', onclick: async () => { try { await api('/logout', { method: 'POST' }); } catch (_) {} signOutLocal(); } }, 'Sign out' + (user ? ' (' + user + ')' : '')));
     app.replaceChildren(h('div', { class: 'shell' }, side, content));
-    ({ dashboard, users, transactions, games, audit, settings })[view]();
+    ({ dashboard, users, transactions, deposits, referrals, games, audit, settings })[view]();
   }
   const title = (t, ...right) => h('div', { class: 'top' }, h('h1', null, t), h('div', { class: 'row' }, right));
   const failed = (e) => content.replaceChildren(h('div', { class: 'card err' }, e.message));
@@ -96,7 +96,8 @@
         s.maintenance ? h('div', { class: 'banner' }, 'Maintenance mode is ON: players cannot open any game.') : null,
         h('div', { class: 'grid' }, card('Users', fmt(s.users)), card('Online now', fmt(s.online)), card('Banned', fmt(s.banned), s.banned ? 'bad' : ''),
           card('Player balances', fmt(s.totalBalance)), card('Rounds', fmt(s.rounds)), card('Staked', fmt(s.staked)), card('Paid out', fmt(s.paid)),
-          card('Operator result', fmt(s.ggr), s.ggr >= 0 ? 'good' : 'bad'), card('RTP', s.rtp == null ? '–' : s.rtp + '%')),
+          card('Operator result', fmt(s.ggr), s.ggr >= 0 ? 'good' : 'bad'), card('RTP', s.rtp == null ? '–' : s.rtp + '%'),
+          card('Deposits', fmt(s.deposits)), card('Deposited total (৳)', fmt(s.depositTotal)), card('Referrals paid', fmt(s.referralsRewarded) + ' of ' + fmt(s.referrals)), card('Referral rewards (coins)', fmt(s.referralPaid))),
         h('div', { class: 'two' },
           h('div', { class: 'card' }, h('h3', null, 'Last 7 days'), chart(s.days)),
           h('div', { class: 'card' }, h('h3', null, 'By game'), table([[(r) => r.name, 'Game'], [(r) => fmt(r.rounds), 'Rounds', 1], [(r) => fmt(r.staked), 'Staked', 1], [(r) => fmt(r.paid), 'Paid', 1]], s.byGame)))].filter(Boolean));
@@ -178,6 +179,81 @@
       } catch (e) { list.replaceChildren(h('div', { class: 'err' }, e.message)); }
     }
     load();
+  }
+
+  // ---------------------------------------------------------------- deposits
+  const saveCsv = async (path, name) => {
+    const text = await api(path);
+    const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: name });
+    document.body.append(a); a.click(); a.remove();
+  };
+  const METHODS = { bkash: 'bKash', nagad: 'Nagad', rocket: 'Rocket', bank: 'Bank', demo: 'Demo' };
+  const dep = { q: '', method: '', page: 1 };
+  async function deposits() {
+    const q = h('input', { placeholder: 'Player name, phone, id or deposit number', value: dep.q, onchange: () => { dep.q = q.value.trim(); dep.page = 1; load(); } });
+    const method = h('select', { onchange: () => { dep.method = method.value; dep.page = 1; load(); } }, ['', ...Object.keys(METHODS)].map((m) => h('option', { value: m, selected: m === dep.method }, m ? METHODS[m] : 'All methods')));
+    const qs = () => '&q=' + encodeURIComponent(dep.q) + '&method=' + encodeURIComponent(dep.method);
+    const sum = h('p', { class: 'empty' });
+    const list = h('div');
+    const csv = h('button', { class: 'btn ghost', onclick: () => saveCsv('/deposits?format=csv' + qs(), 'deposits.csv') }, 'Export CSV');
+    content.replaceChildren(title('Deposits', csv), h('div', { class: 'card' }, h('p', { class: 'empty' }, 'Reported by the app. There is no payment gateway yet, so these are demo deposits and no real money moved.'),
+      h('div', { class: 'row' }, h('label', null, 'Search', q), h('label', null, 'Method', method)), sum, list));
+    async function load() {
+      try {
+        const d = await api('/deposits?size=20&page=' + dep.page + qs());
+        sum.textContent = d.total + ' deposits, total ৳' + fmt(d.sum) + ' (all pages)';
+        list.replaceChildren(table([[(r) => '#' + r.id, 'No.'], [(r) => when(r.ts), 'Time'], [(r) => r.playerName + ' (' + r.playerId + ')', 'Player'], [(r) => r.phone, 'Phone'], [(r) => METHODS[r.method] || r.method, 'Method'], [(r) => amt(r.amount), 'Amount (৳)', 1], [(r) => h('span', { class: 'pill ok' }, r.status), 'Status']], d.items), pager(d, (p) => { dep.page = p; load(); }));
+      } catch (e) { list.replaceChildren(h('div', { class: 'err' }, e.message)); }
+    }
+    load();
+  }
+
+  // ---------------------------------------------------------------- referrals
+  const ref = { q: '', status: '', codePage: 1, friendPage: 1 };
+  async function referrals() {
+    content.replaceChildren(title('Referrals'));
+    const rules = h('div', { class: 'card' });
+    const codes = h('div', { class: 'card' });
+    const friends = h('div', { class: 'card' });
+    const q = h('input', { placeholder: 'Code, name, phone or player id', value: ref.q, onchange: () => { ref.q = q.value.trim(); ref.codePage = 1; ref.friendPage = 1; loadCodes(); loadFriends(); } });
+    const status = h('select', { onchange: () => { ref.status = status.value; ref.friendPage = 1; loadFriends(); } }, [['', 'All statuses'], ['joined', 'Joined (no deposit yet)'], ['rewarded', 'Rewarded'], ['blocked', 'Blocked (banned referrer)']].map(([v, l]) => h('option', { value: v, selected: v === ref.status }, l)));
+    content.append(rules, h('div', { class: 'card' }, h('div', { class: 'row' }, h('label', null, 'Search', q), h('label', null, 'Friend status', status))), codes, friends);
+
+    async function loadRules() {
+      try {
+        const r = await api('/referral-settings');
+        const on = h('input', { type: 'checkbox', checked: r.enabled });
+        const referrer = h('input', { type: 'number', min: '0', max: '10000', step: '1', value: r.referrerReward });
+        const friend = h('input', { type: 'number', min: '0', max: '10000', step: '1', value: r.refereeBonus });
+        const min = h('input', { type: 'number', min: '0', max: '50000', step: '1', value: r.minDeposit });
+        const err = h('div', { class: 'err' });
+        const save = h('button', { class: 'btn', onclick: async () => {
+          err.textContent = '';
+          try { await api('/referral-settings', { method: 'POST', body: { enabled: on.checked, referrerReward: Number(referrer.value), refereeBonus: Number(friend.value), minDeposit: Number(min.value) } }); await loadRules(); } catch (e) { err.textContent = e.message; }
+        } }, 'Save rules');
+        rules.replaceChildren(h('h3', null, 'Referral program ', h('span', { class: 'pill ' + (r.enabled ? 'ok' : 'no') }, r.enabled ? 'On' : 'Off')),
+          h('p', { class: 'empty' }, 'A friend who signs up with a code gets the friend bonus. The referrer gets the reward when that friend first deposits at least the minimum. Amounts are play coins; the minimum is in taka.'),
+          h('div', { class: 'row' }, h('label', null, 'Program on', on), h('label', null, 'Referrer reward (coins)', referrer), h('label', null, 'Friend bonus (coins)', friend), h('label', null, 'Min. first deposit (৳)', min), save), err);
+      } catch (e) { rules.replaceChildren(h('div', { class: 'err' }, e.message)); }
+    }
+    async function loadCodes() {
+      try {
+        const d = await api('/referral-codes?size=15&page=' + ref.codePage + '&q=' + encodeURIComponent(ref.q));
+        const csv = h('button', { class: 'btn ghost', onclick: () => saveCsv('/referral-codes?format=csv&q=' + encodeURIComponent(ref.q), 'referral-codes.csv') }, 'Export CSV');
+        codes.replaceChildren(h('div', { class: 'top' }, h('h3', null, 'Referral codes'), csv),
+          table([[(r) => h('b', null, r.code), 'Code'], [(r) => r.name + ' (' + r.playerId + ')', 'Player'], [(r) => r.phone, 'Phone'], [(r) => r.referredBy || '–', 'Joined with code of'], [(r) => fmt(r.referred), 'Friends', 1], [(r) => fmt(r.rewarded), 'Deposited', 1], [(r) => fmt(r.earned), 'Earned (coins)', 1]], d.items), pager(d, (p) => { ref.codePage = p; loadCodes(); }));
+      } catch (e) { codes.replaceChildren(h('div', { class: 'err' }, e.message)); }
+    }
+    async function loadFriends() {
+      try {
+        const d = await api('/referrals?size=15&page=' + ref.friendPage + '&q=' + encodeURIComponent(ref.q) + '&status=' + encodeURIComponent(ref.status));
+        const csv = h('button', { class: 'btn ghost', onclick: () => saveCsv('/referrals?format=csv&q=' + encodeURIComponent(ref.q) + '&status=' + encodeURIComponent(ref.status), 'referrals.csv') }, 'Export CSV');
+        friends.replaceChildren(h('div', { class: 'top' }, h('h3', null, 'Friends who used a code'), csv),
+          h('p', { class: 'empty' }, d.total + ' friends, ' + fmt(d.paid) + ' coins paid to referrers (all pages)'),
+          table([[(r) => when(r.ts), 'Joined'], [(r) => r.code, 'Code'], [(r) => r.referrerName + ' (' + r.referrerId + ')', 'Referrer'], [(r) => r.refereeName + ' (' + r.refereeId + ')', 'Friend'], [(r) => r.depositAmount ? fmt(r.depositAmount) : '–', 'First deposit (৳)', 1], [(r) => fmt(r.bonus), 'Friend bonus', 1], [(r) => fmt(r.reward), 'Reward', 1], [(r) => h('span', { class: 'pill ' + (r.status === 'rewarded' ? 'ok' : r.status === 'blocked' ? 'no' : '') }, r.status), 'Status']], d.items), pager(d, (p) => { ref.friendPage = p; loadFriends(); }));
+      } catch (e) { friends.replaceChildren(h('div', { class: 'err' }, e.message)); }
+    }
+    loadRules(); loadCodes(); loadFriends();
   }
 
   // ---------------------------------------------------------------- games / audit / settings
