@@ -77,11 +77,16 @@ void main() {
       expect(find.text('GRAND'), findsOneWidget);
       expect(find.text('MAJOR'), findsOneWidget);
       expect(find.byKey(const ValueKey('game_super_ace')), findsOneWidget); // illustrated covers carry their own titles
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('game_roulette')), 300, scrollable: find.byType(Scrollable).first); // the banner is taller now
       expect(find.byKey(const ValueKey('game_roulette')), findsOneWidget);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await _settle(tester);
       expect(find.textContaining('5,000.00'), findsWidgets);
 
       // Games (pushed inside the Home tab, bottom bar stays)
-      await tester.tap(find.bySemanticsLabel('Play Now'));
+      await tester.scrollUntilVisible(find.text('View all games'), 300, scrollable: find.byType(Scrollable).first);
+      await _settle(tester);
+      await tester.tap(find.text('View all games'));
       await _settle(tester);
       expect(find.text('Games'), findsOneWidget);
       expect(find.text('Fishing Games'), findsOneWidget);
@@ -140,6 +145,54 @@ void main() {
     });
   }
 
+  group('promo banner carousel', () {
+    bool dotActive(WidgetTester t, int i) => t.widget<AnimatedContainer>(find.byKey(ValueKey('promo_dot_$i'))).constraints?.maxWidth == 20;
+
+    testWidgets('three banners slide by themselves, endlessly, and the dots follow', (tester) async {
+      await _pump(tester);
+      expect(find.byKey(const ValueKey('promo_0')), findsOneWidget);
+      expect(dotActive(tester, 0), isTrue);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.byKey(const ValueKey('promo_1')), findsOneWidget);
+      expect(dotActive(tester, 1), isTrue);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(dotActive(tester, 2), isTrue);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.byKey(const ValueKey('promo_0')), findsOneWidget); // wrapped round to the first
+      expect(dotActive(tester, 0), isTrue);
+    });
+
+    testWidgets('swiping changes the banner and the timer waits while a finger is down', (tester) async {
+      await _pump(tester);
+      await tester.drag(find.byKey(const ValueKey('promo_pages')), const Offset(-300, 0));
+      await _settle(tester);
+      expect(dotActive(tester, 1), isTrue);
+      final g = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('promo_pages'))));
+      await tester.pump(const Duration(seconds: 9)); // would have moved on twice
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(dotActive(tester, 1), isTrue);
+      await g.up();
+      await tester.pump();
+    });
+
+    testWidgets('a guest tapping a banner gets the Sign up form; a player goes to Promotion / Rewards', (tester) async {
+      await _pump(tester);
+      await tester.tap(find.byKey(const ValueKey('promo_0')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('auth_submit')), findsOneWidget);
+      await tester.tapAt(const Offset(20, 40)); // close the sheet
+      await _settle(tester);
+      auth.signIn();
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('promo_0')));
+      await _settle(tester);
+      expect(currentTab.value, 1);
+    });
+  });
+
   group('guest (not signed in)', () {
     tearDown(() => GameProviderHub.debugSet(null));
 
@@ -161,7 +214,7 @@ void main() {
       await _pump(tester);
       playWallet.refill();
       final before = wallet.balance;
-      await tester.ensureVisible(find.byKey(const ValueKey('game_roulette')));
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('game_roulette')), 300, scrollable: find.byType(Scrollable).first);
       await _settle(tester);
       await tester.tap(find.byKey(const ValueKey('game_roulette')));
       await _settle(tester);
@@ -174,7 +227,7 @@ void main() {
     testWidgets('even with a game provider configured, a guest gets the demo, never the real-money launch', (tester) async {
       GameProviderHub.debugSet(MockGameProvider(latency: Duration.zero));
       await _pump(tester);
-      await tester.ensureVisible(find.byKey(const ValueKey('game_roulette')));
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('game_roulette')), 300, scrollable: find.byType(Scrollable).first);
       await _settle(tester);
       await tester.tap(find.byKey(const ValueKey('game_roulette')));
       await _settle(tester);
@@ -189,7 +242,7 @@ void main() {
       expect(find.byType(BwBottomNav), findsOneWidget);
       expect(find.byKey(const ValueKey('guest_signin')), findsNothing);
       expect(find.byKey(const ValueKey('demo_pill')), findsNothing);
-      await tester.ensureVisible(find.byKey(const ValueKey('game_roulette')));
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('game_roulette')), 300, scrollable: find.byType(Scrollable).first);
       await _settle(tester);
       await tester.tap(find.byKey(const ValueKey('game_roulette')));
       await _settle(tester);

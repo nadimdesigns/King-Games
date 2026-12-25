@@ -61,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
             final games = _games(favs);
             return CustomScrollView(slivers: [
               SliverToBoxAdapter(child: _Header(onDeposit: () => showAmountSheet(context, TxType.deposit))),
-              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(_kPad, 4, _kPad, 0), child: Reveal(child: _HeroBanner(onPlay: _allGames)))),
+              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(_kPad, 4, _kPad, 0), child: Reveal(child: const PromoCarousel()))),
               const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0), child: Reveal(index: 1, child: JackpotPanel()))),
               SliverToBoxAdapter(
                 child: Padding(
@@ -235,32 +235,103 @@ class _Burger extends StatelessWidget {
 }
 
 /// The hero artwork (title, phoenix, 777 reel) is one picture; only the "Play Now" button is live.
-class _HeroBanner extends StatelessWidget {
-  const _HeroBanner({required this.onPlay});
-  final VoidCallback onPlay;
+/// The three promo banners that slide on their own. [kPromoSlides] is the single place that lists them.
+const kPromoSlides = <({String asset, String en, String bn, int tab})>[
+  (asset: 'assets/bw/promo_1.jpg', en: '100% bonus on registration', bn: 'রেজিস্ট্রেশনে ১০০% বোনাস', tab: 1),
+  (asset: 'assets/bw/promo_2.jpg', en: 'Daily login and deposit rewards', bn: 'দৈনিক লগইন ও ডিপোজিট পুরস্কার', tab: 3),
+  (asset: 'assets/bw/promo_3.jpg', en: 'Royal bonus offer: refer a friend', bn: 'রয়্যাল বোনাস অফার: রেফারেল', tab: 1),
+];
+
+/// Auto-sliding banner carousel (swipe to change; the timer pauses while a finger is down and restarts after).
+/// Tapping a banner takes a guest to Sign up, and a signed-in player to the Promotion / Rewards tab.
+class PromoCarousel extends StatefulWidget {
+  const PromoCarousel({super.key, this.interval = const Duration(seconds: 4)});
+  final Duration interval;
+  @override
+  State<PromoCarousel> createState() => _PromoCarouselState();
+}
+
+class _PromoCarouselState extends State<PromoCarousel> {
+  final _controller = PageController();
+  Timer? _timer;
+  int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  void _start() {
+    _timer?.cancel();
+    _timer = Timer.periodic(widget.interval, (_) {
+      if (!mounted || !_controller.hasClients) return;
+      _controller.nextPage(duration: const Duration(milliseconds: 550), curve: Curves.easeInOutCubic); // endless: after the last comes the first
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _open(int i) {
+    if (!auth.signedIn) return unawaited(showAuthSheet(context, register: true));
+    currentTab.value = kPromoSlides[i].tab;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 900 / 294,
-      child: LayoutBuilder(builder: (context, box) {
-        final s = box.maxWidth / 900;
-        return Stack(children: [
-          Positioned.fill(child: Shine(delay: .1, child: Image.asset('assets/bw/banner.png', fit: BoxFit.fill, filterQuality: FilterQuality.medium, semanticLabel: 'Play Big, Win Bigger'))),
-          Positioned(
-            left: 96 * s,
-            top: 176 * s,
-            width: 310 * s,
-            height: 96 * s,
-            child: Semantics(
-              button: true,
-              label: context.tr('Play Now', 'খেলুন'),
-              child: BwTap(onTap: onPlay, child: const SizedBox.expand()),
+    final p = context.bw;
+    final n = kPromoSlides.length;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      AspectRatio(
+        aspectRatio: 1376 / 768,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Stack(children: [
+            Positioned.fill(
+              child: Listener(
+                onPointerDown: (_) => _timer?.cancel(),
+                onPointerUp: (_) => _start(),
+                onPointerCancel: (_) => _start(),
+                child: PageView.builder(
+                  key: const ValueKey('promo_pages'),
+                  controller: _controller,
+                  onPageChanged: (i) => setState(() => _page = i % n),
+                  itemBuilder: (context, i) {
+                    final slide = kPromoSlides[i % n];
+                    return BwTap(
+                      key: ValueKey('promo_${i % n}'),
+                      onTap: () => _open(i % n),
+                      child: Image.asset(slide.asset, fit: BoxFit.cover, filterQuality: FilterQuality.medium, semanticLabel: context.tr(slide.en, slide.bn)),
+                    );
+                  },
+                ),
+              ),
             ),
-          ),
-        ]);
-      }),
-    );
+            Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: p.dark ? p.border : Colors.white.withValues(alpha: .7), width: 1.2))))),
+          ]),
+        ),
+      ),
+      // Dots sit under the picture so they never cover the lettering on the banners.
+      Padding(
+        padding: const EdgeInsets.only(top: 7),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (var i = 0; i < n; i++)
+            AnimatedContainer(
+              key: ValueKey('promo_dot_$i'),
+              duration: const Duration(milliseconds: 250),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == _page ? 20 : 7,
+              height: 7,
+              decoration: BoxDecoration(color: i == _page ? const Color(0xFFFFC21A) : (p.dark ? Colors.white38 : p.textDim.withValues(alpha: .4)), borderRadius: BorderRadius.circular(4)),
+            ),
+        ]),
+      ),
+    ]);
   }
 }
 

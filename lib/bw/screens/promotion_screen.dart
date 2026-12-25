@@ -74,14 +74,14 @@ class _PromoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 150,
+      constraints: const BoxConstraints(minHeight: 150), // grows when the text wraps onto more lines
       decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: promo.colors),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: Colors.white.withValues(alpha: .4), width: 1.5),
         boxShadow: [BoxShadow(color: promo.colors.last.withValues(alpha: .4), blurRadius: 16, offset: const Offset(0, 6))],
       ),
-      child: Stack(children: [
+      child: Stack(fit: StackFit.passthrough, children: [
         Positioned(right: 10, bottom: -6, child: Text(promo.emoji, style: const TextStyle(fontSize: 76, height: 1.1))),
         Padding(
           padding: const EdgeInsets.all(16),
