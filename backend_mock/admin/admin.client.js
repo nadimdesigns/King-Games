@@ -108,9 +108,9 @@
     const bw = (W - pad * 2) / days.length, el = svg('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Staked and paid per day' });
     days.forEach((d, i) => {
       const x = pad + i * bw, hs = ((H - pad * 2) * d.staked) / max, hp = ((H - pad * 2) * d.paid) / max;
-      el.append(svg('rect', { x: x + bw * 0.12, y: H - pad - hs, width: bw * 0.34, height: hs, rx: 3, fill: '#2dd4bf' }, svg('title', {}, d.day + ' staked ' + fmt(d.staked))),
-        svg('rect', { x: x + bw * 0.52, y: H - pad - hp, width: bw * 0.34, height: hp, rx: 3, fill: '#f5a524' }, svg('title', {}, d.day + ' paid ' + fmt(d.paid))),
-        svg('text', { x: x + bw / 2, y: H - 8, 'text-anchor': 'middle', fill: '#8b9bb2', 'font-size': 11 }, d.day.slice(5)));
+      el.append(svg('rect', { x: x + bw * 0.12, y: H - pad - hs, width: bw * 0.34, height: hs, rx: 3, fill: '#ffc21a' }, svg('title', {}, d.day + ' staked ' + fmt(d.staked))),
+        svg('rect', { x: x + bw * 0.52, y: H - pad - hp, width: bw * 0.34, height: hp, rx: 3, fill: '#c2454f' }, svg('title', {}, d.day + ' paid ' + fmt(d.paid))),
+        svg('text', { x: x + bw / 2, y: H - 8, 'text-anchor': 'middle', fill: '#c7b08a', 'font-size': 11 }, d.day.slice(5)));
     });
     return h('div', null, el, h('div', { class: 'legend' }, h('span', null, h('i', { class: 'a' }), 'Staked'), h('span', null, h('i', { class: 'b' }), 'Paid out')));
   }

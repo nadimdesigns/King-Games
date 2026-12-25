@@ -336,7 +336,6 @@ class _AdminShellState extends State<AdminShell> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.bw;
     final pages = <Widget>[
       _DashboardTab(key: ValueKey('t0_${_gen[0]}')),
       _UsersTab(key: ValueKey('t1_${_gen[1]}')),
@@ -347,7 +346,20 @@ class _AdminShellState extends State<AdminShell> {
     ];
     return Scaffold(
       body: BwBackground(child: SafeArea(bottom: false, child: IndexedStack(index: _tab, children: pages))),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: Theme(
+        // Same dark burgundy bar with gold as the player app, in light and dark mode.
+        data: Theme.of(context).copyWith(
+          navigationBarTheme: NavigationBarThemeData(
+            backgroundColor: BwPalette.darkTheme.navBg,
+            surfaceTintColor: Colors.transparent,
+            indicatorColor: BwPalette.darkTheme.gold,
+            iconTheme: WidgetStateProperty.resolveWith((st) => IconThemeData(color: st.contains(WidgetState.selected) ? const Color(0xFF3A1D00) : BwPalette.darkTheme.navLabel)),
+            labelTextStyle: WidgetStateProperty.all(TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: BwPalette.darkTheme.navLabelActive)),
+          ),
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: BwPalette.darkTheme.navBorder.withValues(alpha: .85), width: 1.4))),
+          child: NavigationBar(
         key: const ValueKey('admin_nav'),
         selectedIndex: _tab,
         labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected, // six tabs: only the open one shows its name
@@ -355,7 +367,6 @@ class _AdminShellState extends State<AdminShell> {
           if (i != _tab) _gen[i]++;
           _tab = i;
         }),
-        backgroundColor: p.navBg,
         destinations: [
           NavigationDestination(icon: const Icon(Icons.dashboard_rounded), label: context.tr('Dashboard', 'ড্যাশবোর্ড')),
           NavigationDestination(icon: const Icon(Icons.people_alt_rounded), label: context.tr('Users', 'প্লেয়ার')),
@@ -364,6 +375,8 @@ class _AdminShellState extends State<AdminShell> {
           NavigationDestination(icon: const Icon(Icons.sports_esports_rounded), label: context.tr('Games', 'গেম')),
           NavigationDestination(icon: const Icon(Icons.tune_rounded), label: context.tr('More', 'আরও')),
         ],
+      ),
+        ),
       ),
     );
   }
@@ -487,9 +500,9 @@ class _DashboardTab extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(context.tr('Last 7 days', 'গত ৭ দিন'), style: TextStyle(color: p.text, fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 10),
-                SizedBox(height: 150, width: double.infinity, child: CustomPaint(key: const ValueKey('admin_chart'), painter: _DayBars(s.days, staked: p.success, paid: p.goldText, label: p.textDim))),
+                SizedBox(height: 150, width: double.infinity, child: CustomPaint(key: const ValueKey('admin_chart'), painter: _DayBars(s.days, staked: p.gold, paid: const Color(0xFFD8505A), label: p.textDim))),
                 const SizedBox(height: 8),
-                Row(children: [_dot(p.success), const SizedBox(width: 6), Text(context.tr('Staked', 'বাজি'), style: TextStyle(color: p.textDim, fontSize: 12)), const SizedBox(width: 16), _dot(p.goldText), const SizedBox(width: 6), Text(context.tr('Paid out', 'পেআউট'), style: TextStyle(color: p.textDim, fontSize: 12))]),
+                Row(children: [_dot(p.gold), const SizedBox(width: 6), Text(context.tr('Staked', 'বাজি'), style: TextStyle(color: p.textDim, fontSize: 12)), const SizedBox(width: 16), _dot(const Color(0xFFD8505A)), const SizedBox(width: 6), Text(context.tr('Paid out', 'পেআউট'), style: TextStyle(color: p.textDim, fontSize: 12))]),
               ]),
             ),
           ),
