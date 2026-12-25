@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../coin_rate.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../sfx.dart';
@@ -46,7 +47,9 @@ class PlayScaffold extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 8, top: 2),
               child: Text(
-                auth.signedIn ? context.tr('Free to play · play coins have no real value', 'ফ্রি গেম · প্লে কয়েনের কোনো আসল মূল্য নেই') : context.tr('Demo mode · no real coins or money', 'ডেমো মোড · কোনো আসল কয়েন বা টাকা নয়'),
+                '${auth.signedIn ? context.tr('Free to play · play coins have no real value', 'ফ্রি গেম · প্লে কয়েনের কোনো আসল মূল্য নেই') : context.tr('Demo mode · no real coins or money', 'ডেমো মোড · কোনো আসল কয়েন বা টাকা নয়')}\n${context.tr('${coinRate(context)} (for reference only)', '${coinRate(context)} (শুধু দেখানোর জন্য)')}',
+                key: const ValueKey('coin_rate_note'),
+                textAlign: TextAlign.center,
                 style: const TextStyle(color: Color(0xFFD9C08F), fontSize: 11),
               ),
             ),
@@ -89,7 +92,7 @@ class CoinPill extends StatelessWidget {
       builder: (context, _) => BwTap(
         onTap: () {
           playWallet.refill();
-          showToast(context, context.tr('Play coins topped up to ${groupInt(PlayWallet.start)}', 'প্লে কয়েন ${groupInt(PlayWallet.start)} করা হয়েছে'));
+          showToast(context, context.tr('Play coins topped up to ${groupInt(PlayWallet.start)} (${coinRate(context)}, reference only)', 'প্লে কয়েন ${groupInt(PlayWallet.start)} করা হয়েছে (${coinRate(context)}, শুধু দেখানোর জন্য)'));
         },
         child: Container(
           height: 36,
@@ -98,7 +101,10 @@ class CoinPill extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Coin(size: 24),
             const SizedBox(width: 6),
-            Text(groupInt(playWallet.coins), key: const ValueKey('coins'), style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+            Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(groupInt(playWallet.coins), key: const ValueKey('coins'), style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.1, fontWeight: FontWeight.w700)),
+              Text(coinsInTaka(playWallet.coins), key: const ValueKey('coins_taka'), style: const TextStyle(color: Color(0xFFD9C08F), fontSize: 9.5, height: 1.1, fontWeight: FontWeight.w600)),
+            ]),
           ]),
         ),
       ),

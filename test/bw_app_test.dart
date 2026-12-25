@@ -139,6 +139,8 @@ void main() {
       await _settle(tester);
       await tester.tap(find.text('লগ আউট').last);
       await _settle(tester);
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 4000)); // Home keeps its scroll position; the jackpot is the first thing on the page
+      await _settle(tester);
       expect(find.byType(JackpotPanel), findsOneWidget);
       expect(find.byKey(const ValueKey('guest_signin')), findsOneWidget);
       expect(find.byType(BwBottomNav), findsNothing);

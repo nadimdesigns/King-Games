@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../provider/provider_hub.dart';
+import '../coin_rate.dart';
 import '../theme/palette.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
@@ -1412,6 +1413,7 @@ class _RulesCardState extends State<_RulesCard> {
               const SizedBox(height: 8),
               Text(context.tr('A friend who signs up with a code gets ${money(r.refereeBonus, decimals: 0)} coins.', 'কোড দিয়ে সাইন আপ করলে বন্ধু পায় ${money(r.refereeBonus, decimals: 0)} কয়েন।'), key: const ValueKey('rules_friend_text'), style: TextStyle(color: p.textDim, fontSize: 13, height: 1.35)),
               Text(context.tr('The referrer gets ${money(r.referrerReward, decimals: 0)} coins when that friend first deposits ৳${money(r.minDeposit, decimals: 0)} or more.', 'বন্ধু প্রথমবার ৳${money(r.minDeposit, decimals: 0)} বা বেশি জমা দিলে রেফারার পায় ${money(r.referrerReward, decimals: 0)} কয়েন।'), key: const ValueKey('rules_referrer_text'), style: TextStyle(color: p.textDim, fontSize: 13, height: 1.35)),
+              Text(coinRate(context), key: const ValueKey('rules_rate_text'), style: TextStyle(color: p.textDim, fontSize: 12, height: 1.35, fontStyle: FontStyle.italic)),
               const SizedBox(height: 8),
               Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(key: const ValueKey('referral_edit'), onPressed: () => _edit(r), icon: const Icon(Icons.edit_rounded, size: 16), label: Text(context.tr('Edit rules', 'নিয়ম বদলান')))),
             ]);

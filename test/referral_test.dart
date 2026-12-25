@@ -9,6 +9,9 @@ import 'package:schoolzee_flutter/bw/admin/admin_api.dart';
 import 'package:schoolzee_flutter/bw/admin/admin_models.dart';
 import 'package:schoolzee_flutter/bw/admin/admin_screens.dart';
 import 'package:schoolzee_flutter/bw/app.dart';
+import 'package:schoolzee_flutter/bw/coin_rate.dart';
+import 'package:schoolzee_flutter/bw/play/play_scaffold.dart';
+import 'package:schoolzee_flutter/bw/play/play_wallet.dart';
 import 'package:schoolzee_flutter/bw/i18n.dart';
 import 'package:schoolzee_flutter/bw/provider/auth_service.dart';
 import 'package:schoolzee_flutter/bw/provider/provider_hub.dart';
@@ -95,6 +98,7 @@ class _FakeReferral implements ReferralService {
 ReferralInfo _info({bool enabled = true, List<ReferredFriend> invited = const []}) => ReferralInfo(enabled: enabled, code: 'BWABC234', referrerReward: 100, refereeBonus: 50, minDeposit: 100, joined: 3, deposited: 1, earned: 100, invited: invited);
 
 void main() {
+  coinRateTests();
   setUp(() {
     langMode.value = LangMode.design;
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -567,4 +571,24 @@ class _SpyAuth implements AuthService {
   Future<AuthSession> restore(String token) async => throw const AuthException(AuthError.unauthorized);
   @override
   Future<void> logout(String token) async {}
+}
+
+void coinRateTests() {
+  group('coin rate (display only)', () {
+    test('10 coins show as 1 taka', () {
+      expect(kCoinsPerTaka, 10);
+      expect(coinsToTaka(100), 10);
+      expect(coinsInTaka(10000), '≈ ৳1,000');
+      expect(coinsInTaka(5), '≈ ৳0.50');
+    });
+
+    testWidgets('game header shows coins and their taka value, footer shows the rate', (t) async {
+      playWallet.coins = 10000;
+      await t.pumpWidget(MaterialApp(theme: buildBwTheme(Brightness.dark), home: const PlayScaffold(title: 'Test', child: SizedBox())));
+      await t.pump();
+      expect(find.byKey(const ValueKey('coins_taka')), findsOneWidget);
+      expect(find.text('≈ ৳1,000'), findsOneWidget);
+      expect(find.textContaining('10 coins ≈ ৳1'), findsOneWidget);
+    });
+  });
 }

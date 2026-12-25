@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/games.dart';
+import '../coin_rate.dart';
 import '../format.dart';
 import '../play/play_wallet.dart';
 import '../i18n.dart';
@@ -62,8 +63,8 @@ class _HomeScreenState extends State<HomeScreen> {
             final games = _games(favs);
             return CustomScrollView(slivers: [
               SliverToBoxAdapter(child: _Header(onDeposit: () => showAmountSheet(context, TxType.deposit))),
-              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(_kPad, 4, _kPad, 0), child: Reveal(child: const PromoCarousel()))),
-              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0), child: Reveal(index: 1, child: JackpotPanel()))),
+              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(_kPad, 4, _kPad, 0), child: Reveal(child: JackpotPanel()))),
+              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0), child: Reveal(index: 1, child: const PromoCarousel()))),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0),
@@ -200,7 +201,7 @@ class _DemoPill extends StatelessWidget {
       listenable: playWallet,
       builder: (context, _) => BwTap(
         key: const ValueKey('demo_pill'),
-        onTap: () => showToast(context, context.tr('Demo mode: play coins are free and have no real value. Sign in to open your account.', 'ডেমো মোড: প্লে কয়েন ফ্রি, আসল মূল্য নেই। নিজের অ্যাকাউন্টে ঢুকতে সাইন ইন করুন।')),
+        onTap: () => showToast(context, context.tr('Demo mode: play coins are free and have no real value (${coinRate(context)}, reference only). Sign in to open your account.', 'ডেমো মোড: প্লে কয়েন ফ্রি, আসল মূল্য নেই (${coinRate(context)}, শুধু দেখানোর জন্য)। নিজের অ্যাকাউন্টে ঢুকতে সাইন ইন করুন।')),
         child: Container(
           height: 36,
           padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),

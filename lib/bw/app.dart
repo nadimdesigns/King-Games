@@ -5,6 +5,7 @@ import 'i18n.dart';
 import 'screens/shell.dart';
 import 'screens/splash_screen.dart';
 import 'state.dart';
+import 'theme/palette.dart';
 import 'theme/theme.dart';
 
 /// BetWin999: a gaming-lobby UI in light and dark mode. UI only: sample data, no backend, no real payments.
@@ -43,7 +44,14 @@ class _BetWin999AppState extends State<BetWin999App> {
             // Light icons on the dark theme's blue, dark icons on the light theme's sky.
             final dark = Theme.of(context).brightness == Brightness.dark;
             return AnnotatedRegion<SystemUiOverlayStyle>(
-              value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: Colors.transparent),
+              value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+                statusBarColor: Colors.transparent,
+                // The phone's own button bar uses the app's dark bottom-bar colour in light and dark mode, with light icons.
+                systemNavigationBarColor: kSystemNavColor,
+                systemNavigationBarDividerColor: kSystemNavColor,
+                systemNavigationBarIconBrightness: Brightness.light,
+                systemNavigationBarContrastEnforced: false,
+              ),
               child: child!,
             );
           },

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../coin_rate.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../provider/provider_hub.dart';
@@ -123,7 +124,7 @@ class _Hero extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(context.tr('Invite friends, earn ${_coins(info.referrerReward)} coins each', 'বন্ধুদের আমন্ত্রণ জানান, প্রতিজনে ${_coins(info.referrerReward)} কয়েন আয় করুন'), key: const ValueKey('referral_headline'), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, height: 1.25)),
             const SizedBox(height: 6),
-            Text(context.tr('Your friend gets ${_coins(info.refereeBonus)} coins just for joining with your code.', 'আপনার কোড দিয়ে যোগ দিলেই বন্ধু পায় ${_coins(info.refereeBonus)} কয়েন।'), style: TextStyle(color: Colors.white.withValues(alpha: .92), fontSize: 12.5, height: 1.35)),
+            Text(context.tr('Your friend gets ${_coins(info.refereeBonus)} coins just for joining with your code. (${coinRate(context)})', 'আপনার কোড দিয়ে যোগ দিলেই বন্ধু পায় ${_coins(info.refereeBonus)} কয়েন। (${coinRate(context)})'), style: TextStyle(color: Colors.white.withValues(alpha: .92), fontSize: 12.5, height: 1.35)),
           ]),
         ),
         const SizedBox(width: 8),
@@ -204,7 +205,7 @@ class _Steps extends StatelessWidget {
     final steps = [
       context.tr('Share your code with a friend.', 'আপনার কোড বন্ধুকে দিন।'),
       context.tr('They sign up with it and get ${_coins(info.refereeBonus)} coins.', 'সে কোড দিয়ে সাইন আপ করে ${_coins(info.refereeBonus)} কয়েন পায়।'),
-      context.tr('When they first deposit ${bdt(info.minDeposit, decimals: 0)} or more, you get ${_coins(info.referrerReward)} coins.', 'সে প্রথমবার ${bdt(info.minDeposit, decimals: 0)} বা বেশি জমা দিলে আপনি পান ${_coins(info.referrerReward)} কয়েন।'),
+      context.tr('When they first deposit ${bdt(info.minDeposit, decimals: 0)} or more, you get ${_coins(info.referrerReward)} coins (${coinsInTaka(info.referrerReward)}).', 'সে প্রথমবার ${bdt(info.minDeposit, decimals: 0)} বা বেশি জমা দিলে আপনি পান ${_coins(info.referrerReward)} কয়েন (${coinsInTaka(info.referrerReward)})।'),
     ];
     return BwCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -219,6 +220,8 @@ class _Steps extends StatelessWidget {
               Expanded(child: Text(steps[i], style: TextStyle(color: p.text, fontSize: 13.5, height: 1.35))),
             ]),
           ),
+        const SizedBox(height: 2),
+        Text(coinRateNote(context), key: const ValueKey('referral_rate'), style: TextStyle(color: p.textDim, fontSize: 11.5, height: 1.35)),
       ]),
     );
   }

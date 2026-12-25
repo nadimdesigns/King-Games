@@ -24,6 +24,7 @@
     for (const k of kids) if (k != null) e.append(k.nodeType ? k : document.createTextNode(String(k)));
     return e;
   };
+  const COINS_PER_TAKA = 10; // display only, must match kCoinsPerTaka in the app
   const fmt = (n) => (n == null ? '–' : Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }));
   const when = (t) => (t ? new Date(t).toLocaleString() : '–');
 
@@ -247,7 +248,7 @@
           try { await api('/referral-settings', { method: 'POST', body: { enabled: on.checked, referrerReward: Number(referrer.value), refereeBonus: Number(friend.value), minDeposit: Number(min.value) } }); await loadRules(); } catch (e) { err.textContent = e.message; }
         } }, 'Save rules');
         rules.replaceChildren(h('h3', null, 'Referral program ', h('span', { class: 'pill ' + (r.enabled ? 'ok' : 'no') }, r.enabled ? 'On' : 'Off')),
-          h('p', { class: 'empty' }, 'A friend who signs up with a code gets the friend bonus. The referrer gets the reward when that friend first deposits at least the minimum. Amounts are play coins; the minimum is in taka.'),
+          h('p', { class: 'empty' }, 'A friend who signs up with a code gets the friend bonus. The referrer gets the reward when that friend first deposits at least the minimum. Amounts are play coins; the minimum is in taka. Reference rate: ' + COINS_PER_TAKA + ' coins ≈ ৳1 (display only; coins have no cash value and cannot be withdrawn).'),
           h('div', { class: 'row' }, h('label', null, 'Program on', on), h('label', null, 'Referrer reward (coins)', referrer), h('label', null, 'Friend bonus (coins)', friend), h('label', null, 'Min. first deposit (৳)', min), save), err);
       } catch (e) { rules.replaceChildren(h('div', { class: 'err' }, e.message)); }
     }

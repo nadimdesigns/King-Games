@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../i18n.dart';
 import '../sfx.dart';
+import '../theme/palette.dart';
 import '../widgets/logo.dart';
 import '../widgets/motion.dart';
 
@@ -67,7 +68,9 @@ class _SplashScreenState extends State<SplashScreen>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
-        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarColor: kSystemNavColor,
+        systemNavigationBarIconBrightness: Brightness.light,
+        systemNavigationBarContrastEnforced: false,
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFF1E0F12),

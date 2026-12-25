@@ -175,3 +175,6 @@ class BwPalette extends ThemeExtension<BwPalette> {
 extension BwContext on BuildContext {
   BwPalette get bw => Theme.of(this).extension<BwPalette>()!;
 }
+
+/// Colour of the phone's own navigation bar (and of the app's bottom bar): the dark burgundy-black, in light and dark mode.
+const Color kSystemNavColor = Color(0xFF1A0D10);

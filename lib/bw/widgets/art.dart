@@ -153,7 +153,7 @@ class RoulettePainter extends CustomPainter {
 
 /// A glossy gold coin with a symbol in the middle.
 class Coin extends StatelessWidget {
-  const Coin({super.key, this.size = 28, this.symbol = r'$'});
+  const Coin({super.key, this.size = 28, this.symbol = ''});
   final double size;
   final String symbol;
 
@@ -174,7 +174,7 @@ class Coin extends StatelessWidget {
         height: size * .66,
         alignment: Alignment.center,
         decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFB36B00), width: size * .035)),
-        child: Text(symbol, style: TextStyle(fontSize: size * .42, fontWeight: FontWeight.w800, height: 1, color: const Color(0xFF9A5200))),
+        child: symbol.isEmpty ? null : Text(symbol, style: TextStyle(fontSize: size * .42, fontWeight: FontWeight.w800, height: 1, color: const Color(0xFF9A5200))),
       ),
     );
   }
