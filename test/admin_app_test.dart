@@ -27,7 +27,7 @@ Future<void> _phone(WidgetTester tester) async {
 
 Future<void> _open(WidgetTester tester, AdminApi api) async {
   await _phone(tester);
-  await tester.pumpWidget(MaterialApp(theme: buildBwTheme(Brightness.light), home: AdminEntry(api: api)));
+  await tester.pumpWidget(LangScope(mode: langMode, child: MaterialApp(theme: buildBwTheme(Brightness.light), home: AdminEntry(api: api))));
   await _settle(tester);
 }
 
@@ -66,6 +66,7 @@ class _Expired extends DemoAdminApi {
 
 void main() {
   setUp(() {
+    langMode.value = LangMode.design;
     TestWidgetsFlutterBinding.ensureInitialized();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
   });
@@ -307,6 +308,51 @@ void main() {
       await _settle(tester);
       expect(find.byKey(const ValueKey('admin_notice')), findsOneWidget);
       expect(find.byKey(const ValueKey('admin_submit')), findsOneWidget);
+    });
+
+    testWidgets('the language toggle switches the whole panel between English and Bangla', (tester) async {
+      await _open(tester, DemoAdminApi());
+      expect(find.text('Staff sign in'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('admin_lang_bn')));
+      await _settle(tester);
+      expect(langMode.value, LangMode.bn);
+      expect(find.text('স্টাফ সাইন ইন'), findsOneWidget);
+      expect(find.text('Staff sign in'), findsNothing);
+      await _signIn(tester, pass: 'nope');
+      expect(find.text('ইউজারনেম বা পাসওয়ার্ড ভুল।'), findsOneWidget);
+      await _signIn(tester);
+      expect(find.text('ড্যাশবোর্ড'), findsWidgets);
+      expect(find.text('প্লেয়ার'), findsWidgets);
+      expect(find.text('Dashboard'), findsNothing);
+      // every tab is in Bangla, and the toggle on "More" switches back live
+      await _tab(tester, 'আরও');
+      expect(find.text('মেইনটেন্যান্স মোড'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('admin_lang_en')));
+      await _settle(tester);
+      expect(find.text('Maintenance mode'), findsOneWidget);
+      expect(find.text('মেইনটেন্যান্স মোড'), findsNothing);
+    });
+
+    testWidgets('Bangla: server rule messages, confirmations and ledger labels are translated', (tester) async {
+      langMode.value = LangMode.bn;
+      final api = DemoAdminApi();
+      await _open(tester, api);
+      await _signIn(tester);
+      await _tab(tester, 'প্লেয়ার');
+      await tester.tap(find.byKey(const ValueKey('user_player-2')));
+      await _settle(tester);
+      await _type(tester, 'admin_amount', '-999999');
+      await _type(tester, 'admin_note', 'too much');
+      await _tapKey(tester, 'admin_apply');
+      expect(find.text('কয়েন কাটবেন?'), findsOneWidget);
+      await _tapKey(tester, 'admin_confirm_yes');
+      expect(find.text('ব্যালেন্স শূন্যের নিচে নামতে পারবে না।'), findsOneWidget);
+      await _tapKey(tester, 'admin_ban');
+      expect(find.textContaining('ব্যান করবেন?'), findsOneWidget);
+      await _tapKey(tester, 'admin_confirm_no');
+      expect(find.text('Cancel'), findsNothing);
+      expect(find.textContaining('বাজি'), findsWidgets); // ledger rows: "বাজি" instead of "Bet"
+      expect(find.textContaining('Bet'), findsNothing);
     });
 
     testWidgets('the player login screen has a Staff login link that opens the panel (demo data without a backend)', (tester) async {
