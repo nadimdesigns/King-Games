@@ -267,7 +267,7 @@ class _SuperAceScreenState extends State<SuperAceScreen> with TickerProviderStat
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF1B1038),
+        backgroundColor: const Color(0xFF0C1F19),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: kSaGold, width: 2)),
         title: Text(context.tr('Buy Bonus', 'বাই বোনাস'), style: const TextStyle(color: kSaGold, fontWeight: FontWeight.w900)),
         content: Text(context.tr('Start the free games right away for ${groupInt(cost)} coins?', '${groupInt(cost)} কয়েনে এখনই ফ্রি গেম শুরু করবেন?'), style: const TextStyle(color: Colors.white)),
@@ -361,14 +361,14 @@ class _SuperAceScreenState extends State<SuperAceScreen> with TickerProviderStat
   Widget _plaque(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5A22A8), kSaMaroon]), border: Border(bottom: BorderSide(color: kSaGold, width: 2))),
+      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF17805F), kSaMaroon]), border: Border(bottom: BorderSide(color: kSaGold, width: 2))),
       child: Column(children: [
         const Center(child: SaTitle(kSaName, size: 26)),
         const SizedBox(height: 6),
         Center(child: AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          decoration: BoxDecoration(gradient: LinearGradient(colors: _free ? const [Color(0xFFFF8AD8), Color(0xFFB650F7)] : const [Color(0xFFFFE066), Color(0xFFFF9F1A)]), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white, width: 1.4)),
+          decoration: BoxDecoration(gradient: LinearGradient(colors: _free ? const [Color(0xFFFF8AD8), Color(0xFF3EE0B0)] : const [Color(0xFFFFD08A), Color(0xFFFF8A3D)]), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white, width: 1.4)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             for (var i = 0; i < _mults.length; i++)
               AnimatedScale(
@@ -379,7 +379,7 @@ class _SuperAceScreenState extends State<SuperAceScreen> with TickerProviderStat
                   margin: const EdgeInsets.symmetric(horizontal: 3),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
                   decoration: BoxDecoration(color: i == _multIdx ? const Color(0xFF3A0A00) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
-                  child: Text('×${_mults[i]}', style: TextStyle(color: i == _multIdx ? const Color(0xFFFFE066) : const Color(0xFF3A1A00), fontSize: 16, fontWeight: FontWeight.w900, height: 1.2)),
+                  child: Text('×${_mults[i]}', style: TextStyle(color: i == _multIdx ? const Color(0xFFFFD08A) : const Color(0xFF3A1A00), fontSize: 16, fontWeight: FontWeight.w900, height: 1.2)),
                 ),
               ),
           ]),
@@ -416,13 +416,13 @@ class _SuperAceScreenState extends State<SuperAceScreen> with TickerProviderStat
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4A1C8F), Color(0xFF241046)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF126B50), Color(0xFF08261E)]),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: kSaGold.withValues(alpha: .7), width: 1.6),
       ),
       child: Column(children: [
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(context.tr('WIN', 'জিত'), style: const TextStyle(color: Color(0xFFE8D6FF), fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1)),
+          Text(context.tr('WIN', 'জিত'), style: const TextStyle(color: Color(0xFFD9FFEF), fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1)),
           const SizedBox(width: 10),
           TweenAnimationBuilder<double>(
             tween: Tween(end: _winShown.toDouble()),
@@ -435,7 +435,7 @@ class _SuperAceScreenState extends State<SuperAceScreen> with TickerProviderStat
         Row(children: [
           Expanded(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(context.tr('BET', 'বেট'), style: const TextStyle(color: Color(0xFFE8D6FF), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
+              Text(context.tr('BET', 'বেট'), style: const TextStyle(color: Color(0xFFD9FFEF), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
               FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 _MiniBtn(icon: Icons.remove_rounded, onTap: _busy || _betIdx == 0 ? null : () => setState(() => _betIdx--)),
                 SizedBox(width: 62, child: Text(groupInt(_bet), key: const ValueKey('sa_bet'), textAlign: TextAlign.center, style: const TextStyle(color: kSaGold, fontSize: 20, fontWeight: FontWeight.w900))),
@@ -478,7 +478,7 @@ class SaSpinButton extends StatelessWidget {
           height: 82,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const RadialGradient(center: Alignment(-.3, -.4), colors: [Color(0xFFFFF4A8), Color(0xFFFFC21A), Color(0xFFD97A00)]),
+            gradient: const RadialGradient(center: Alignment(-.3, -.4), colors: [Color(0xFFFFF4A8), Color(0xFFFFB04A), Color(0xFFD97A00)]),
             border: Border.all(color: Colors.white, width: 3),
             boxShadow: [BoxShadow(color: kSaGold.withValues(alpha: busy ? .25 : .8), blurRadius: busy ? 8 : 20)],
           ),
@@ -523,7 +523,7 @@ class _MiniBtn extends StatelessWidget {
         onTap: onTap,
         child: Opacity(
           opacity: onTap == null ? .4 : 1,
-          child: Container(width: 30, height: 30, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF2A1060), border: Border.all(color: kSaGold, width: 1.4)), child: Icon(icon, size: 18, color: Colors.white)),
+          child: Container(width: 30, height: 30, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF0D4A39), border: Border.all(color: kSaGold, width: 1.4)), child: Icon(icon, size: 18, color: Colors.white)),
         ),
       );
 }
@@ -542,11 +542,11 @@ class _Toggle extends StatelessWidget {
             duration: const Duration(milliseconds: 220),
             width: 42,
             height: 42,
-            decoration: BoxDecoration(shape: BoxShape.circle, gradient: on ? const LinearGradient(colors: [Color(0xFFFFE066), Color(0xFFFF9F1A)]) : null, color: on ? null : const Color(0xFF2A1060), border: Border.all(color: on ? Colors.white : const Color(0xFF8E6BD0), width: 1.6), boxShadow: on ? [BoxShadow(color: kSaGold.withValues(alpha: .6), blurRadius: 10)] : null),
+            decoration: BoxDecoration(shape: BoxShape.circle, gradient: on ? const LinearGradient(colors: [Color(0xFFFFD08A), Color(0xFFFF8A3D)]) : null, color: on ? null : const Color(0xFF0D4A39), border: Border.all(color: on ? Colors.white : const Color(0xFF5FC9A0), width: 1.6), boxShadow: on ? [BoxShadow(color: kSaGold.withValues(alpha: .6), blurRadius: 10)] : null),
             child: Icon(icon, size: 24, color: on ? const Color(0xFF3A1A00) : Colors.white),
           ),
           const SizedBox(height: 2),
-          Text(label, style: TextStyle(color: on ? kSaGold : const Color(0xFFB9A4E8), fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: .5)),
+          Text(label, style: TextStyle(color: on ? kSaGold : const Color(0xFF8FD9BC), fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: .5)),
         ]),
       );
 }
@@ -567,7 +567,7 @@ class _BuyBadge extends StatelessWidget {
               decoration: BoxDecoration(shape: BoxShape.rectangle, borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFF5C5C), Color(0xFFB0101E)]), border: Border.all(color: kSaGold, width: 1.8), boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 6, offset: Offset(0, 2))]),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(context.tr('BUY', 'বাই'), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900, height: 1)),
-                Text(context.tr('BONUS', 'বোনাস'), style: const TextStyle(color: Color(0xFFFFE066), fontSize: 11, fontWeight: FontWeight.w900, height: 1.1)),
+                Text(context.tr('BONUS', 'বোনাস'), style: const TextStyle(color: Color(0xFFFFD08A), fontSize: 11, fontWeight: FontWeight.w900, height: 1.1)),
               ]),
             ),
           ),
@@ -586,7 +586,7 @@ class _ComboPopup extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         SaTitle('COMBO $combo', size: 20, color: const Color(0xFFFFB74D)),
         const SizedBox(height: 2),
-        Text(groupInt(amount), style: const TextStyle(color: Color(0xFFFFE066), fontSize: 54, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, shadows: [Shadow(color: Color(0xFFD35400), blurRadius: 18), Shadow(color: Colors.black, offset: Offset(0, 4), blurRadius: 4)])),
+        Text(groupInt(amount), style: const TextStyle(color: Color(0xFFFFD08A), fontSize: 54, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, shadows: [Shadow(color: Color(0xFFD35400), blurRadius: 18), Shadow(color: Colors.black, offset: Offset(0, 4), blurRadius: 4)])),
       ]),
     );
   }
@@ -631,7 +631,7 @@ class _Intro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.3), radius: 1.1, colors: [Color(0xFF4A1C8F), Color(0xFF120A2A)])),
+      decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.3), radius: 1.1, colors: [Color(0xFF126B50), Color(0xFF06150F)])),
       child: Stack(children: [
         const Positioned.fill(child: CustomPaint(painter: SaDamaskPainter())),
         Center(
@@ -655,14 +655,14 @@ class _Intro extends StatelessWidget {
                       ? Column(key: const ValueKey('load'), children: [
                           ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: v, minHeight: 10, backgroundColor: Colors.white12, color: kSaGold)),
                           const SizedBox(height: 8),
-                          Text('${context.tr('Loading', 'লোড হচ্ছে')}… ${(v * 100).round()}%', style: const TextStyle(color: Color(0xFFD8C8FF), fontSize: 12)),
+                          Text('${context.tr('Loading', 'লোড হচ্ছে')}… ${(v * 100).round()}%', style: const TextStyle(color: Color(0xFFBFF0DC), fontSize: 12)),
                         ])
                       : GestureDetector(
                           key: const ValueKey('sa_play'),
                           onTap: onPlay,
                           child: Container(
                             alignment: Alignment.center,
-                            decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE066), Color(0xFFFF9F1A)]), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white, width: 2.4), boxShadow: [BoxShadow(color: kSaGold.withValues(alpha: .7), blurRadius: 22)]),
+                            decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD08A), Color(0xFFFF8A3D)]), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white, width: 2.4), boxShadow: [BoxShadow(color: kSaGold.withValues(alpha: .7), blurRadius: 22)]),
                             child: Text(context.tr('PLAY', 'খেলুন'), style: const TextStyle(color: Color(0xFF3A1A00), fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 2)),
                           ),
                         ),
@@ -670,7 +670,7 @@ class _Intro extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 28),
-            Text(context.tr('Free to play · play coins have no real value', 'ফ্রি গেম · প্লে কয়েনের কোনো বাস্তব মূল্য নেই'), style: const TextStyle(color: Color(0xFF9C8CC8), fontSize: 11.5)),
+            Text(context.tr('Free to play · play coins have no real value', 'ফ্রি গেম · প্লে কয়েনের কোনো বাস্তব মূল্য নেই'), style: const TextStyle(color: Color(0xFF7FB8A0), fontSize: 11.5)),
           ]),
         ),
       ]),
@@ -716,10 +716,10 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
             margin: const EdgeInsets.symmetric(horizontal: 30),
             padding: const EdgeInsets.fromLTRB(26, 22, 26, 22),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8E2DE2), Color(0xFF3A0CA3)]),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1FAF86), Color(0xFF0A4F3C)]),
               borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: const Color(0xFFFFE066), width: 3),
-              boxShadow: [BoxShadow(color: const Color(0xFFB650F7).withValues(alpha: .7), blurRadius: 40)],
+              border: Border.all(color: const Color(0xFFFFD08A), width: 3),
+              boxShadow: [BoxShadow(color: const Color(0xFF3EE0B0).withValues(alpha: .7), blurRadius: 40)],
             ),
             child: Material(
               type: MaterialType.transparency,
@@ -729,7 +729,7 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
                 Shine(
                   period: const Duration(milliseconds: 1600),
                   strength: .7,
-                  child: Text(widget.title, key: const ValueKey('sa_banner'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFFE066), fontSize: 36, fontStyle: FontStyle.italic, fontWeight: FontWeight.w900, shadows: [Shadow(color: Color(0xFF3A0CA3), offset: Offset(0, 3))])),
+                  child: Text(widget.title, key: const ValueKey('sa_banner'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFFD08A), fontSize: 36, fontStyle: FontStyle.italic, fontWeight: FontWeight.w900, shadows: [Shadow(color: Color(0xFF0A4F3C), offset: Offset(0, 3))])),
                 ),
                 const SizedBox(height: 6),
                 Text(widget.sub, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w600)),

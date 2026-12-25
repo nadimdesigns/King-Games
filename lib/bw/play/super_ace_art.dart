@@ -6,8 +6,10 @@ import 'super_ace_engine.dart';
 
 /// Original artwork for the card slot, drawn in code: card faces, wild, scatter coin, title lettering and backdrops.
 
-const kSaGold = Color(0xFFFFC21A);
-const kSaMaroon = Color(0xFF3A1470);
+const kSaGold = Color(0xFFFFB04A);
+const kSaMaroon = Color(0xFF0A3D30);
+
+/// Colour theme "Emerald Night": every colour on the Ace Royale screen comes from this file or the few constants in super_ace_game.dart.
 
 /// Name of this game inside the app (original title, not a licensed one).
 const kSaName = 'Ace Royale';
@@ -26,7 +28,7 @@ class SaTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     TextStyle st({Paint? fg, Color? c}) => TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w800, fontStyle: FontStyle.italic, fontSize: size, height: 1, letterSpacing: -size * .02, foreground: fg, color: c);
     return Stack(alignment: Alignment.center, children: [
-      Text(text, style: st(fg: Paint()..style = PaintingStyle.stroke..strokeWidth = size * .2..strokeJoin = StrokeJoin.round..color = const Color(0xFF2A0508))),
+      Text(text, style: st(fg: Paint()..style = PaintingStyle.stroke..strokeWidth = size * .2..strokeJoin = StrokeJoin.round..color = const Color(0xFF04140F))),
       Text(text, style: st(c: color)),
     ]);
   }
@@ -49,24 +51,24 @@ class SaCardFace extends StatelessWidget {
       List<Color> bg;
       Color border;
       if (wild) {
-        bg = const [Color(0xFF2B6BFF), Color(0xFF1B1F8F)];
-        border = const Color(0xFFFFE066);
+        bg = const [Color(0xFFE0457B), Color(0xFF8A1040)];
+        border = const Color(0xFFFFD08A);
         content = Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text('🃏', style: TextStyle(fontSize: h * .46, height: 1.05)),
           Container(
             padding: EdgeInsets.symmetric(horizontal: w * .1, vertical: 1),
-            decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFFFE066), Color(0xFFFF9F1A)]), borderRadius: BorderRadius.circular(6)),
+            decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFFFD08A), Color(0xFFFF8A3D)]), borderRadius: BorderRadius.circular(6)),
             child: Text('WILD', style: TextStyle(color: const Color(0xFF3A0A00), fontSize: h * .15, fontWeight: FontWeight.w900, height: 1.15)),
           ),
         ]);
       } else if (sym < 4) {
-        bg = golden ? const [Color(0xFFFFF6BE), Color(0xFFFFC21A)] : const [Color(0xFFFFFFFF), Color(0xFFEAEFFC)];
-        border = golden ? const Color(0xFFFFB400) : const Color(0xFFC3CCE8);
+        bg = golden ? const [Color(0xFFFFF6BE), Color(0xFFFFB04A)] : const [Color(0xFFFFFFFF), Color(0xFFEAEFFC)];
+        border = golden ? const Color(0xFFFFA030) : const Color(0xFFC3CCE8);
         content = Center(child: Text(_suitGlyph[sym], style: TextStyle(color: _suitColor[sym], fontSize: h * .62, height: 1)));
       } else {
         final r = sym - 4; // 0 J, 1 Q, 2 K, 3 A
-        bg = golden ? const [Color(0xFFFFF6BE), Color(0xFFFFC21A)] : const [Color(0xFFFFFFFF), Color(0xFFEAEFFC)];
-        border = golden ? const Color(0xFFFFB400) : const Color(0xFFC3CCE8);
+        bg = golden ? const [Color(0xFFFFF6BE), Color(0xFFFFB04A)] : const [Color(0xFFFFFFFF), Color(0xFFEAEFFC)];
+        border = golden ? const Color(0xFFFFA030) : const Color(0xFFC3CCE8);
         const letters = ['J', 'Q', 'K', 'A'];
         const colors = [Color(0xFF1F5FD0), Color(0xFFD7263D), Color(0xFFC9302C), Color(0xFF1A1A22)];
         const figure = ['♞', '♛', '♚', '♠'];
@@ -90,8 +92,8 @@ class SaCardFace extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: glow ? const [Color(0xFFFFFFFF), Color(0xFFFFF0B0)] : bg),
           borderRadius: BorderRadius.circular(h * .09),
-          border: Border.all(color: glow ? const Color(0xFFFFE066) : border, width: golden || glow || wild ? 2.4 : 1.2),
-          boxShadow: [BoxShadow(color: glow ? const Color(0xFFFFD54A).withValues(alpha: .95) : (golden ? const Color(0xFFFFB400).withValues(alpha: .45) : Colors.black38), blurRadius: glow ? 16 : (golden ? 8 : 2), offset: glow ? Offset.zero : const Offset(0, 1.5))],
+          border: Border.all(color: glow ? const Color(0xFFFFD08A) : border, width: golden || glow || wild ? 2.4 : 1.2),
+          boxShadow: [BoxShadow(color: glow ? const Color(0xFFFFD54A).withValues(alpha: .95) : (golden ? const Color(0xFFFFA030).withValues(alpha: .45) : Colors.black38), blurRadius: glow ? 16 : (golden ? 8 : 2), offset: glow ? Offset.zero : const Offset(0, 1.5))],
         ),
         child: content,
       );
@@ -116,9 +118,9 @@ class _ScatterCoin extends StatelessWidget {
             height: size * .86,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: const RadialGradient(center: Alignment(-.3, -.4), colors: [Color(0xFFFFF4A8), Color(0xFFFFC21A), Color(0xFFD97A00)]),
+              gradient: const RadialGradient(center: Alignment(-.3, -.4), colors: [Color(0xFFFFF4A8), Color(0xFFFFB04A), Color(0xFFD97A00)]),
               border: Border.all(color: const Color(0xFFFFF3B0), width: 2),
-              boxShadow: [BoxShadow(color: const Color(0xFFFFB400).withValues(alpha: glow ? 1 : .6), blurRadius: glow ? 20 : 10)],
+              boxShadow: [BoxShadow(color: const Color(0xFFFFA030).withValues(alpha: glow ? 1 : .6), blurRadius: glow ? 20 : 10)],
             ),
             alignment: Alignment.center,
             child: Container(
@@ -133,7 +135,7 @@ class _ScatterCoin extends StatelessWidget {
             bottom: size * .02,
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: size * .08, vertical: 0),
-              decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFD7263D), Color(0xFF8A0A18)]), borderRadius: BorderRadius.circular(4), border: Border.all(color: const Color(0xFFFFE066), width: 1)),
+              decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFD7263D), Color(0xFF8A0A18)]), borderRadius: BorderRadius.circular(4), border: Border.all(color: const Color(0xFFFFD08A), width: 1)),
               child: Text('SCATTER', style: TextStyle(color: Colors.white, fontSize: size * .13, fontWeight: FontWeight.w900, height: 1.25)),
             ),
           ),
@@ -148,8 +150,8 @@ class SaDamaskPainter extends CustomPainter {
   const SaDamaskPainter();
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B1038), Color(0xFF120A2A)]).createShader(Offset.zero & size));
-    final p = Paint()..color = const Color(0xFF2A1A52).withValues(alpha: .7)..style = PaintingStyle.stroke..strokeWidth = 1.4;
+    canvas.drawRect(Offset.zero & size, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0C1F19), Color(0xFF06150F)]).createShader(Offset.zero & size));
+    final p = Paint()..color = const Color(0xFF164236).withValues(alpha: .7)..style = PaintingStyle.stroke..strokeWidth = 1.4;
     const step = 34.0;
     for (var y = 0.0; y < size.height + step; y += step) {
       for (var x = ((y / step).round().isEven ? 0.0 : step / 2); x < size.width + step; x += step) {
@@ -180,7 +182,7 @@ class SaFelt extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 500),
       decoration: BoxDecoration(
-        gradient: RadialGradient(center: const Alignment(0, -.2), radius: 1.1, colors: free ? const [Color(0xFF8A2A6E), Color(0xFF330C3A)] : const [Color(0xFF1C3C8A), Color(0xFF0B1A4A)]),
+        gradient: RadialGradient(center: const Alignment(0, -.2), radius: 1.1, colors: free ? const [Color(0xFF2A5FA0), Color(0xFF0B1F3F)] : const [Color(0xFF0E6B4E), Color(0xFF06291F)]),
       ),
       child: Center(child: Opacity(opacity: .08, child: Text(watermark, style: const TextStyle(color: Colors.white, fontSize: 52, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic)))),
     );
@@ -211,7 +213,7 @@ class SaSparkPainter extends CustomPainter {
       final d = _v[i] * Curves.easeOut.transform(t.value);
       final c = o + Offset(math.cos(_a[i]) * d, math.sin(_a[i]) * d + 26 * t.value * t.value);
       final s = _s[i] * (1 - t.value * .5);
-      paint.color = (i.isEven ? const Color(0xFFFFE066) : Colors.white).withValues(alpha: fade);
+      paint.color = (i.isEven ? const Color(0xFFFFD08A) : Colors.white).withValues(alpha: fade);
       final path = Path()
         ..moveTo(c.dx, c.dy - s)
         ..quadraticBezierTo(c.dx, c.dy, c.dx + s, c.dy)
