@@ -8,11 +8,15 @@ import '../widgets/art.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
 import '../play/play_registry.dart';
+import '../provider/provider_game_screen.dart';
+import '../provider/provider_hub.dart';
 import '../widgets/tap.dart';
 
-/// Opens the free-to-play (play-coin) version of [g] above the bottom bar.
+/// Opens [g] above the bottom bar: through the game provider when one is configured for it, otherwise the free-to-play (play-coin) version.
 void openGame(BuildContext context, Game g) {
-  Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => playScreenFor(g)));
+  final provider = GameProviderHub.serves(g.id) ? GameProviderHub.provider : null;
+  final lang = LangScope.of(context) == LangMode.bn ? 'bn' : 'en';
+  Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => provider == null ? playScreenFor(g) : ProviderGameScreen(game: g, provider: provider, lang: lang)));
 }
 
 enum GamesFilter { all, casino, sports, slots }

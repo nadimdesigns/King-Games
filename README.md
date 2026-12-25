@@ -39,3 +39,7 @@ No database, no network, no accounts: every screen runs on sample data (`lib/dat
 App name **ShikkhaLoy**, package `com.shikkhaloy`, font Comfortaa. Without a backend the app runs on in-memory sample data.
 To use Supabase: run `supabase/shikkhaloy.sql` in the project's SQL editor (creates table `"ShikkhaLoy"` + bucket `shikkhaloy-avatars`), then build with
 `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...` (the CI reads the repo secrets `SUPABASE_URL` / `SUPABASE_ANON_KEY` when set).
+
+## Game provider layer
+
+The app can open third-party games through `GameProvider` (`lib/bw/provider/`): app -> your backend -> provider, with the game shown in a safe WebView. It is off by default; see [docs/game-provider.md](docs/game-provider.md) for the contract, the seamless-wallet rules and `backend_mock/server.js`, a dependency-free mock backend (`node backend_mock/server.js`). No provider key ever goes into the app.
