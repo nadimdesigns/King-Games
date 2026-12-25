@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../format.dart';
 import '../i18n.dart';
+import '../provider/auth_service.dart';
+import '../provider/provider_hub.dart';
 import '../state.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
@@ -270,7 +272,8 @@ class _AuthFormState extends State<_AuthForm> {
   final _phone = TextEditingController();
   final _pass = TextEditingController();
   bool _hide = true;
-  String? _phoneErr, _passErr, _nameErr;
+  bool _busy = false;
+  String? _phoneErr, _passErr, _nameErr, _serverErr;
 
   @override
   void dispose() {
@@ -280,7 +283,25 @@ class _AuthFormState extends State<_AuthForm> {
     super.dispose();
   }
 
-  void _submit() {
+  String _authMessage(AuthException e) {
+    switch (e.error) {
+      case AuthError.invalidCredentials:
+        return context.tr('Wrong phone number or password', 'ফোন নম্বর বা পাসওয়ার্ড ভুল');
+      case AuthError.phoneTaken:
+        return context.tr('This phone number already has an account', 'এই ফোন নম্বরে অ্যাকাউন্ট আছে');
+      case AuthError.tooManyAttempts:
+        return context.tr('Too many attempts. Try again in a minute', 'অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে চেষ্টা করুন');
+      case AuthError.invalidInput:
+        return context.tr('Please check what you entered', 'আপনার দেওয়া তথ্য দেখে নিন');
+      case AuthError.network:
+        return context.tr('No connection. Check your internet', 'সংযোগ নেই। ইন্টারনেট দেখুন');
+      default:
+        return context.tr('Something went wrong. Try again', 'কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন');
+    }
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
     final phoneOk = RegExp(r'^\d{10,11}$').hasMatch(_phone.text.trim());
     final passOk = _pass.text.length >= 6;
     final nameOk = !_register || _name.text.trim().isNotEmpty;
@@ -288,10 +309,23 @@ class _AuthFormState extends State<_AuthForm> {
       _phoneErr = phoneOk ? null : context.tr('Enter a valid phone number', 'সঠিক ফোন নম্বর দিন');
       _passErr = passOk ? null : context.tr('At least 6 characters', 'কমপক্ষে ৬ অক্ষর');
       _nameErr = nameOk ? null : context.tr('Enter your name', 'আপনার নাম লিখুন');
+      _serverErr = null;
     });
-    if (phoneOk && passOk && nameOk) {
+    if (!(phoneOk && passOk && nameOk)) return;
+    setState(() => _busy = true);
+    final svc = GameProviderHub.authService; // the backend when one is configured, otherwise the offline demo
+    try {
+      final phone = _phone.text.trim();
+      final session = _register ? await svc.register(name: _name.text.trim(), phone: phone, password: _pass.text) : await svc.login(phone: phone, password: _pass.text);
+      if (!mounted) return;
       Navigator.of(context).pop();
-      auth.signIn(displayName: _register ? _name.text : null); // demo only: no server, nothing is checked
+      await auth.signInWith(session);
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _serverErr = _authMessage(e));
+    } catch (_) {
+      if (mounted) setState(() => _serverErr = _authMessage(const AuthException(AuthError.unknown)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -324,8 +358,12 @@ class _AuthFormState extends State<_AuthForm> {
           suffix: IconButton(icon: Icon(_hide ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: p.textDim), onPressed: () => setState(() => _hide = !_hide)),
         ).copyWith(errorText: _passErr),
       ),
+      if (_serverErr != null) ...[
+        const SizedBox(height: 10),
+        Text(_serverErr!, key: const ValueKey('auth_error'), style: TextStyle(color: p.danger, fontSize: 13.5, fontWeight: FontWeight.w600)),
+      ],
       const SizedBox(height: 18),
-      GradientButton(label: _register ? context.tr('Register', 'রেজিস্টার') : context.tr('Login', 'লগইন'), onTap: _submit),
+      GradientButton(key: const ValueKey('auth_submit'), label: _busy ? '…' : (_register ? context.tr('Register', 'রেজিস্টার') : context.tr('Login', 'লগইন')), onTap: _busy ? null : _submit),
       const SizedBox(height: 10),
       Center(
         child: BwTap(

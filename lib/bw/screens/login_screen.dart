@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../i18n.dart';
+import '../provider/provider_hub.dart';
 import '../state.dart';
 import '../theme/palette.dart';
 import '../widgets/background.dart';
@@ -12,6 +13,9 @@ import 'sheets.dart';
 /// First screen: logo, Login / Register, social shortcuts. Nothing is verified anywhere (demo build).
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
+
+  /// Google / Telegram are demo shortcuts. With a real backend there is no account behind them, so use the phone form.
+  static void _social(BuildContext context) => GameProviderHub.requiresServerLogin ? showAuthSheet(context, register: false) : auth.signIn();
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +37,10 @@ class LoginScreen extends StatelessWidget {
                       Glow(radius: 36, color: const Color(0xFFFF9A1A), child: BwLogo(width: (box.maxWidth * .66).clamp(170.0, 270.0), float: true)),
                       const SizedBox(height: 14),
                       Text('PLAY · ENJOY · WIN', style: TextStyle(color: p.dark ? Colors.white : p.text, fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 1.2)),
+                      if (auth.sessionExpired) ...[
+                        const SizedBox(height: 16),
+                        Text(context.tr('Your session ended. Please log in again.', 'আপনার সেশন শেষ হয়েছে। আবার লগইন করুন।'), key: const ValueKey('session_expired'), textAlign: TextAlign.center, style: TextStyle(color: p.danger, fontSize: 13, fontWeight: FontWeight.w600)),
+                      ],
                       const SizedBox(height: 40),
                       _PrimaryButton(label: context.tr('Login', 'লগইন'), onTap: () => showAuthSheet(context, register: false)),
                       const SizedBox(height: 14),
@@ -45,9 +53,9 @@ class LoginScreen extends StatelessWidget {
                       ]),
                       const SizedBox(height: 18),
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        _Social(onTap: () => auth.signIn(), bg: Colors.white, child: const _GoogleG()),
+                        _Social(onTap: () => _social(context), bg: Colors.white, child: const _GoogleG()),
                         const SizedBox(width: 18),
-                        _Social(onTap: () => auth.signIn(), bg: const Color(0xFFDDF1FF), child: const Icon(Icons.send_rounded, color: Color(0xFF229ED9), size: 24)),
+                        _Social(onTap: () => _social(context), bg: const Color(0xFFDDF1FF), child: const Icon(Icons.send_rounded, color: Color(0xFF229ED9), size: 24)),
                         const SizedBox(width: 18),
                         _Social(onTap: () => showAuthSheet(context, register: false), bg: const Color(0xFF0B1033), child: const Icon(Icons.phone_rounded, color: Colors.white, size: 24)),
                       ]),

@@ -16,12 +16,14 @@ import 'models.dart';
 ///
 /// Errors: HTTP 401 -> unauthorized, 402 -> insufficientFunds, 404 -> notFound, 503 -> maintenance.
 class HttpGameProvider implements GameProvider {
-  HttpGameProvider({required this.baseUrl, required this.tokenProvider, http.Client? client, this.timeout = const Duration(seconds: 15)}) : _client = client ?? http.Client();
+  HttpGameProvider({required this.baseUrl, required this.tokenProvider, this.onUnauthorized, http.Client? client, this.timeout = const Duration(seconds: 15)}) : _client = client ?? http.Client();
 
   final String baseUrl;
 
   /// The signed-in player's session token for YOUR backend (not a provider key).
   final FutureOr<String?> Function() tokenProvider;
+  /// Called on HTTP 401 so the app can end the session.
+  final void Function()? onUnauthorized;
   final Duration timeout;
   final http.Client _client;
 
@@ -50,6 +52,8 @@ class HttpGameProvider implements GameProvider {
         } catch (_) {}
         throw const ProviderException(ProviderError.badResponse, 'not a JSON object');
       case 401:
+        onUnauthorized?.call();
+        throw const ProviderException(ProviderError.unauthorized);
       case 403:
         throw const ProviderException(ProviderError.unauthorized);
       case 402:

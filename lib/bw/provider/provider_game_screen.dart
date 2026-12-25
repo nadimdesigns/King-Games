@@ -74,7 +74,13 @@ class _ProviderGameScreenState extends State<ProviderGameScreen> {
       }
       setState(() => _launch = r);
     } on ProviderException catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (!mounted) return;
+      if (e.error == ProviderError.unauthorized) {
+        // The session ended (the app has already signed the player out): leave the game so the login screen shows.
+        Navigator.of(context).maybePop();
+        return;
+      }
+      setState(() => _error = e);
     } catch (e) {
       if (mounted) setState(() => _error = ProviderException(ProviderError.unknown, '$e'));
     }

@@ -29,7 +29,7 @@ flutter run --dart-define=GAME_API_URL=http://10.0.2.2:8787/v1   # local mock ba
 flutter build apk --dart-define=GAME_API_URL=https://api.yourdomain.com/v1
 ```
 
-After login set `GameProviderHub.sessionToken = <token from your backend>`. To route only some games through the provider set
+Login is wired in (see below): the token from your backend is set for you. To route only some games through the provider set
 `GameProviderHub.providerGameIds = {'id1', 'id2'}`; the rest keep opening the built-in versions.
 
 Safety built into the WebView screen: only `https` on the launch host (and subdomains or hosts you add to
@@ -51,6 +51,28 @@ Status codes: 401 unauthorized, 402 insufficient funds, 404 unknown game, 503 ma
 `/games/launch` is where the backend calls the provider's *launch game* API (signed with the provider key) and relays the game URL.
 Launch URLs are short-lived: launch again instead of reusing one.
 
+## Login
+
+When `GAME_API_URL` points at a real backend the login / register form calls it, and the app keeps the session:
+
+| Call | Request | Response |
+| --- | --- | --- |
+| `POST /v1/auth/login` | `{"phone","password"}` | `{"token","name","id"}`; 401 wrong password, 429 too many tries |
+| `POST /v1/auth/register` | `{"name","phone","password"}` | `{"token","name","id"}`; 409 phone taken, 400 bad input |
+| `GET /v1/me` | (Bearer) | `{"name","id"}`; 401 token not valid |
+| `POST /v1/auth/logout` | (Bearer) | 200 |
+
+- The token is held by `AuthState`, handed to `GameProviderHub.sessionToken` (so every provider call carries it) and saved in
+  Android Keystore / iOS Keychain (`flutter_secure_storage`).
+- On start the app asks `GET /v1/me` with the saved token and signs in without a password. A rejected token is deleted; a network
+  failure keeps it for next time.
+- Logout clears the token everywhere and calls `/auth/logout` (best effort).
+- Any provider call that gets HTTP 401 signs the player out and the login screen says the session ended.
+- Google / Telegram buttons are demo shortcuts; with a real backend they open the phone form (there is no account behind them).
+- Without a backend (default, or `GAME_API_URL=mock`) login stays the offline demo: nothing is checked, no token.
+
+Hash passwords on the server (scrypt / argon2 / bcrypt), throttle failed logins and give tokens an expiry. The mock does the first two.
+
 ## Seamless wallet (provider → your backend)
 
 The provider calls your backend for every bet and win; **your** database holds the balance. Rules that matter:
@@ -69,8 +91,8 @@ Real providers use their own field names and signing scheme; change the bodies, 
 node backend_mock/server.js          # port 8787, app token "demo-token"
 ```
 
-It serves the three app calls plus a stand-in game page that places signed bets through the seamless-wallet endpoints.
-Dev placeholders only (`PROVIDER_SECRET`, `APP_TOKEN` can be set by environment).
+It serves login (demo user `01700000000` / `demo123`, or register your own), the three app calls plus a stand-in game page that places signed bets through the seamless-wallet endpoints.
+Dev placeholders only (`PROVIDER_SECRET`, `APP_TOKEN` can be set by environment); users, tokens and wallets are in memory and vanish on restart.
 
 ## What you still need for a real provider
 

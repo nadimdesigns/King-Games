@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'auth_service.dart';
 import 'game_provider.dart';
 import 'models.dart';
 import 'http_provider.dart';
@@ -31,6 +32,20 @@ class GameProviderHub {
     }
   }
 
+  /// Called when the backend says the token is no longer valid (HTTP 401): the app signs the player out. Set by `AuthState`.
+  static VoidCallback? onUnauthorized;
+
+  /// True when a real backend is configured, so sign-in must go through it instead of the offline demo.
+  static bool get requiresServerLogin => _authOverride == null ? (configuredUrl.isNotEmpty && configuredUrl != 'mock') : true;
+
+  static AuthService? _authOverride;
+  static AuthService? _authCached;
+  static TokenStore? _storeOverride;
+  static TokenStore? _storeCached;
+
+  static AuthService get authService => _authOverride ?? (_authCached ??= requiresServerLogin ? HttpAuthService(baseUrl: configuredUrl) : const LocalAuthService());
+  static TokenStore get tokenStore => _storeOverride ?? (_storeCached ??= requiresServerLogin ? SecureTokenStore() : MemoryTokenStore());
+
   static GameProvider? _override;
   static GameProvider? _cached;
 
@@ -43,7 +58,7 @@ class GameProviderHub {
   static GameProvider? get provider {
     if (_override != null) return _override;
     if (configuredUrl.isEmpty) return null;
-    return _cached ??= configuredUrl == 'mock' ? MockGameProvider() : HttpGameProvider(baseUrl: configuredUrl, tokenProvider: () => sessionToken);
+    return _cached ??= configuredUrl == 'mock' ? MockGameProvider() : HttpGameProvider(baseUrl: configuredUrl, tokenProvider: () => sessionToken, onUnauthorized: () => onUnauthorized?.call());
   }
 
   static bool get enabled => provider != null;
@@ -54,5 +69,11 @@ class GameProviderHub {
   static void debugSet(GameProvider? p, {Set<String>? ids}) {
     _override = p;
     providerGameIds = ids;
+  }
+
+  @visibleForTesting
+  static void debugSetAuth({AuthService? service, TokenStore? store}) {
+    _authOverride = service;
+    _storeOverride = store;
   }
 }

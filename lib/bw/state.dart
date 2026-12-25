@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'provider/auth_service.dart';
+import 'provider/provider_hub.dart';
+
 /// App-wide state as plain notifiers (no state-management package, like the rest of this repo).
 /// Everything here is in-memory demo state: there is no backend, no account system and no real money.
 
@@ -10,20 +13,74 @@ final ValueNotifier<ThemeMode> bwThemeMode = ValueNotifier(ThemeMode.system);
 final ValueNotifier<int> currentTab = ValueNotifier(0);
 
 class AuthState extends ChangeNotifier {
+  AuthState() {
+    // The backend rejecting our token (expired, revoked, logged in elsewhere) ends the session here.
+    GameProviderHub.onUnauthorized = () => signOut(expired: true);
+  }
+
   bool _in = false;
   String name = 'BD WEBNEX';
   String id = 'BW123456';
+
+  /// Session token for the backend. Null in the offline demo.
+  String? token;
+
+  /// True after the server ended the session; the login screen tells the player.
+  bool sessionExpired = false;
+
   bool get signedIn => _in;
 
+  /// Offline demo sign-in: no server, nothing is checked.
   void signIn({String? displayName}) {
     if (displayName != null && displayName.trim().isNotEmpty) name = displayName.trim().toUpperCase();
+    _enter();
+  }
+
+  /// Sign in with what the server returned. Keeps the token in memory and (unless [persist] is false) in secure storage.
+  Future<void> signInWith(AuthSession s, {bool persist = true}) async {
+    if (s.name.trim().isNotEmpty) name = s.name.trim().toUpperCase();
+    if (s.id.isNotEmpty) id = s.id;
+    token = s.token.isEmpty ? null : s.token;
+    GameProviderHub.sessionToken = token;
+    _enter();
+    if (token != null) {
+      if (persist) await GameProviderHub.tokenStore.write(token!);
+      GameProviderHub.refreshBalance(); // best effort, not awaited
+    }
+  }
+
+  void _enter() {
     _in = true;
+    sessionExpired = false;
     currentTab.value = 0;
     notifyListeners();
   }
 
-  void signOut() {
+  /// At app start: if a token was saved, ask the server whether it is still good and sign in without a password.
+  /// A network failure keeps the token for next time; a rejected token is deleted.
+  Future<void> restore() async {
+    if (_in || !GameProviderHub.requiresServerLogin) return;
+    final t = await GameProviderHub.tokenStore.read();
+    if (t == null || t.isEmpty) return;
+    try {
+      await signInWith(await GameProviderHub.authService.restore(t), persist: false);
+    } on AuthException catch (e) {
+      if (e.error == AuthError.unauthorized) await GameProviderHub.tokenStore.clear();
+    } catch (_) {}
+  }
+
+  void signOut({bool expired = false}) {
+    final t = token;
+    token = null;
+    GameProviderHub.sessionToken = null;
+    GameProviderHub.balance.value = null;
+    if (t != null) {
+      GameProviderHub.tokenStore.clear();
+      if (!expired) GameProviderHub.authService.logout(t).catchError((Object _) {}); // best effort; the token is gone locally either way
+    }
+    if (!_in) return;
     _in = false;
+    sessionExpired = expired;
     notifyListeners();
   }
 }

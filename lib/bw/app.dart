@@ -22,6 +22,12 @@ class _BetWin99AppState extends State<BetWin99App> {
   late bool _booting = widget.splash;
 
   @override
+  void initState() {
+    super.initState();
+    auth.restore(); // signs in with a saved token while the splash plays (only when a backend is configured)
+  }
+
+  @override
   Widget build(BuildContext context) {
     return LangScope(
       mode: langMode,
