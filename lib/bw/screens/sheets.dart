@@ -39,14 +39,23 @@ Future<T?> _sheet<T>(BuildContext context, {required String title, required Widg
   );
 }
 
-InputDecoration _field(BwPalette p, {String? hint, String? prefix, Widget? suffix, IconData? icon}) {
+/// Always-visible prefix for a field: an optional bold icon and a label such as "+880" or "৳". (InputDecoration.prefixText only
+/// shows once the field is focused or has text, which left a blank gap before the hint.)
+Widget _prefixLabel(BwPalette p, String label, {IconData? icon}) => Padding(
+      padding: const EdgeInsets.only(left: 16, right: 10),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (icon != null) ...[Icon(icon, size: 22, color: p.goldText), const SizedBox(width: 8)],
+        Text(label, style: TextStyle(color: p.text, fontSize: 16, fontWeight: FontWeight.w700)),
+      ]),
+    );
+
+InputDecoration _field(BwPalette p, {String? hint, String? prefix, Widget? suffix, IconData? icon, Widget? prefixWidget}) {
   OutlineInputBorder b(Color c, [double w = 1]) => OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c, width: w));
   return InputDecoration(
     hintText: hint,
     hintStyle: TextStyle(color: p.textDim),
-    prefixText: prefix,
-    prefixStyle: TextStyle(color: p.text, fontWeight: FontWeight.w600),
-    prefixIcon: icon == null ? null : Icon(icon, color: p.textDim),
+    prefixIcon: prefixWidget ?? (prefix != null ? _prefixLabel(p, prefix.trim()) : (icon == null ? null : Icon(icon, color: p.textDim))),
+    prefixIconConstraints: (prefixWidget != null || prefix != null) ? const BoxConstraints(minWidth: 0, minHeight: 0) : null,
     suffixIcon: suffix,
     filled: true,
     fillColor: p.surfaceAlt,
@@ -376,7 +385,7 @@ class _AuthFormState extends State<_AuthForm> {
         keyboardType: TextInputType.phone,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)],
         style: input(),
-        decoration: _field(p, hint: context.tr('Phone number', 'ফোন নম্বর'), prefix: '+880  ').copyWith(errorText: _phoneErr),
+        decoration: _field(p, hint: context.tr('Phone number', 'ফোন নম্বর'), prefixWidget: _prefixLabel(p, '+880', icon: Icons.phone_rounded)).copyWith(errorText: _phoneErr),
       ),
       const SizedBox(height: 12),
       TextField(
