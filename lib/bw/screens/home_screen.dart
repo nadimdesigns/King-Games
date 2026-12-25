@@ -13,7 +13,6 @@ import '../theme/palette.dart';
 import '../widgets/art.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
-import '../widgets/logo.dart';
 import '../widgets/motion.dart';
 import '../widgets/tap.dart';
 import 'games_screen.dart';
@@ -159,8 +158,8 @@ class _Header extends StatelessWidget {
             child: Row(children: [
               BwTap(onTap: () => showSettingsSheet(context), child: const SizedBox(width: 36, height: 48, child: Center(child: _Burger()))),
               const SizedBox(width: 4),
-              Expanded(child: Align(alignment: Alignment.centerLeft, child: const BwLogo(width: 68, float: true))),
-              ListenableBuilder(listenable: auth, builder: (context, _) => auth.signedIn ? BalancePill(onPlus: onDeposit) : const _DemoPill()),
+              const SizedBox(width: 8),
+              Expanded(child: Align(alignment: Alignment.centerLeft, child: ListenableBuilder(listenable: auth, builder: (context, _) => auth.signedIn ? BalancePill(onPlus: onDeposit) : const _DemoPill()))),
               const SizedBox(width: 8),
               Container(width: 1, height: 42, color: Colors.white.withValues(alpha: .18)),
               BwTap(
@@ -237,7 +236,7 @@ class _Burger extends StatelessWidget {
 }
 
 /// The hero artwork (title, phoenix, 777 reel) is one picture; only the "Play Now" button is live.
-/// The three promo banners that slide on their own. [kPromoSlides] is the single place that lists them.
+/// The promo banners that slide on their own. [kPromoSlides] is the single place that lists them.
 /// A slide's `tab` of this value opens the Refer & Earn page instead of a tab.
 const kReferralTab = -1;
 
@@ -245,6 +244,8 @@ const kPromoSlides = <({String asset, String en, String bn, int tab})>[
   (asset: 'assets/bw/promo_1.jpg', en: '100% bonus on registration', bn: 'রেজিস্ট্রেশনে ১০০% বোনাস', tab: 1),
   (asset: 'assets/bw/promo_2.jpg', en: 'Daily login and deposit rewards', bn: 'দৈনিক লগইন ও ডিপোজিট পুরস্কার', tab: 3),
   (asset: 'assets/bw/promo_3.jpg', en: 'Royal bonus offer: refer a friend', bn: 'রয়্যাল বোনাস অফার: রেফারেল', tab: kReferralTab),
+  (asset: 'assets/bw/promo_4.jpg', en: 'Daily deposit offer', bn: 'দৈনিক ডিপোজিট অফার', tab: 2),
+  (asset: 'assets/bw/promo_5.jpg', en: 'Big win celebration', bn: 'বিশাল জয়ের উৎসব', tab: 1),
 ];
 
 /// Auto-sliding banner carousel (swipe to change; the timer pauses while a finger is down and restarts after).
@@ -295,7 +296,7 @@ class _PromoCarouselState extends State<PromoCarousel> {
     final n = kPromoSlides.length;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       AspectRatio(
-        aspectRatio: 1376 / 768,
+        aspectRatio: 1400 / 467, // wide and short: the banners are 3:1 pictures shown whole
         child: ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: Stack(children: [

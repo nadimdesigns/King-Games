@@ -150,21 +150,21 @@ void main() {
   group('promo banner carousel', () {
     bool dotActive(WidgetTester t, int i) => t.widget<AnimatedContainer>(find.byKey(ValueKey('promo_dot_$i'))).constraints?.maxWidth == 20;
 
-    testWidgets('three banners slide by themselves, endlessly, and the dots follow', (tester) async {
+    testWidgets('five banners slide by themselves, endlessly, and the dots follow', (tester) async {
       await _pump(tester);
       expect(find.byKey(const ValueKey('promo_0')), findsOneWidget);
       expect(dotActive(tester, 0), isTrue);
+      // One slide every 4 seconds: 4 s to the first move, then 3.3 s + the 0.7 s the slide takes for each next one.
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 700));
-      expect(find.byKey(const ValueKey('promo_1')), findsOneWidget);
-      expect(dotActive(tester, 1), isTrue);
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pump(const Duration(milliseconds: 700));
-      expect(dotActive(tester, 2), isTrue);
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pump(const Duration(milliseconds: 700));
+      for (var i = 1; i <= 5; i++) {
+        expect(dotActive(tester, i % 5), isTrue, reason: 'slide $i');
+        if (i < 5) {
+          await tester.pump(const Duration(milliseconds: 3300));
+          await tester.pump(const Duration(milliseconds: 700));
+        }
+      }
       expect(find.byKey(const ValueKey('promo_0')), findsOneWidget); // wrapped round to the first
-      expect(dotActive(tester, 0), isTrue);
     });
 
     testWidgets('swiping changes the banner and the timer waits while a finger is down', (tester) async {
