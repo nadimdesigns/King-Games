@@ -12,7 +12,6 @@ import 'package:schoolzee_flutter/bw/screens/splash_screen.dart';
 import 'package:schoolzee_flutter/bw/state.dart';
 import 'package:schoolzee_flutter/bw/play/fishing_game.dart';
 import 'package:schoolzee_flutter/bw/play/play_registry.dart';
-import 'package:schoolzee_flutter/bw/play/play_scaffold.dart';
 import 'package:schoolzee_flutter/bw/play/play_wallet.dart';
 import 'package:schoolzee_flutter/bw/play/roulette_game.dart';
 import 'package:schoolzee_flutter/bw/play/slot_game.dart';
@@ -321,7 +320,7 @@ void main() {
     Future<void> playOut(WidgetTester tester) async {
       for (var i = 0; i < 2400; i++) {
         await tester.pump(const Duration(milliseconds: 250));
-        final b = tester.widget<PlayButton>(find.byKey(const ValueKey('sa_spin')));
+        final b = tester.widget<SaSpinButton>(find.byKey(const ValueKey('sa_spin')));
         if (b.onTap != null) return;
       }
       fail('the spin never finished');
@@ -336,7 +335,7 @@ void main() {
 
     Future<void> spinAndCheck(WidgetTester tester, int seed) async {
       final expected = expectedFor(seed);
-      await _show(tester, SuperAceScreen(game: gameById('super_ace'), rng: Random(seed)));
+      await _show(tester, SuperAceScreen(game: gameById('super_ace'), rng: Random(seed), intro: false));
       expect(find.byKey(const ValueKey('sa_board')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('sa_spin')));
       await tester.pump();
@@ -363,15 +362,15 @@ void main() {
       while (!expectedFor(seed).main.triggersFree) {
         seed++;
       }
-      await _show(tester, SuperAceScreen(game: gameById('super_ace'), rng: Random(seed)));
+      await _show(tester, SuperAceScreen(game: gameById('super_ace'), rng: Random(seed), intro: false));
       final expected = expectedFor(seed);
       await tester.tap(find.byKey(const ValueKey('sa_spin')));
       var sawBanner = false, sawRibbon = false;
       for (var i = 0; i < 4000; i++) {
         await tester.pump(const Duration(milliseconds: 250));
         if (find.byKey(const ValueKey('sa_banner')).evaluate().isNotEmpty) sawBanner = true;
-        if (find.textContaining('FREE SPIN ').evaluate().isNotEmpty) sawRibbon = true;
-        if (tester.widget<PlayButton>(find.byKey(const ValueKey('sa_spin'))).onTap != null) break;
+        if (find.textContaining('FREE GAMES 1 /').evaluate().isNotEmpty) sawRibbon = true;
+        if (tester.widget<SaSpinButton>(find.byKey(const ValueKey('sa_spin'))).onTap != null) break;
       }
       await _drain(tester);
       expect(sawBanner, isTrue);

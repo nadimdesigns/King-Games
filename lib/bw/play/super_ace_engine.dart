@@ -15,11 +15,14 @@ const List<int> kSymbolWeights = [22, 20, 18, 16, 13, 10, 8, 6];
 /// Chance that a freshly dealt card on reels 2-4 is golden.
 const double kGoldenChance = 0.10;
 
+/// Golden cards are much more common in free games, which is what makes them pay.
+const double kGoldenChanceFree = 0.30;
+
 /// Chance a freshly dealt card is a scatter (any reel).
-const double kScatterChance = 0.019;
+const double kScatterChance = 0.0163;
 
 /// Overall pay scale (tuned with the simulation in test/super_ace_engine_test.dart).
-const double kPayScale = 0.66;
+const double kPayScale = 0.553;
 
 /// Pay per way for 3 / 4 / 5 reels, as a fraction of the total bet.
 const List<List<double>> kPays = [
@@ -39,6 +42,9 @@ const List<int> kFreeMultipliers = [2, 4, 6, 10];
 
 const int kFreeSpinsAward = 10, kFreeSpinsRetrigger = 5, kFreeSpinsCap = 30;
 const int kMaxWinMultiple = 5000;
+
+/// Price of Buy Bonus (free games straight away), in multiples of the bet.
+const int kBuyCostMultiple = 60;
 
 class Cell {
   const Cell(this.id, this.sym, {this.golden = false});
@@ -104,14 +110,14 @@ class SuperAceEngine {
     return 0;
   }
 
-  Cell _deal(int col) {
+  Cell _deal(int col, bool free) {
     if (rng.nextDouble() < kScatterChance) return Cell(_nextId++, kScatter);
     final s = _pickSymbol();
-    final golden = col >= 1 && col <= 3 && rng.nextDouble() < kGoldenChance;
+    final golden = col >= 1 && col <= 3 && rng.nextDouble() < (free ? kGoldenChanceFree : kGoldenChance);
     return Cell(_nextId++, s, golden: golden);
   }
 
-  Grid freshGrid() => List.generate(kCols, (c) => List.generate(kRows, (_) => _deal(c)));
+  Grid freshGrid({bool free = false}) => List.generate(kCols, (c) => List.generate(kRows, (_) => _deal(c, free)));
 
   /// Ways to win for [sym]: reels counted from the left while the symbol (or a wild) shows up. Null when fewer than 3 reels.
   ({int reels, int ways, Set<int> ids})? _lineFor(Grid g, int sym) {
@@ -135,9 +141,19 @@ class SuperAceEngine {
     return (reels: reels, ways: ways, ids: ids);
   }
 
-  SpinOutcome spin(int bet, {bool free = false}) {
+  /// [forceScatters] drops three scatters on random cells of the first board (used by Buy Bonus).
+  SpinOutcome spin(int bet, {bool free = false, bool forceScatters = false}) {
     final mults = free ? kFreeMultipliers : kMainMultipliers;
-    var grid = freshGrid();
+    var grid = freshGrid(free: free);
+    if (forceScatters) {
+      final spots = <int>{};
+      while (spots.length < 3) {
+        spots.add(rng.nextInt(kCols * kRows));
+      }
+      grid = [
+        for (var c = 0; c < kCols; c++) [for (var r = 0; r < kRows; r++) spots.contains(c * kRows + r) ? Cell(_nextId++, kScatter) : grid[c][r]],
+      ];
+    }
     final scatters = grid.expand((c) => c).where((c) => c.sym == kScatter).length;
     final steps = <CascadeStep>[];
     var total = 0;
@@ -179,7 +195,7 @@ class SuperAceEngine {
             keep.add(cell.asWild());
           }
         }
-        final fresh = List.generate(kRows - keep.length, (_) => _deal(c));
+        final fresh = List.generate(kRows - keep.length, (_) => _deal(c, free));
         next.add([...fresh, ...keep]);
       }
       grid = next;
@@ -201,8 +217,8 @@ class SpinSession {
   int get total => main.total + free.fold(0, (a, o) => a + o.total);
 }
 
-SpinSession playSession(SuperAceEngine e, int bet) {
-  final main = e.spin(bet);
+SpinSession playSession(SuperAceEngine e, int bet, {bool buy = false}) {
+  final main = e.spin(bet, forceScatters: buy);
   final free = <SpinOutcome>[];
   if (main.triggersFree) {
     var left = kFreeSpinsAward, played = 0;

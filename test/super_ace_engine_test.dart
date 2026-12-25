@@ -4,6 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:schoolzee_flutter/bw/play/super_ace_engine.dart';
 
 void main() {
+  test('simulation: what a bought bonus is worth', () {
+    final e = SuperAceEngine(Random(77));
+    const bet = 100, n = 20000;
+    var back = 0;
+    for (var i = 0; i < n; i++) {
+      back += playSession(e, bet, buy: true).total;
+    }
+    final avg = back / n / bet;
+    // ignore: avoid_print
+    print('BUY avg ${avg.toStringAsFixed(1)}x bet  ->  RTP at cost ${kBuyCostMultiple}x = ${(avg / kBuyCostMultiple * 100).toStringAsFixed(1)}%');
+    expect(avg / kBuyCostMultiple, inInclusiveRange(.9, 1.02));
+  });
+
   test('simulation: RTP, hit rate and free spin frequency', () {
     final e = SuperAceEngine(Random(2024));
     const bet = 100, n = 120000;
