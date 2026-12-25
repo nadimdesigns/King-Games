@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../sfx.dart';
+import '../state.dart';
 import '../widgets/art.dart';
 import '../widgets/common.dart';
 import '../widgets/tap.dart';
@@ -33,6 +34,8 @@ class PlayScaffold extends StatelessWidget {
                 child: Row(children: [
                   BwTap(onTap: () => Navigator.of(context).maybePop(), child: const SizedBox(width: 44, height: 48, child: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 26))),
                   Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700))),
+                  if (!auth.signedIn)
+                    Container(key: const ValueKey('demo_badge'), margin: const EdgeInsets.only(right: 6), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: kGold, borderRadius: BorderRadius.circular(8)), child: const Text('DEMO', style: TextStyle(color: Color(0xFF1A1200), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .5))),
                   const _SoundButton(),
                   const CoinPill(),
                   const SizedBox(width: 6),
@@ -43,7 +46,7 @@ class PlayScaffold extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 8, top: 2),
               child: Text(
-                context.tr('Free to play · play coins have no real value', 'ফ্রি গেম · প্লে কয়েনের কোনো আসল মূল্য নেই'),
+                auth.signedIn ? context.tr('Free to play · play coins have no real value', 'ফ্রি গেম · প্লে কয়েনের কোনো আসল মূল্য নেই') : context.tr('Demo mode · no real coins or money', 'ডেমো মোড · কোনো আসল কয়েন বা টাকা নয়'),
                 style: const TextStyle(color: Color(0xFF9FB0FF), fontSize: 11),
               ),
             ),

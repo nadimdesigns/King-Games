@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'i18n.dart';
-import 'screens/login_screen.dart';
 import 'screens/shell.dart';
 import 'screens/splash_screen.dart';
 import 'state.dart';
@@ -54,14 +53,7 @@ class _BetWin99AppState extends State<BetWin99App> {
             transitionBuilder: (child, anim) => FadeTransition(opacity: anim, child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(anim), child: child)),
             child: _booting
                 ? SplashScreen(key: const ValueKey('splash'), onDone: () => setState(() => _booting = false))
-                : ListenableBuilder(
-                    key: const ValueKey('app'),
-                    listenable: auth,
-                    builder: (context, _) => AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 280),
-                      child: auth.signedIn ? const BwShell(key: ValueKey('shell')) : const LoginScreen(key: ValueKey('login')),
-                    ),
-                  ),
+                : const BwShell(key: ValueKey('shell')), // straight to the lobby: guests browse and play demo, the bottom bar offers Sign in / Sign up
           ),
         ),
       ),

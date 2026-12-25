@@ -5,7 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:schoolzee_flutter/bw/app.dart';
 import 'package:schoolzee_flutter/bw/format.dart';
 import 'package:schoolzee_flutter/bw/i18n.dart';
+import 'package:schoolzee_flutter/bw/play/play_scaffold.dart';
+import 'package:schoolzee_flutter/bw/play/play_wallet.dart';
+import 'package:schoolzee_flutter/bw/provider/mock_provider.dart';
+import 'package:schoolzee_flutter/bw/provider/provider_game_screen.dart';
+import 'package:schoolzee_flutter/bw/provider/provider_hub.dart';
+import 'package:schoolzee_flutter/bw/screens/guest_bar.dart';
 import 'package:schoolzee_flutter/bw/screens/home_screen.dart';
+import 'package:schoolzee_flutter/bw/widgets/bottom_nav.dart';
 import 'package:schoolzee_flutter/bw/state.dart';
 
 /// Phone-sized surface (the default 800x600 test window is a landscape tablet).
@@ -29,7 +36,7 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 Future<void> _login(WidgetTester tester) async {
-  await tester.tap(find.text('Login'));
+  await tester.tap(find.byKey(const ValueKey('guest_signin')));
   await _settle(tester);
   await tester.enterText(find.byType(TextField).at(0), '01712345678');
   await tester.enterText(find.byType(TextField).at(1), 'secret1');
@@ -55,11 +62,14 @@ void main() {
     testWidgets('login -> home -> games -> wallet -> profile ($mode)', (tester) async {
       await _pump(tester, mode: mode);
 
-      // Login screen
-      expect(find.text('Login'), findsOneWidget);
-      expect(find.text('Register'), findsOneWidget);
-      expect(find.text('PLAY · ENJOY · WIN'), findsOneWidget);
+      // The app opens straight on the lobby as a guest: Sign in / Sign up where the bottom bar will be
+      expect(find.byType(JackpotPanel), findsOneWidget);
+      expect(find.byKey(const ValueKey('guest_signin')), findsOneWidget);
+      expect(find.byKey(const ValueKey('guest_signup')), findsOneWidget);
+      expect(find.byType(BwBottomNav), findsNothing);
       await _login(tester);
+      expect(find.byType(BwBottomNav), findsOneWidget);
+      expect(find.byType(GuestBar), findsNothing);
 
       // Home
       expect(find.byType(JackpotPanel), findsOneWidget);
@@ -119,14 +129,73 @@ void main() {
       expect(find.text('VIP'), findsOneWidget);
       expect(find.text('লগ আউট'), findsOneWidget);
 
-      // Log out -> back to the login screen
+      // Log out -> back to the lobby as a guest
       await tester.tap(find.text('লগ আউট'));
       await _settle(tester);
       await tester.tap(find.text('লগ আউট').last);
       await _settle(tester);
-      expect(find.text('PLAY · ENJOY · WIN'), findsOneWidget);
+      expect(find.byType(JackpotPanel), findsOneWidget);
+      expect(find.byKey(const ValueKey('guest_signin')), findsOneWidget);
+      expect(find.byType(BwBottomNav), findsNothing);
     });
   }
+
+  group('guest (not signed in)', () {
+    tearDown(() => GameProviderHub.debugSet(null));
+
+    testWidgets('the lobby shows play coins with a DEMO tag, not the wallet; Sign up opens the register form', (tester) async {
+      await _pump(tester);
+      langMode.value = LangMode.en;
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('demo_pill')), findsOneWidget);
+      expect(find.text('DEMO'), findsWidgets);
+      expect(find.textContaining('5,000.00'), findsNothing); // the ৳ wallet is not shown
+      expect(find.byKey(const ValueKey('demo_hint')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('guest_signup')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('auth_submit')), findsOneWidget);
+      expect(find.byType(TextField), findsNWidgets(3)); // name, phone, password
+    });
+
+    testWidgets('tapping any game opens a free DEMO version that only uses play coins', (tester) async {
+      await _pump(tester);
+      playWallet.refill();
+      final before = wallet.balance;
+      await tester.ensureVisible(find.byKey(const ValueKey('game_roulette')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('game_roulette')));
+      await _settle(tester);
+      expect(find.byType(PlayScaffold), findsOneWidget);
+      expect(find.byKey(const ValueKey('demo_badge')), findsOneWidget);
+      expect(find.textContaining('Demo mode'), findsOneWidget);
+      expect(wallet.balance, before); // no account money involved
+    });
+
+    testWidgets('even with a game provider configured, a guest gets the demo, never the real-money launch', (tester) async {
+      GameProviderHub.debugSet(MockGameProvider(latency: Duration.zero));
+      await _pump(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('game_roulette')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('game_roulette')));
+      await _settle(tester);
+      expect(find.byType(PlayScaffold), findsOneWidget);
+      expect(find.byType(ProviderGameScreen), findsNothing);
+    });
+
+    testWidgets('signing in swaps the bar for the full navigation; the DEMO tag goes away', (tester) async {
+      await _pump(tester);
+      auth.signIn();
+      await _settle(tester);
+      expect(find.byType(BwBottomNav), findsOneWidget);
+      expect(find.byKey(const ValueKey('guest_signin')), findsNothing);
+      expect(find.byKey(const ValueKey('demo_pill')), findsNothing);
+      await tester.ensureVisible(find.byKey(const ValueKey('game_roulette')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('game_roulette')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('demo_badge')), findsNothing);
+    });
+  });
 
   testWidgets('forcing English / Bangla changes every screen', (tester) async {
     await _pump(tester);

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/games.dart';
 import '../format.dart';
+import '../play/play_wallet.dart';
 import '../i18n.dart';
 import '../state.dart';
 import '../theme/palette.dart';
@@ -157,7 +158,7 @@ class _Header extends StatelessWidget {
               BwTap(onTap: () => showSettingsSheet(context), child: const SizedBox(width: 36, height: 48, child: Center(child: _Burger()))),
               const SizedBox(width: 4),
               Expanded(child: Align(alignment: Alignment.centerLeft, child: const BwLogo(width: 80, float: true))),
-              BalancePill(onPlus: onDeposit),
+              ListenableBuilder(listenable: auth, builder: (context, _) => auth.signedIn ? BalancePill(onPlus: onDeposit) : const _DemoPill()),
               const SizedBox(width: 8),
               Container(width: 1, height: 42, color: Colors.white.withValues(alpha: .18)),
               BwTap(
@@ -183,6 +184,33 @@ class _Header extends StatelessWidget {
               ),
             ]),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What a guest sees where a player's wallet would be: the free play coins and a DEMO tag.
+class _DemoPill extends StatelessWidget {
+  const _DemoPill();
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: playWallet,
+      builder: (context, _) => BwTap(
+        key: const ValueKey('demo_pill'),
+        onTap: () => showToast(context, context.tr('Demo mode: play coins are free and have no real value. Sign in to open your account.', 'ডেমো মোড: প্লে কয়েন ফ্রি, আসল মূল্য নেই। নিজের অ্যাকাউন্টে ঢুকতে সাইন ইন করুন।')),
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
+          decoration: BoxDecoration(color: const Color(0xFF000B3A), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF3A74FF), width: 1.4)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Coin(size: 24),
+            const SizedBox(width: 6),
+            Text(groupInt(playWallet.coins), style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
+            const SizedBox(width: 8),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFFFC21A), borderRadius: BorderRadius.circular(6)), child: const Text('DEMO', style: TextStyle(color: Color(0xFF1A1200), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .4))),
+          ]),
         ),
       ),
     );

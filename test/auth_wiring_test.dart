@@ -210,7 +210,7 @@ void main() {
     }
 
     Future<void> fillAndSubmit(WidgetTester tester) async {
-      await tester.tap(find.text('Login').first);
+      await tester.tap(find.byKey(const ValueKey('guest_signin')));
       await _settle(tester);
       await tester.enterText(find.byType(TextField).at(0), '01712345678');
       await tester.enterText(find.byType(TextField).at(1), 'secret1');
@@ -247,7 +247,7 @@ void main() {
 
     testWidgets('registering passes the name and phone', (tester) async {
       await pumpApp(tester);
-      await tester.tap(find.text('Register').first);
+      await tester.tap(find.byKey(const ValueKey('guest_signup')));
       await _settle(tester);
       await tester.enterText(find.byType(TextField).at(0), 'Rahim');
       await tester.enterText(find.byType(TextField).at(1), '01712345678');
@@ -258,7 +258,7 @@ void main() {
       expect(auth.signedIn, isTrue);
     });
 
-    testWidgets('an expired session shows a note on the login screen', (tester) async {
+    testWidgets('an expired session shows a note above the Sign in / Sign up buttons', (tester) async {
       await auth.signInWith(const AuthSession(token: 'T1', name: 'a', id: 'b'));
       await pumpApp(tester);
       expect(find.byKey(const ValueKey('session_expired')), findsNothing);

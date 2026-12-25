@@ -295,7 +295,7 @@ void main() {
       expect(find.text('NICE WIN!'), findsNothing);
     });
 
-    testWidgets('splash shows the logo, then hands over to the login screen', (tester) async {
+    testWidgets('splash shows the logo, then hands over to the lobby with Sign in / Sign up', (tester) async {
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -307,7 +307,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 3000)); // splash runs out
       await tester.pump(const Duration(milliseconds: 800)); // cross-fade
       expect(find.byType(SplashScreen), findsNothing);
-      expect(find.text('Login'), findsOneWidget);
+      expect(find.byKey(const ValueKey('guest_signin')), findsOneWidget);
+      expect(find.byKey(const ValueKey('guest_signup')), findsOneWidget);
     });
   });
 

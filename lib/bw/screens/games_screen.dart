@@ -12,9 +12,10 @@ import '../provider/provider_game_screen.dart';
 import '../provider/provider_hub.dart';
 import '../widgets/tap.dart';
 
-/// Opens [g] above the bottom bar: through the game provider when one is configured for it, otherwise the free-to-play (play-coin) version.
+/// Opens [g] above the bottom bar: through the game provider when one is configured for it and the player is signed in,
+/// otherwise the free-to-play (play-coin) version. Guests always get that demo version: no account, no real money.
 void openGame(BuildContext context, Game g) {
-  final provider = GameProviderHub.serves(g.id) ? GameProviderHub.provider : null;
+  final provider = auth.signedIn && GameProviderHub.serves(g.id) ? GameProviderHub.provider : null;
   final lang = LangScope.of(context) == LangMode.bn ? 'bn' : 'en';
   Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => provider == null ? playScreenFor(g) : ProviderGameScreen(game: g, provider: provider, lang: lang)));
 }

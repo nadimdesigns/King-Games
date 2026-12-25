@@ -355,7 +355,7 @@ void main() {
       expect(find.textContaining('Bet'), findsNothing);
     });
 
-    testWidgets('the player login screen has a Staff login link that opens the panel (demo data without a backend)', (tester) async {
+    testWidgets('the guest bar has a Staff login link that opens the panel (demo data without a backend)', (tester) async {
       await _phone(tester);
       langMode.value = LangMode.en;
       auth.signOut();

@@ -78,6 +78,7 @@ class AuthState extends ChangeNotifier {
       GameProviderHub.tokenStore.clear();
       if (!expired) GameProviderHub.authService.logout(t).catchError((Object _) {}); // best effort; the token is gone locally either way
     }
+    currentTab.value = 0;
     if (!_in) return;
     _in = false;
     sessionExpired = expired;

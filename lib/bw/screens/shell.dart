@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../state.dart';
 import '../widgets/bottom_nav.dart';
+import 'guest_bar.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'promotion_screen.dart';
@@ -28,9 +29,12 @@ class _BwShellState extends State<BwShell> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: currentTab,
-      builder: (context, tab, _) => PopScope(
+    return ListenableBuilder(
+      listenable: Listenable.merge([currentTab, auth]),
+      builder: (context, _) {
+        final member = auth.signedIn;
+        final tab = member ? currentTab.value : 0; // guests only have the lobby
+        return PopScope(
         // Android back: first close a pushed screen on Home, then return to the Home tab, then leave the app.
         canPop: tab == 0 && !(_homeNav.currentState?.canPop() ?? false),
         onPopInvokedWithResult: (didPop, _) {
@@ -47,14 +51,13 @@ class _BwShellState extends State<BwShell> {
               key: _homeNav,
               onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
             ),
-            const PromotionScreen(),
-            const WalletScreen(),
-            const RewardsScreen(),
-            const ProfileScreen(),
+            // Account tabs exist only for signed-in players, so a guest never sees (or builds) wallet and profile data.
+            if (member) ...const [PromotionScreen(), WalletScreen(), RewardsScreen(), ProfileScreen()] else ...const [SizedBox.shrink(), SizedBox.shrink(), SizedBox.shrink(), SizedBox.shrink()],
           ]),
-          bottomNavigationBar: BwBottomNav(index: tab, onTap: _select),
+          bottomNavigationBar: member ? BwBottomNav(index: tab, onTap: _select) : const GuestBar(),
         ),
-      ),
+      );
+      },
     );
   }
 }
