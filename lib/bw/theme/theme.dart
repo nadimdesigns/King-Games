@@ -12,7 +12,7 @@ ThemeData buildBwTheme(Brightness b) {
   final scheme = ColorScheme(
     brightness: b,
     primary: p.primary.last,
-    onPrimary: Colors.white,
+    onPrimary: p.onPrimary,
     secondary: p.gold,
     onSecondary: const Color(0xFF3A2200),
     error: p.danger,
@@ -42,7 +42,7 @@ ThemeData buildBwTheme(Brightness b) {
     }),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: p.dark ? const Color(0xFF2A1A8A) : const Color(0xFF0E2A6B),
+      backgroundColor: p.dark ? const Color(0xFF3A1D22) : const Color(0xFF4A1A1D),
       contentTextStyle: const TextStyle(fontFamily: kFont, color: Colors.white, fontWeight: FontWeight.w500),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),

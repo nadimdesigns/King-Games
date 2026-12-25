@@ -145,7 +145,7 @@ class _Mission extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(children: [
-        Container(width: 40, height: 40, decoration: BoxDecoration(color: p.dark ? Colors.white.withValues(alpha: .08) : const Color(0xFF1B4FD8), shape: BoxShape.circle), child: Icon(icon, size: 21, color: p.dark ? p.gold : Colors.white)),
+        Container(width: 40, height: 40, decoration: BoxDecoration(color: p.dark ? Colors.white.withValues(alpha: .08) : const Color(0xFF7A2228), shape: BoxShape.circle), child: Icon(icon, size: 21, color: p.dark ? p.gold : Colors.white)),
         const SizedBox(width: 12),
         Expanded(child: Text(title, style: TextStyle(color: p.text, fontSize: 14.5, fontWeight: FontWeight.w600))),
         done

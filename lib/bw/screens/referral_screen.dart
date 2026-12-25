@@ -113,10 +113,10 @@ class _Hero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF22C55E), Color(0xFF0B6B3A)]),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF8E2C34), Color(0xFF4A171B)]),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withValues(alpha: .4), width: 1.5),
-        boxShadow: [BoxShadow(color: const Color(0xFF0B6B3A).withValues(alpha: .4), blurRadius: 16, offset: const Offset(0, 6))],
+        border: Border.all(color: const Color(0xFFE3B04B), width: 1.5),
+        boxShadow: [BoxShadow(color: const Color(0xFF4A171B).withValues(alpha: .4), blurRadius: 16, offset: const Offset(0, 6))],
       ),
       child: Row(children: [
         Expanded(

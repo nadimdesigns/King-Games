@@ -146,7 +146,7 @@ class _Header extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: p.dark ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF000F45), Color(0xFF0A2287)]),
+        gradient: p.dark ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A0E11), Color(0xFF5A1F22)]),
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
       ),
       child: Padding(
@@ -204,7 +204,7 @@ class _DemoPill extends StatelessWidget {
         child: Container(
           height: 36,
           padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
-          decoration: BoxDecoration(color: const Color(0xFF000B3A), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF3A74FF), width: 1.4)),
+          decoration: BoxDecoration(color: const Color(0xFF1A0B0D), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3B04B), width: 1.4)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Coin(size: 24),
             const SizedBox(width: 6),

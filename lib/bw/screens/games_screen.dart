@@ -196,9 +196,9 @@ class _FilterChip extends StatelessWidget {
           gradient: selected ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: p.chipActive) : null,
           color: selected ? null : p.chipIdle,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? Colors.white.withValues(alpha: .35) : p.border),
+          border: Border.all(color: selected ? (p.dark ? p.gold : Colors.white.withValues(alpha: .35)) : p.border),
         ),
-        child: Text(label, style: TextStyle(color: selected ? Colors.white : p.chipIdleText, fontSize: 14, fontWeight: FontWeight.w600)),
+        child: Text(label, style: TextStyle(color: selected ? p.onPrimary : p.chipIdleText, fontSize: 14, fontWeight: FontWeight.w600)),
       ),
     );
   }

@@ -184,7 +184,7 @@ class _SlotGameScreenState extends State<SlotGameScreen> with SingleTickerProvid
           PlayPanel(
             padding: const EdgeInsets.all(10),
             child: Column(children: [
-              Text(context.tr('PAY TABLE · 3 in a row', 'পে টেবিল · পরপর ৩টি'), style: const TextStyle(color: Color(0xFF9FB0FF), fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
+              Text(context.tr('PAY TABLE · 3 in a row', 'পে টেবিল · পরপর ৩টি'), style: const TextStyle(color: Color(0xFFD9C08F), fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
               const SizedBox(height: 8),
               Wrap(spacing: 14, runSpacing: 6, alignment: WrapAlignment.center, children: [
                 for (var i = kSlotPays.length - 1; i >= 0; i--)
@@ -195,7 +195,7 @@ class _SlotGameScreenState extends State<SlotGameScreen> with SingleTickerProvid
                   ]),
               ]),
               const SizedBox(height: 6),
-              Text(context.tr('Two matching on reels 1–2 pays ×1.5', 'প্রথম দুই রিলে মিললে ×১.৫'), style: const TextStyle(color: Color(0xFF9FB0FF), fontSize: 11.5)),
+              Text(context.tr('Two matching on reels 1–2 pays ×1.5', 'প্রথম দুই রিলে মিললে ×১.৫'), style: const TextStyle(color: Color(0xFFD9C08F), fontSize: 11.5)),
             ]),
           ),
         ],

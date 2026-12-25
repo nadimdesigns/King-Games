@@ -109,7 +109,7 @@ class _WinCelebrationState extends State<WinCelebration> with TickerProviderStat
                   margin: const EdgeInsets.symmetric(horizontal: 28),
                   padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B3BE0), Color(0xFF071262)]),
+                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B3BE0), Color(0xFF2A1A1D)]),
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(color: kGold, width: 3),
                     boxShadow: [BoxShadow(color: kGold.withValues(alpha: .55), blurRadius: 36, spreadRadius: 2)],
@@ -143,7 +143,7 @@ class _WinCelebrationState extends State<WinCelebration> with TickerProviderStat
                         fit: BoxFit.scaleDown,
                         child: Container(
                         padding: const EdgeInsets.fromLTRB(10, 8, 20, 8),
-                        decoration: BoxDecoration(color: const Color(0xFF000B3A), borderRadius: BorderRadius.circular(40), border: Border.all(color: const Color(0xFF3A74FF), width: 1.5)),
+                        decoration: BoxDecoration(color: const Color(0xFF1A0B0D), borderRadius: BorderRadius.circular(40), border: Border.all(color: const Color(0xFFE3B04B), width: 1.5)),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           const Coin(size: 38),
                           const SizedBox(width: 10),

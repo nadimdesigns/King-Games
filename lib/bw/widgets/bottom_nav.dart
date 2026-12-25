@@ -16,7 +16,7 @@ class BwBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.bw;
+    final p = BwPalette.darkTheme; // the bottom bar looks the same in light and dark mode
     final pad = MediaQuery.paddingOf(context).bottom;
     final labels = [
       context.tr('Home', 'হোম'),
@@ -77,7 +77,7 @@ class _Item extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.bw;
+    final p = BwPalette.darkTheme; // the bottom bar looks the same in light and dark mode
     return BwTap(
       onTap: onTap,
       scale: .92,
@@ -121,7 +121,7 @@ class _Center extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.bw;
+    final p = BwPalette.darkTheme; // the bottom bar looks the same in light and dark mode
     return BwTap(
       onTap: onTap,
       scale: .94,
@@ -139,7 +139,7 @@ class _Center extends StatelessWidget {
           ),
           child: Container(
             alignment: Alignment.center,
-            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF06196E), Color(0xFF010E3B)])),
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4A1A1F), Color(0xFF1A0B0D)])),
             child: Floaty(amplitude: 1.5, period: const Duration(milliseconds: 2200), child: Image.asset('assets/bw/nav_wallet.png', width: 32, excludeFromSemantics: true)),
           ),
         )),

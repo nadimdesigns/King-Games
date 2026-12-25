@@ -102,9 +102,9 @@ class _Avatar extends StatelessWidget {
           width: 88,
           height: 88,
           padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: p.dark ? const [Color(0xFF39E27B), Color(0xFF0E9F4A)] : const [Color(0xFF6AA8FF), Color(0xFF1E5BFF)])),
+          decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: const [Color(0xFFFFE27A), Color(0xFFD08A10)])),
           child: Container(
-            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2B3A67), Color(0xFF0E1630)])),
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4A1A1F), Color(0xFF1E0E10)])),
             child: ClipOval(child: Align(alignment: const Alignment(0, 1.1), child: Icon(Icons.person_rounded, size: 78, color: Colors.white.withValues(alpha: .92)))),
           ),
         ),
@@ -133,7 +133,7 @@ class _VipPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFB650F7), Color(0xFF7A2BE0)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFB8323C), Color(0xFF6A1F26)]),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white.withValues(alpha: .5)),
       ),
@@ -195,7 +195,7 @@ class _MenuRow extends StatelessWidget {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(color: p.dark ? Colors.white.withValues(alpha: .08) : const Color(0xFF1B4FD8), shape: BoxShape.circle),
+            decoration: BoxDecoration(color: p.dark ? Colors.white.withValues(alpha: .08) : const Color(0xFF7A2228), shape: BoxShape.circle),
             child: Icon(icon, size: 20, color: p.dark ? p.gold : Colors.white),
           ),
           const SizedBox(width: 14),

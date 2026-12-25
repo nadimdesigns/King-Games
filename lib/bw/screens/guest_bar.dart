@@ -14,7 +14,7 @@ class GuestBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.bw;
+    final p = BwPalette.darkTheme; // the bottom bar looks the same in light and dark mode
     final pad = MediaQuery.paddingOf(context).bottom;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -57,7 +57,7 @@ class _Btn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.bw;
+    final p = BwPalette.darkTheme; // the bottom bar looks the same in light and dark mode
     return BwTap(
       onTap: onTap,
       child: Container(
@@ -71,7 +71,7 @@ class _Btn extends StatelessWidget {
                 boxShadow: [BoxShadow(color: p.primary.last.withValues(alpha: .45), blurRadius: 14, offset: const Offset(0, 5))],
               )
             : BoxDecoration(color: p.secondaryFill, borderRadius: BorderRadius.circular(25), border: Border.all(color: p.secondaryBorder, width: 1.4)),
-        child: Text(label, style: TextStyle(color: filled ? Colors.white : p.secondaryText, fontSize: 16.5, fontWeight: FontWeight.w700)),
+        child: Text(label, style: TextStyle(color: filled ? p.onPrimary : p.secondaryText, fontSize: 16.5, fontWeight: FontWeight.w700)),
       ),
     );
   }

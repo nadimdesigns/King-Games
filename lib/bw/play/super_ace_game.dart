@@ -757,7 +757,7 @@ class _Rules extends StatelessWidget {
     return PlayPanel(
       padding: const EdgeInsets.all(12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(context.tr('HOW TO PLAY', 'কীভাবে খেলবেন'), style: const TextStyle(color: Color(0xFF9FB0FF), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
+        Text(context.tr('HOW TO PLAY', 'কীভাবে খেলবেন'), style: const TextStyle(color: Color(0xFFD9C08F), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
         const SizedBox(height: 6),
         line('Match 3 or more of the same card on neighbouring reels, starting from the left. Every card in a reel counts: 1,024 ways to win.', 'বাঁ দিক থেকে পাশাপাশি রিলে একই কার্ড ৩টি বা বেশি মেলান। ১,০২৪ উপায়ে জেতা যায়।'),
         line('Winning cards disappear and new ones drop in. Each combo in a chain raises the multiplier: ×1 ×2 ×3 ×5.', 'জেতা কার্ড মিলিয়ে যায়, নতুন কার্ড পড়ে। প্রতি কম্বোতে মাল্টিপ্লায়ার বাড়ে: ×১ ×২ ×৩ ×৫।'),
@@ -765,7 +765,7 @@ class _Rules extends StatelessWidget {
         line('3 or more SCATTER coins anywhere give 10 free games with bigger multipliers: ×2 ×4 ×6 ×10.', 'যেকোনো জায়গায় ৩টি SCATTER কয়েন এলে ১০টি ফ্রি গেম, মাল্টিপ্লায়ার ×২ ×৪ ×৬ ×১০।'),
         line('BUY BONUS starts the free games straight away for $kBuyCostMultiple× your bet.', 'BUY BONUS দিয়ে বেটের $kBuyCostMultiple গুণ দামে সরাসরি ফ্রি গেম শুরু করুন।'),
         const SizedBox(height: 8),
-        Text(context.tr('PAYS PER WAY (× bet)  ·  3 / 4 / 5 cards', 'প্রতি ওয়ে পে (× বেট)  ·  ৩ / ৪ / ৫ কার্ড'), style: const TextStyle(color: Color(0xFF9FB0FF), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: .5)),
+        Text(context.tr('PAYS PER WAY (× bet)  ·  3 / 4 / 5 cards', 'প্রতি ওয়ে পে (× বেট)  ·  ৩ / ৪ / ৫ কার্ড'), style: const TextStyle(color: Color(0xFFD9C08F), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: .5)),
         const SizedBox(height: 6),
         Wrap(spacing: 18, runSpacing: 6, children: [
           for (var s = kNormalSymbols - 1; s >= 0; s--)

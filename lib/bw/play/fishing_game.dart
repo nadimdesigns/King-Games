@@ -241,11 +241,11 @@ class _FishingGameScreenState extends State<FishingGameScreen> with SingleTicker
         ),
         Container(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
-          decoration: const BoxDecoration(color: Color(0xFF020A3A), border: Border(top: BorderSide(color: kPlayBorder))),
+          decoration: const BoxDecoration(color: Color(0xFF1E1114), border: Border(top: BorderSide(color: kPlayBorder))),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             BetPicker(bets: bets, index: _betIdx, onChanged: (i) => setState(() => _betIdx = i)),
             const SizedBox(height: 4),
-            Text(context.tr('Tap the water to shoot — each shot costs your bet', 'পানিতে ট্যাপ করে গুলি করুন — প্রতি গুলিতে বেট কাটে'), style: const TextStyle(color: Color(0xFF9FB0FF), fontSize: 11.5)),
+            Text(context.tr('Tap the water to shoot — each shot costs your bet', 'পানিতে ট্যাপ করে গুলি করুন — প্রতি গুলিতে বেট কাটে'), style: const TextStyle(color: Color(0xFFD9C08F), fontSize: 11.5)),
           ]),
         ),
       ]),

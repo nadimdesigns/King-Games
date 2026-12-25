@@ -111,11 +111,11 @@ class _BalanceCard extends StatelessWidget {
             height: 42,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: p.dark ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF9B6BFF), Color(0xFF5B34D1)]) : null,
+              gradient: p.dark ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE27A), Color(0xFFE3A01A)]) : null,
               color: p.dark ? null : Colors.white,
               border: p.dark ? Border.all(color: Colors.white.withValues(alpha: .6)) : null,
             ),
-            child: Icon(Icons.add_rounded, size: 26, color: p.dark ? Colors.white : p.wallet.last),
+            child: Icon(Icons.add_rounded, size: 26, color: p.dark ? p.onPrimary : p.wallet.last),
           ),
         ),
       ]),

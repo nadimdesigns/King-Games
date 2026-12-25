@@ -175,7 +175,7 @@ class _RouletteGameScreenState extends State<RouletteGameScreen> with SingleTick
 
   @override
   Widget build(BuildContext context) {
-    const navy = Color(0xFF0E1D86);
+    const navy = Color(0xFF4A1A1F);
     final net = _lastReturn - _lastStake;
     final status = _spinning
         ? context.tr('No more bets…', 'আর বেট নয়…')
@@ -268,14 +268,14 @@ class _RouletteGameScreenState extends State<RouletteGameScreen> with SingleTick
                 ]),
                 const SizedBox(height: 8),
                 Text(context.tr('Number pays 35:1 · Red/Black, Odd/Even, 1-18/19-36 pay 1:1 · 0 loses outside bets', 'নম্বর ৩৫:১ · লাল/কালো, জোড়/বিজোড়, ১-১৮/১৯-৩৬ ১:১ · ০ এলে বাইরের বেট হারে'),
-                    textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF9FB0FF), fontSize: 10.5)),
+                    textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFD9C08F), fontSize: 10.5)),
               ]),
             ),
           ]),
         ),
         Container(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
-          decoration: const BoxDecoration(color: Color(0xFF020A3A), border: Border(top: BorderSide(color: kPlayBorder))),
+          decoration: const BoxDecoration(color: Color(0xFF1E1114), border: Border(top: BorderSide(color: kPlayBorder))),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
               Expanded(child: Text('${context.tr('On table', 'টেবিলে')}: ${groupInt(_staked)}', key: const ValueKey('rl_staked'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600))),

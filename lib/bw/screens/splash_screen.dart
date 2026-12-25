@@ -70,7 +70,7 @@ class _SplashScreenState extends State<SplashScreen>
         systemNavigationBarColor: Colors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF000F45),
+        backgroundColor: const Color(0xFF1E0F12),
         body: Stack(
           fit: StackFit.expand,
           children: [
@@ -80,9 +80,9 @@ class _SplashScreenState extends State<SplashScreen>
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0xFF031466),
-                    Color(0xFF000F45),
-                    Color(0xFF02082A),
+                    Color(0xFF4A1A1F),
+                    Color(0xFF1E0F12),
+                    Color(0xFF110B0D),
                   ],
                 ),
               ),

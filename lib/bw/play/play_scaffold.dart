@@ -9,9 +9,9 @@ import '../widgets/common.dart';
 import '../widgets/tap.dart';
 import 'play_wallet.dart';
 
-const kPlayBg = [Color(0xFF000F45), Color(0xFF030B2E)];
-const kPlayPanel = Color(0xFF071262);
-const kPlayBorder = Color(0xFF2A44D0);
+const kPlayBg = [Color(0xFF3A1519), Color(0xFF161315)];
+const kPlayPanel = Color(0xFF2A1A1D);
+const kPlayBorder = Color(0xFF8A6A3A);
 const kGold = Color(0xFFFFC21A);
 
 /// Common frame for every free-to-play game: dark casino backdrop, back button, title, play-coin balance and a "no real money" note.
@@ -47,7 +47,7 @@ class PlayScaffold extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8, top: 2),
               child: Text(
                 auth.signedIn ? context.tr('Free to play · play coins have no real value', 'ফ্রি গেম · প্লে কয়েনের কোনো আসল মূল্য নেই') : context.tr('Demo mode · no real coins or money', 'ডেমো মোড · কোনো আসল কয়েন বা টাকা নয়'),
-                style: const TextStyle(color: Color(0xFF9FB0FF), fontSize: 11),
+                style: const TextStyle(color: Color(0xFFD9C08F), fontSize: 11),
               ),
             ),
           ]),
@@ -94,7 +94,7 @@ class CoinPill extends StatelessWidget {
         child: Container(
           height: 36,
           padding: const EdgeInsets.fromLTRB(6, 0, 12, 0),
-          decoration: BoxDecoration(color: const Color(0xFF000B3A), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF3A74FF), width: 1.3)),
+          decoration: BoxDecoration(color: const Color(0xFF1A0B0D), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3B04B), width: 1.3)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Coin(size: 24),
             const SizedBox(width: 6),
@@ -106,7 +106,7 @@ class CoinPill extends StatelessWidget {
   }
 }
 
-/// Navy rounded panel used for the playing area of every game.
+/// Dark rounded panel used for the playing area of every game.
 class PlayPanel extends StatelessWidget {
   const PlayPanel({super.key, required this.child, this.padding = const EdgeInsets.all(12)});
   final Widget child;
@@ -134,7 +134,7 @@ class BetPicker extends StatelessWidget {
           child: Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF0E1D86), border: Border.all(color: kPlayBorder)),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF4A1A1F), border: Border.all(color: kPlayBorder)),
             child: Icon(i, color: enabled ? Colors.white : Colors.white38),
           ),
         );
@@ -143,7 +143,7 @@ class BetPicker extends StatelessWidget {
       SizedBox(
         width: 96,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(context.tr('BET', 'বেট'), style: const TextStyle(color: Color(0xFF9FB0FF), fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 1)),
+          Text(context.tr('BET', 'বেট'), style: const TextStyle(color: Color(0xFFD9C08F), fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 1)),
           Text(groupInt(bets[index]), key: const ValueKey('bet'), style: const TextStyle(color: kGold, fontSize: 20, fontWeight: FontWeight.w800, height: 1.1)),
         ]),
       ),
@@ -152,7 +152,7 @@ class BetPicker extends StatelessWidget {
   }
 }
 
-/// Big rounded action button (gold by default, navy outline when [secondary]). A null [onTap] greys it out.
+/// Big rounded action button (gold by default, gold outline when [secondary]). A null [onTap] greys it out.
 class PlayButton extends StatelessWidget {
   const PlayButton({super.key, required this.label, required this.onTap, this.height = 52, this.secondary = false});
   final String label;
@@ -174,7 +174,7 @@ class PlayButton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(height / 2),
             gradient: secondary ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE066), Color(0xFFFF9F1A)]),
-            color: secondary ? const Color(0xFF0E1D86) : null,
+            color: secondary ? const Color(0xFF4A1A1F) : null,
             border: Border.all(color: secondary ? kPlayBorder : const Color(0xFFFFF3B0), width: 1.4),
           ),
           child: Text(label, style: TextStyle(color: secondary ? Colors.white : const Color(0xFF3A2200), fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: .5)),

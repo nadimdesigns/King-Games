@@ -174,7 +174,7 @@ class _VideoPokerScreenState extends State<VideoPokerScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
             color: back ? null : Colors.white,
-            gradient: back ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A74FF), Color(0xFF14246B)]) : null,
+            gradient: back ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE3B04B), Color(0xFF14246B)]) : null,
             border: Border.all(color: held ? kGold : Colors.white70, width: held ? 3 : 1.4),
           ),
           child: back
@@ -212,7 +212,7 @@ class _VideoPokerScreenState extends State<VideoPokerScreen> {
                   decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), color: _result == e.key ? kGold.withValues(alpha: .25) : null),
                   child: Row(children: [
                     Expanded(child: Text(kPokerNames[e.key]!, style: TextStyle(color: _result == e.key ? kGold : Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600))),
-                    Text('×${e.value}', style: TextStyle(color: _result == e.key ? kGold : const Color(0xFF9FB0FF), fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    Text('×${e.value}', style: TextStyle(color: _result == e.key ? kGold : const Color(0xFFD9C08F), fontSize: 12.5, fontWeight: FontWeight.w700)),
                   ]),
                 ),
             ]),

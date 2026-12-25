@@ -149,7 +149,7 @@ class _ProviderGameScreenState extends State<ProviderGameScreen> {
           if (_error != null)
             Positioned.fill(
               child: ColoredBox(
-                color: const Color(0xFF0B1033),
+                color: const Color(0xFF1A0B0D),
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.all(28),

@@ -30,19 +30,20 @@ class BwCard extends StatelessWidget {
 
 /// Pill button with a gradient fill. `colors` defaults to the theme's primary gradient.
 class GradientButton extends StatelessWidget {
-  const GradientButton({super.key, required this.label, required this.onTap, this.icon, this.colors, this.height = 52, this.foreground = Colors.white, this.fontSize = 17});
+  const GradientButton({super.key, required this.label, required this.onTap, this.icon, this.colors, this.height = 52, this.foreground, this.fontSize = 17});
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
   final List<Color>? colors;
   final double height;
-  final Color foreground;
+  final Color? foreground; // null: the theme's onPrimary for the default gradient, white for a custom one
   final double fontSize;
 
   @override
   Widget build(BuildContext context) {
     final p = context.bw;
     final cs = colors ?? p.primary;
+    final fg = foreground ?? (colors == null ? p.onPrimary : Colors.white);
     return BwTap(
       onTap: onTap,
       child: Container(
@@ -55,8 +56,8 @@ class GradientButton extends StatelessWidget {
           boxShadow: [BoxShadow(color: cs.last.withValues(alpha: .45), blurRadius: 16, offset: const Offset(0, 6))],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) ...[Icon(icon, color: foreground, size: fontSize + 4), const SizedBox(width: 8)],
-          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(color: foreground, fontSize: fontSize, fontWeight: FontWeight.w700)))), // long (Bangla) labels shrink instead of overflowing
+          if (icon != null) ...[Icon(icon, color: fg, size: fontSize + 4), const SizedBox(width: 8)],
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(color: fg, fontSize: fontSize, fontWeight: FontWeight.w700)))), // long (Bangla) labels shrink instead of overflowing
         ]),
       ),
     );
@@ -107,10 +108,10 @@ class BalancePill extends StatelessWidget {
           height: 36,
           padding: const EdgeInsets.only(left: 9, right: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFF000B3A),
+            color: const Color(0xFF1A0B0D),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF3A74FF), width: 1.4),
-            boxShadow: const [BoxShadow(color: Color(0x663A74FF), blurRadius: 8)],
+            border: Border.all(color: const Color(0xFFE3B04B), width: 1.4),
+            boxShadow: const [BoxShadow(color: Color(0x66E3B04B), blurRadius: 8)],
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Image.asset('assets/bw/nav_wallet.png', width: 22, excludeFromSemantics: true),

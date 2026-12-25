@@ -15,7 +15,7 @@ const kSaMaroon = Color(0xFF0A3D30);
 const kSaName = 'Ace Royale';
 
 const _suitGlyph = ['♣', '♦', '♥', '♠'];
-const _suitColor = [Color(0xFF1F5FD0), Color(0xFFE8571E), Color(0xFFD7263D), Color(0xFF1A1A22)];
+const _suitColor = [Color(0xFFB8323C), Color(0xFFE8571E), Color(0xFFD7263D), Color(0xFF1A1A22)];
 
 /// Cream title lettering with a dark outline.
 class SaTitle extends StatelessWidget {
@@ -63,14 +63,14 @@ class SaCardFace extends StatelessWidget {
         ]);
       } else if (sym < 4) {
         bg = golden ? const [Color(0xFFFFF6BE), Color(0xFFFFB04A)] : const [Color(0xFFFFFFFF), Color(0xFFEAEFFC)];
-        border = golden ? const Color(0xFFFFA030) : const Color(0xFFC3CCE8);
+        border = golden ? const Color(0xFFFFA030) : const Color(0xFFE8D5B0);
         content = Center(child: Text(_suitGlyph[sym], style: TextStyle(color: _suitColor[sym], fontSize: h * .62, height: 1)));
       } else {
         final r = sym - 4; // 0 J, 1 Q, 2 K, 3 A
         bg = golden ? const [Color(0xFFFFF6BE), Color(0xFFFFB04A)] : const [Color(0xFFFFFFFF), Color(0xFFEAEFFC)];
-        border = golden ? const Color(0xFFFFA030) : const Color(0xFFC3CCE8);
+        border = golden ? const Color(0xFFFFA030) : const Color(0xFFE8D5B0);
         const letters = ['J', 'Q', 'K', 'A'];
-        const colors = [Color(0xFF1F5FD0), Color(0xFFD7263D), Color(0xFFC9302C), Color(0xFF1A1A22)];
+        const colors = [Color(0xFFB8323C), Color(0xFFD7263D), Color(0xFFC9302C), Color(0xFF1A1A22)];
         const figure = ['♞', '♛', '♚', '♠'];
         content = Stack(children: [
           Positioned(
