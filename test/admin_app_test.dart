@@ -359,7 +359,7 @@ void main() {
       await _phone(tester);
       langMode.value = LangMode.en;
       auth.signOut();
-      await tester.pumpWidget(const BetWin99App(splash: false));
+      await tester.pumpWidget(const BetWin999App(splash: false));
       await _settle(tester);
       final link = find.byKey(const ValueKey('staff_login'));
       await tester.ensureVisible(link);

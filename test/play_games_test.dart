@@ -300,7 +300,7 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       auth.signOut();
-      await tester.pumpWidget(const BetWin99App());
+      await tester.pumpWidget(const BetWin999App());
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(SplashScreen), findsOneWidget);
       expect(find.text('PLAY · ENJOY · WIN'), findsOneWidget);

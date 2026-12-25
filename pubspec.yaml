@@ -1,5 +1,5 @@
 name: schoolzee_flutter
-description: "KING GAMES"
+description: "BetWin999"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -70,7 +70,7 @@ flutter:
     - family: Comfortaa
       fonts:
         - asset: assets/fonts/Comfortaa.ttf
-    # BetWin99 UI: Poppins for Latin, Hind Siliguri for Bengali and the taka sign (both SIL OFL).
+    # BetWin999 UI: Poppins for Latin, Hind Siliguri for Bengali and the taka sign (both SIL OFL).
     - family: Poppins
       fonts:
         - asset: assets/fonts/poppins/Poppins-400.ttf

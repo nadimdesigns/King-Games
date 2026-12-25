@@ -157,7 +157,7 @@ class _Header extends StatelessWidget {
             child: Row(children: [
               BwTap(onTap: () => showSettingsSheet(context), child: const SizedBox(width: 36, height: 48, child: Center(child: _Burger()))),
               const SizedBox(width: 4),
-              Expanded(child: Align(alignment: Alignment.centerLeft, child: const BwLogo(width: 80, float: true))),
+              Expanded(child: Align(alignment: Alignment.centerLeft, child: const BwLogo(width: 68, float: true))),
               ListenableBuilder(listenable: auth, builder: (context, _) => auth.signedIn ? BalancePill(onPlus: onDeposit) : const _DemoPill()),
               const SizedBox(width: 8),
               Container(width: 1, height: 42, color: Colors.white.withValues(alpha: .18)),

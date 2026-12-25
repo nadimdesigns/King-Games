@@ -9,5 +9,5 @@ void main() {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   Sfx.init();
-  runApp(const BetWin99App());
+  runApp(const BetWin999App());
 }

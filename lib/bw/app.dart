@@ -7,17 +7,17 @@ import 'screens/splash_screen.dart';
 import 'state.dart';
 import 'theme/theme.dart';
 
-/// BetWin99: a gaming-lobby UI in light and dark mode. UI only: sample data, no backend, no real payments.
-class BetWin99App extends StatefulWidget {
+/// BetWin999: a gaming-lobby UI in light and dark mode. UI only: sample data, no backend, no real payments.
+class BetWin999App extends StatefulWidget {
   /// [splash] = false skips the animated launch screen (tests).
-  const BetWin99App({super.key, this.splash = true});
+  const BetWin999App({super.key, this.splash = true});
   final bool splash;
 
   @override
-  State<BetWin99App> createState() => _BetWin99AppState();
+  State<BetWin999App> createState() => _BetWin999AppState();
 }
 
-class _BetWin99AppState extends State<BetWin99App> {
+class _BetWin999AppState extends State<BetWin999App> {
   late bool _booting = widget.splash;
 
   @override
@@ -34,7 +34,7 @@ class _BetWin99AppState extends State<BetWin99App> {
         valueListenable: bwThemeMode,
         builder: (context, mode, _) => MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'KING GAMES',
+          title: 'BetWin999',
           themeMode: mode,
           theme: buildBwTheme(Brightness.light),
           darkTheme: buildBwTheme(Brightness.dark),

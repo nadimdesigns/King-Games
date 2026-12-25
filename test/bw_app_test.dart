@@ -24,7 +24,7 @@ Future<void> _pump(WidgetTester tester, {ThemeMode mode = ThemeMode.light}) asyn
   langMode.value = LangMode.design;
   auth.signOut();
   wallet.reset();
-  await tester.pumpWidget(const BetWin99App(splash: false));
+  await tester.pumpWidget(const BetWin999App(splash: false));
   await _settle(tester);
 }
 

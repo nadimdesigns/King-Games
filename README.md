@@ -1,4 +1,4 @@
-# KING GAMES: gaming app UI (Flutter)
+# BetWin999: gaming app UI (Flutter)
 
 A UI-only Flutter app for a gaming / casino lobby, in **light and dark mode**. Everything runs on sample data: no backend, no accounts,
 **no real payments**. Sign-in accepts any details and Deposit / Withdraw only change an in-memory demo balance.

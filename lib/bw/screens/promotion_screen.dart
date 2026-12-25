@@ -22,7 +22,7 @@ class _PromotionScreenState extends State<PromotionScreen> {
   Widget build(BuildContext context) {
     final p = context.bw;
     final promos = <_Promo>[
-      _Promo('welcome', context.tr('Welcome Gift', 'ওয়েলকাম গিফট'), context.tr('A ৳100 bonus for joining BetWin99.', 'BetWin99-এ যোগ দেওয়ার জন্য ৳১০০ বোনাস।'), '🎁', const [Color(0xFFB650F7), Color(0xFF5B1FD8)], 100),
+      _Promo('welcome', context.tr('Welcome Gift', 'ওয়েলকাম গিফট'), context.tr('A ৳100 bonus for joining BetWin999.', 'BetWin999-এ যোগ দেওয়ার জন্য ৳১০০ বোনাস।'), '🎁', const [Color(0xFFB650F7), Color(0xFF5B1FD8)], 100),
       _Promo('weekend', context.tr('Weekend Reload', 'উইকেন্ড রিলোড'), context.tr('Claim ৳200 extra every weekend.', 'প্রতি সপ্তাহান্তে ৳২০০ অতিরিক্ত।'), '🔥', const [Color(0xFFFF8A1F), Color(0xFFD7263D)], 200),
       _Promo('refer', context.tr('Refer & Earn', 'রেফার করুন ও আয় করুন'), context.tr('Invite friends and earn on every one who plays.', 'বন্ধুদের আমন্ত্রণ জানান, প্রতিজনের জন্য আয় করুন।'), '🤝', const [Color(0xFF22C55E), Color(0xFF0B6B3A)], 0),
     ];

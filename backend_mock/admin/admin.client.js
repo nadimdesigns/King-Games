@@ -1,5 +1,5 @@
 'use strict';
-// KING GAMES admin panel. No dependencies. Everything that came from the server is inserted with textContent, never as HTML.
+// BetWin999 admin panel. No dependencies. Everything that came from the server is inserted with textContent, never as HTML.
 (() => {
   const app = document.getElementById('app');
   const KEY = 'king_admin_token';

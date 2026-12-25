@@ -49,7 +49,7 @@ class CrownPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
-/// The BetWin99 phoenix emblem. Design space is 200 x 170.
+/// The BetWin999 phoenix emblem. Design space is 200 x 170.
 class PhoenixPainter extends CustomPainter {
   const PhoenixPainter({this.glow = true});
   final bool glow;

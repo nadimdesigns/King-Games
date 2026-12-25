@@ -205,7 +205,7 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       langMode.value = LangMode.en;
-      await tester.pumpWidget(const BetWin99App(splash: false));
+      await tester.pumpWidget(const BetWin999App(splash: false));
       await _settle(tester);
     }
 
