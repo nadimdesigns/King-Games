@@ -7,6 +7,9 @@ import '../theme/palette.dart';
 import '../widgets/tap.dart';
 import 'sheets.dart';
 
+/// Text of the patch test line under "Staff login".
+const kPatchNote = 'Updated by Shorebird patch 1';
+
 /// Replaces the bottom navigation while nobody is signed in: two full-width buttons (Sign in / Sign up).
 /// Guests can still open the lobby and play every game in demo mode (free play coins, no real money).
 class GuestBar extends StatelessWidget {
@@ -43,6 +46,8 @@ class GuestBar extends StatelessWidget {
             onTap: () => AdminEntry.open(context),
             child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: Text(context.tr('Staff login', 'স্টাফ লগইন'), style: TextStyle(color: p.textDim, fontSize: 11, decoration: TextDecoration.underline))),
           ),
+          // Shows that the Shorebird patch arrived (the first release, 1.0.0+1, does not have this line). Remove after the test.
+          Text(kPatchNote, key: const ValueKey('patch_note'), style: TextStyle(color: p.textDim.withValues(alpha: .7), fontSize: 10)),
         ]),
       ),
     );
