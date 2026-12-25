@@ -5,26 +5,38 @@
 //   1. YOUR backend  : GET /v1/games, POST /v1/games/launch, GET /v1/wallet   (called by the Flutter app, Bearer token)
 //   2. THE PROVIDER  : /demo-game/:id (a page standing in for the game) which calls the seamless-wallet endpoints
 //                      POST /provider/wallet/{balance,bet,win,rollback}       (called by the provider, HMAC signed)
+//   3. ADMIN PANEL   : http://localhost:8787/admin  (see admin.js; login admin / admin123 unless ADMIN_USER / ADMIN_PASS are set)
 //
 // Real providers differ in field names and signing details; replace the bodies, keep the shape.
 // The secret below is a development placeholder. In production it lives in the backend's environment, never in the app.
 const http = require('http');
 const crypto = require('crypto');
 const { URL } = require('url');
+const admin = require('./admin');
 
 const PORT = Number(process.env.PORT || 8787);
 const PROVIDER_SECRET = process.env.PROVIDER_SECRET || 'dev-only-change-me';
 const APP_TOKEN = process.env.APP_TOKEN || 'demo-token'; // a ready-made token for the demo user, handy for curl
 
 const GAMES = [
-  { id: 'demo_slot', name: 'Demo Slot', category: 'slots', provider: 'mock' },
-  { id: 'demo_fishing', name: 'Demo Fishing', category: 'fishing', provider: 'mock' },
-  { id: 'demo_cards', name: 'Demo Cards', category: 'table', provider: 'mock' },
+  { id: 'demo_slot', name: 'Demo Slot', category: 'slots', provider: 'mock', enabled: true },
+  { id: 'demo_fishing', name: 'Demo Fishing', category: 'fishing', provider: 'mock', enabled: true },
+  { id: 'demo_cards', name: 'Demo Cards', category: 'table', provider: 'mock', enabled: true },
 ];
+const publicGame = ({ enabled, ...g }) => g; // the app never sees the admin flag
+const settings = { maintenance: false };
+const ledger = []; // every change to a balance, oldest first. balance == sum of the signed rows of that player
+const audit = []; // every admin action
+const SIGNED = { bet: -1, win: 1, rollback: 1, adjust: 1, bonus: 1 };
+function record(e) {
+  const row = { id: ledger.length + 1, ts: Date.now(), gameId: '', sessionId: '', note: '', by: '', ...e };
+  ledger.push(row);
+  return row;
+}
 
 // ---- in-memory "database" ----
-const wallets = { 'player-1': 1000.0 };
-const users = new Map(); // phone -> { id, name, salt, hash }
+const wallets = {}; // playerId -> balance (addUser creates the wallet and writes the opening ledger row)
+const users = new Map(); // phone -> { id, name, salt, hash, createdAt, banned, banReason, lastLogin }
 const tokens = new Map(); // bearer token -> playerId
 const fails = new Map(); // phone -> { count, until }  (login throttling)
 let nextId = 2;
@@ -32,8 +44,11 @@ let nextId = 2;
 function hashPassword(password, salt) { return crypto.scryptSync(password, salt, 32).toString('hex'); }
 function addUser(phone, name, password, id) {
   const salt = crypto.randomBytes(16).toString('hex');
-  users.set(phone, { id, name, salt, hash: hashPassword(password, salt) });
-  if (wallets[id] === undefined) wallets[id] = 1000.0;
+  users.set(phone, { id, name, salt, hash: hashPassword(password, salt), createdAt: Date.now(), banned: false, banReason: '', lastLogin: null });
+  if (wallets[id] === undefined) {
+    wallets[id] = 1000.0;
+    record({ playerId: id, type: 'bonus', amount: 1000, balanceAfter: 1000, note: 'signup play coins' });
+  }
 }
 addUser('01700000000', 'Demo Player', 'demo123', 'player-1');
 tokens.set(APP_TOKEN, 'player-1');
@@ -71,7 +86,7 @@ function providerCall(req, res, raw, handler) {
   const s = sessions.get(body.sessionId);
   if (!s || s.expiresAt < Date.now()) return send(res, 401, { status: 'BAD_SESSION' });
   if (body.txnId && txns.has(body.txnId)) return send(res, 200, txns.get(body.txnId)); // replay: same answer, no second change
-  const out = handler(s.playerId, body);
+  const out = handler(s.playerId, body, s);
   if (body.txnId && out.status === 'OK') txns.set(body.txnId, out);
   send(res, 200, out);
 }
@@ -103,7 +118,9 @@ const server = http.createServer(async (req, res) => {
         fails.set(phone, { count: n, until: Date.now() + 60 * 1000 });
         return send(res, 401, { error: 'invalid credentials' });
       }
+      if (u.banned) return send(res, 403, { error: 'banned' });
       fails.delete(phone);
+      u.lastLogin = Date.now();
       return send(res, 200, { token: newToken(u.id), name: u.name, id: u.id });
     }
     if (path === '/v1/me' && req.method === 'GET') {
@@ -119,7 +136,8 @@ const server = http.createServer(async (req, res) => {
     // ---------- app-facing ----------
     if (path === '/v1/games' && req.method === 'GET') {
       if (!appAuth(req)) return send(res, 401, { error: 'unauthorized' });
-      return send(res, 200, { games: GAMES });
+      if (settings.maintenance) return send(res, 503, { error: 'maintenance' });
+      return send(res, 200, { games: GAMES.filter((g) => g.enabled).map(publicGame) });
     }
     if (path === '/v1/wallet' && req.method === 'GET') {
       const p = appAuth(req);
@@ -130,7 +148,9 @@ const server = http.createServer(async (req, res) => {
       const p = appAuth(req);
       if (!p) return send(res, 401, { error: 'unauthorized' });
       const body = JSON.parse((await readBody(req)) || '{}');
-      if (!GAMES.some((g) => g.id === body.gameId)) return send(res, 404, { error: 'unknown game' });
+      const game = GAMES.find((g) => g.id === body.gameId);
+      if (!game) return send(res, 404, { error: 'unknown game' });
+      if (settings.maintenance || !game.enabled) return send(res, 503, { error: 'maintenance' });
       if (wallets[p] <= 0) return send(res, 402, { error: 'insufficient funds' });
       const sessionId = crypto.randomUUID();
       const expiresAt = Date.now() + 5 * 60 * 1000;
@@ -142,20 +162,27 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { url: gameUrl, sessionId, expiresAt: new Date(expiresAt).toISOString(), orientation: 'portrait' });
     }
 
+    // ---------- admin panel ----------
+    if (path === '/admin' || path.startsWith('/admin/')) {
+      if (await admin.handle(ctx, req, res, url)) return;
+    }
+
     // ---------- provider-facing (seamless wallet) ----------
     if (path.startsWith('/provider/wallet/') && req.method === 'POST') {
       const raw = await readBody(req);
       const op = path.split('/').pop();
-      return providerCall(req, res, raw, (player, b) => {
+      return providerCall(req, res, raw, (player, b, sess) => {
         const amount = Number(b.amount || 0);
         if (op === 'balance') return { status: 'OK', balance: wallets[player] };
-        if (!(amount >= 0)) return { status: 'BAD_AMOUNT' };
+        if (!(amount >= 0) || !Number.isFinite(amount)) return { status: 'BAD_AMOUNT' };
         if (op === 'bet') {
+          if (userById(player).banned) return { status: 'PLAYER_BLOCKED' };
           if (wallets[player] < amount) return { status: 'INSUFFICIENT_FUNDS', balance: wallets[player] };
           wallets[player] = round(wallets[player] - amount);
         } else if (op === 'win' || op === 'rollback') {
           wallets[player] = round(wallets[player] + amount); // rollback gives a bet back
         } else return { status: 'UNKNOWN_OP' };
+        record({ playerId: player, type: op, amount, balanceAfter: wallets[player], gameId: sess.gameId, sessionId: b.sessionId, note: b.txnId || '' });
         return { status: 'OK', balance: wallets[player] };
       });
     }
@@ -173,6 +200,9 @@ const server = http.createServer(async (req, res) => {
 });
 
 const round = (n) => Math.round(n * 100) / 100;
+
+// Everything the admin module may touch.
+const ctx = { users, wallets, tokens, sessions, ledger, audit, settings, games: GAMES, publicGame, SIGNED, record, userById, hashPassword, send, readBody, round, normPhone, fails };
 
 function demoPage(url) {
   const session = url.searchParams.get('session') || '';
@@ -201,4 +231,10 @@ refresh();
 </script>`;
 }
 
-server.listen(PORT, () => console.log(`mock backend on http://0.0.0.0:${PORT}  (app token: ${APP_TOKEN})`));
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`mock backend on http://0.0.0.0:${PORT}  (app token: ${APP_TOKEN})`);
+    console.log(`admin panel:  http://localhost:${PORT}/admin  (user ${admin.ADMIN_USER}${admin.usingDefaultPassword ? ', DEFAULT password admin123: development only!' : ''})`);
+  });
+}
+module.exports = { server, ctx };

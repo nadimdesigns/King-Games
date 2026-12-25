@@ -102,6 +102,7 @@ void main() {
       }
 
       expect(await run(401, (s) => s.login(phone: '1', password: 'x')), AuthError.invalidCredentials);
+      expect(await run(403, (s) => s.login(phone: '1', password: 'x')), AuthError.accountBanned);
       expect(await run(429, (s) => s.login(phone: '1', password: 'x')), AuthError.tooManyAttempts);
       expect(await run(409, (s) => s.register(name: 'a', phone: '1', password: 'x')), AuthError.phoneTaken);
       expect(await run(400, (s) => s.register(name: 'a', phone: '1', password: 'x')), AuthError.invalidInput);
@@ -234,6 +235,14 @@ void main() {
       expect(find.byKey(const ValueKey('auth_error')), findsOneWidget);
       expect(find.text('Wrong phone number or password'), findsOneWidget);
       expect(GameProviderHub.sessionToken, isNull);
+    });
+
+    testWidgets('a suspended account sees why and is not signed in', (tester) async {
+      fake.failWith = const AuthException(AuthError.accountBanned);
+      await pumpApp(tester);
+      await fillAndSubmit(tester);
+      expect(auth.signedIn, isFalse);
+      expect(find.text('This account has been suspended. Contact support.'), findsOneWidget);
     });
 
     testWidgets('registering passes the name and phone', (tester) async {

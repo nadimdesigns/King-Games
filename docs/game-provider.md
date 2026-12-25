@@ -85,10 +85,38 @@ The provider calls your backend for every bet and win; **your** database holds t
 
 Real providers use their own field names and signing scheme; change the bodies, keep the shape.
 
+## Admin panel
+
+`backend_mock` also serves a web admin panel: `http://localhost:8787/admin` (user `admin`, password `admin123`; set `ADMIN_USER` /
+`ADMIN_PASS` to change them, and never keep the default anywhere real).
+
+| Page | What it does |
+| --- | --- |
+| Dashboard | users, online, banned, balances, rounds, staked, paid, operator result, RTP, 7-day chart, per-game table |
+| Users | search, open a player: balance, totals, recent activity |
+| (user) Adjust balance | add or remove coins; amount and a written reason are required, balance cannot go below zero |
+| (user) Ban / unban | a ban signs the player out at once (app tokens and open game sessions are revoked) and blocks login (HTTP 403) |
+| Transactions | every bet, win, rollback, adjustment and bonus; filter by type / player / game; CSV export (formula-safe) |
+| Games | switch a game off: it disappears from the app and cannot be launched |
+| Audit log | who did what and when (logins, adjustments, bans, game and maintenance switches) |
+| Settings | maintenance mode: the app shows "under maintenance" instead of opening games; logins still work |
+
+How it ties to the app: a banned login returns 403 and the app says the account is suspended; a disabled game or maintenance returns
+503 and the app shows its maintenance message.
+
+Built-in safeguards worth keeping in the real thing: separate admin credentials and tokens (a player token never works on `/admin`),
+login throttling, a strict content-security-policy (no inline script or style, nothing from other hosts), every server value shown as
+text and never as HTML, every state change written to the audit log, and a ledger whose rows add up to each balance
+(`node --test backend_mock/server.test.js` checks that).
+
+A real admin also needs a database, roles (support can look, finance can adjust), two-factor login, an IP allow-list and approval for
+large adjustments.
+
 ## Try it end to end without a provider
 
 ```
-node backend_mock/server.js          # port 8787, app token "demo-token"
+node backend_mock/server.js          # port 8787, app token "demo-token", admin panel at /admin
+node --test backend_mock/server.test.js   # the backend's own tests
 ```
 
 It serves login (demo user `01700000000` / `demo123`, or register your own), the three app calls plus a stand-in game page that places signed bets through the seamless-wallet endpoints.

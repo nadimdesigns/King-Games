@@ -287,6 +287,8 @@ class _AuthFormState extends State<_AuthForm> {
     switch (e.error) {
       case AuthError.invalidCredentials:
         return context.tr('Wrong phone number or password', 'ফোন নম্বর বা পাসওয়ার্ড ভুল');
+      case AuthError.accountBanned:
+        return context.tr('This account has been suspended. Contact support.', 'এই অ্যাকাউন্ট স্থগিত করা হয়েছে। সাপোর্টের সাথে যোগাযোগ করুন।');
       case AuthError.phoneTaken:
         return context.tr('This phone number already has an account', 'এই ফোন নম্বরে অ্যাকাউন্ট আছে');
       case AuthError.tooManyAttempts:

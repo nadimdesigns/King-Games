@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 
 /// Sign-in against the app's own backend. The result is a session token for THAT backend; it is not a provider key.
 
-enum AuthError { invalidCredentials, phoneTaken, tooManyAttempts, invalidInput, unauthorized, network, unknown }
+enum AuthError { invalidCredentials, accountBanned, phoneTaken, tooManyAttempts, invalidInput, unauthorized, network, unknown }
 
 class AuthException implements Exception {
   const AuthException(this.error, [this.message = '']);
@@ -56,7 +56,7 @@ class LocalAuthService implements AuthService {
 }
 
 /// Contract (JSON):
-///   POST {base}/auth/login     <- {"phone","password"}          -> {"token","name","id"}   401 wrong, 429 too many tries
+///   POST {base}/auth/login     <- {"phone","password"}          -> {"token","name","id"}   401 wrong, 403 banned, 429 too many tries
 ///   POST {base}/auth/register  <- {"name","phone","password"}   -> {"token","name","id"}   409 phone taken, 400 bad input
 ///   GET  {base}/me             (Bearer)                          -> {"name","id"}           401 token not valid
 ///   POST {base}/auth/logout    (Bearer)                          -> 200/204
@@ -92,6 +92,8 @@ class HttpAuthService implements AuthService {
         throw const AuthException(AuthError.invalidInput);
       case 401:
         throw AuthException(login ? AuthError.invalidCredentials : AuthError.unauthorized);
+      case 403:
+        throw const AuthException(AuthError.accountBanned);
       case 409:
         throw const AuthException(AuthError.phoneTaken);
       case 429:
