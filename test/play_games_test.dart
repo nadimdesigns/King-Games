@@ -12,9 +12,12 @@ import 'package:schoolzee_flutter/bw/screens/splash_screen.dart';
 import 'package:schoolzee_flutter/bw/state.dart';
 import 'package:schoolzee_flutter/bw/play/fishing_game.dart';
 import 'package:schoolzee_flutter/bw/play/play_registry.dart';
+import 'package:schoolzee_flutter/bw/play/play_scaffold.dart';
 import 'package:schoolzee_flutter/bw/play/play_wallet.dart';
 import 'package:schoolzee_flutter/bw/play/roulette_game.dart';
 import 'package:schoolzee_flutter/bw/play/slot_game.dart';
+import 'package:schoolzee_flutter/bw/play/super_ace_engine.dart';
+import 'package:schoolzee_flutter/bw/play/super_ace_game.dart';
 import 'package:schoolzee_flutter/bw/play/video_poker.dart';
 import 'package:schoolzee_flutter/bw/theme/theme.dart';
 
@@ -306,6 +309,74 @@ void main() {
       await tester.pump(const Duration(milliseconds: 800)); // cross-fade
       expect(find.byType(SplashScreen), findsNothing);
       expect(find.text('Login'), findsOneWidget);
+    });
+  });
+
+  group('Super Ace', () {
+    test('registry opens the card slot for super_ace only', () {
+      expect(playScreenFor(gameById('super_ace')), isA<SuperAceScreen>());
+      expect(playScreenFor(gameById('mega_ace')), isA<SlotGameScreen>());
+    });
+
+    Future<void> playOut(WidgetTester tester) async {
+      for (var i = 0; i < 2400; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        final b = tester.widget<PlayButton>(find.byKey(const ValueKey('sa_spin')));
+        if (b.onTap != null) return;
+      }
+      fail('the spin never finished');
+    }
+
+    /// The screen draws its starting board from the engine first, then the paid spin: replay exactly that to know what it will pay.
+    SpinSession expectedFor(int seed) {
+      final e = SuperAceEngine(Random(seed));
+      e.freshGrid();
+      return playSession(e, 20);
+    }
+
+    Future<void> spinAndCheck(WidgetTester tester, int seed) async {
+      final expected = expectedFor(seed);
+      await _show(tester, SuperAceScreen(game: gameById('super_ace'), rng: Random(seed)));
+      expect(find.byKey(const ValueKey('sa_board')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('sa_spin')));
+      await tester.pump();
+      expect(playWallet.coins, 9980); // the bet is taken at once
+      await playOut(tester);
+      await _drain(tester);
+      await playOut(tester);
+      expect(playWallet.coins, 9980 + expected.total);
+      expect(find.byKey(const ValueKey('sa_board')), findsOneWidget);
+    }
+
+    testWidgets('a winning spin plays out card by card and pays exactly what the engine says', (tester) async {
+      var seed = 1;
+      while (true) {
+        final s = expectedFor(seed);
+        if (!s.main.triggersFree && s.total > 0 && s.main.steps.length >= 3) break;
+        seed++;
+      }
+      await spinAndCheck(tester, seed);
+    });
+
+    testWidgets('a free-spins spin shows the banner, runs every free spin and pays in full', (tester) async {
+      var seed = 1;
+      while (!expectedFor(seed).main.triggersFree) {
+        seed++;
+      }
+      await _show(tester, SuperAceScreen(game: gameById('super_ace'), rng: Random(seed)));
+      final expected = expectedFor(seed);
+      await tester.tap(find.byKey(const ValueKey('sa_spin')));
+      var sawBanner = false, sawRibbon = false;
+      for (var i = 0; i < 4000; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        if (find.byKey(const ValueKey('sa_banner')).evaluate().isNotEmpty) sawBanner = true;
+        if (find.textContaining('FREE SPIN ').evaluate().isNotEmpty) sawRibbon = true;
+        if (tester.widget<PlayButton>(find.byKey(const ValueKey('sa_spin'))).onTap != null) break;
+      }
+      await _drain(tester);
+      expect(sawBanner, isTrue);
+      expect(sawRibbon, isTrue);
+      expect(playWallet.coins, 10000 - 20 + expected.total);
     });
   });
 }
