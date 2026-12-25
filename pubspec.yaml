@@ -66,6 +66,7 @@ flutter:
     - assets/app_icon.png
     - assets/bw/
     - assets/sfx/
+    - shorebird.yaml
   fonts:
     - family: Comfortaa
       fonts:
