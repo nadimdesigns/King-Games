@@ -134,8 +134,8 @@ class BalancePill extends StatelessWidget {
   }
 }
 
-void showToast(BuildContext context, String message) {
+void showToast(BuildContext context, String message, {Duration duration = const Duration(seconds: 2)}) {
   final m = ScaffoldMessenger.of(context);
   m.hideCurrentSnackBar();
-  m.showSnackBar(SnackBar(content: Text(message), duration: const Duration(seconds: 2)));
+  m.showSnackBar(SnackBar(content: Text(message), duration: duration));
 }

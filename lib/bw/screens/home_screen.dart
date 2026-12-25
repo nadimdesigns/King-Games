@@ -15,7 +15,9 @@ import '../widgets/background.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import '../widgets/tap.dart';
+import '../updates/patch_service.dart';
 import 'games_screen.dart';
+import 'guest_bar.dart';
 import 'referral_screen.dart';
 import 'sheets.dart';
 
@@ -48,6 +50,31 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       }).toList();
 
+  /// Pull down on Home: fetch the newest Shorebird patch now. It runs after the app is closed completely and opened again.
+  Future<void> _checkForUpdate() async {
+    final r = await patchService.checkAndDownload();
+    if (!mounted) return;
+    final String msg;
+    var long = false;
+    switch (r.check) {
+      case PatchCheck.downloaded:
+        long = true;
+        msg = context.tr(
+          'New update downloaded${r.next == null ? '' : ' (patch ${r.next})'}. Close the app completely and open it again to use it.',
+          'নতুন আপডেট ডাউনলোড হয়েছে${r.next == null ? '' : ' (প্যাচ ${r.next})'}। ব্যবহার করতে অ্যাপ পুরোপুরি বন্ধ করে আবার খুলুন।',
+        );
+      case PatchCheck.upToDate:
+        msg = r.current == null
+            ? context.tr('You have the latest version.', 'আপনার কাছে সর্বশেষ ভার্সন আছে।')
+            : context.tr('You have the latest version (patch ${r.current}).', 'আপনার কাছে সর্বশেষ ভার্সন আছে (প্যাচ ${r.current})।');
+      case PatchCheck.unavailable:
+        msg = context.tr('Updates only work in the installed release app.', 'আপডেট শুধু ইনস্টল করা রিলিজ অ্যাপে কাজ করে।');
+      case PatchCheck.failed:
+        msg = context.tr('Could not check for updates. Check your internet and try again.', 'আপডেট দেখা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+    }
+    showToast(context, msg, duration: Duration(seconds: long ? 6 : 3));
+  }
+
   void _allGames() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GamesScreen()));
 
   @override
@@ -60,7 +87,12 @@ class _HomeScreenState extends State<HomeScreen> {
           valueListenable: favorites,
           builder: (context, favs, _) {
             final games = _games(favs);
-            return CustomScrollView(slivers: [
+            return RefreshIndicator(
+              key: const ValueKey('home_refresh'),
+              color: const Color(0xFFE3A01A),
+              backgroundColor: const Color(0xFF1A0D10),
+              onRefresh: _checkForUpdate,
+              child: CustomScrollView(slivers: [
               SliverToBoxAdapter(child: _Header(onDeposit: () => showAmountSheet(context, TxType.deposit))),
               SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(_kPad, 4, _kPad, 0), child: Reveal(child: const PromoCarousel()))),
               const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0), child: Reveal(index: 1, child: JackpotPanel()))),
@@ -127,7 +159,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-            ]);
+              SliverToBoxAdapter(
+                child: ListenableBuilder(
+                  listenable: auth,
+                  builder: (context, _) => auth.signedIn ? Padding(padding: const EdgeInsets.only(bottom: 110), child: Center(child: PatchLabel(color: p.textDim))) : const SizedBox(height: 0),
+                ),
+              ),
+            ]),
+            );
           },
         ),
       ),

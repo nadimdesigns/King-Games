@@ -1,14 +1,14 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../admin/admin_screens.dart';
 import '../i18n.dart';
 import '../state.dart';
+import '../updates/patch_service.dart';
 import '../theme/palette.dart';
 import '../widgets/tap.dart';
 import 'sheets.dart';
-
-/// Text of the patch test line under "Staff login".
-const kPatchNote = 'Updated by Shorebird patch 1';
 
 /// Replaces the bottom navigation while nobody is signed in: two full-width buttons (Sign in / Sign up).
 /// Guests can still open the lobby and play every game in demo mode (free play coins, no real money).
@@ -46,8 +46,7 @@ class GuestBar extends StatelessWidget {
             onTap: () => AdminEntry.open(context),
             child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: Text(context.tr('Staff login', 'স্টাফ লগইন'), style: TextStyle(color: p.textDim, fontSize: 11, decoration: TextDecoration.underline))),
           ),
-          // Shows that the Shorebird patch arrived (the first release, 1.0.0+1, does not have this line). Remove after the test.
-          Text(kPatchNote, key: const ValueKey('patch_note'), style: TextStyle(color: p.textDim.withValues(alpha: .7), fontSize: 10)),
+          const PatchLabel(),
         ]),
       ),
     );
@@ -79,5 +78,42 @@ class _Btn extends StatelessWidget {
         child: Text(label, style: TextStyle(color: filled ? p.onPrimary : p.secondaryText, fontSize: 16.5, fontWeight: FontWeight.w700)),
       ),
     );
+  }
+}
+
+/// "Patch 2 · pull down on Home to update": which over-the-air patch is running. Hidden in builds that have no updater.
+class PatchLabel extends StatefulWidget {
+  const PatchLabel({super.key, this.color});
+  final Color? color;
+  @override
+  State<PatchLabel> createState() => _PatchLabelState();
+}
+
+class _PatchLabelState extends State<PatchLabel> {
+  @override
+  void initState() {
+    super.initState();
+    patchService.addListener(_changed);
+    if (!patchService.loaded) unawaited(patchService.load());
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    patchService.removeListener(_changed);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!patchService.loaded || !patchService.available) return const SizedBox.shrink();
+    final n = patchService.currentPatch;
+    final text = n == null
+        ? context.tr('No patch yet · pull down on Home to check for updates', 'এখনও কোনো প্যাচ নেই · আপডেট দেখতে হোমে নিচে টানুন')
+        : context.tr('Patch $n · pull down on Home to check for updates', 'প্যাচ $n · আপডেট দেখতে হোমে নিচে টানুন');
+    return Text(text, key: const ValueKey('patch_note'), textAlign: TextAlign.center, style: TextStyle(color: widget.color ?? BwPalette.darkTheme.textDim.withValues(alpha: .75), fontSize: 10));
   }
 }
