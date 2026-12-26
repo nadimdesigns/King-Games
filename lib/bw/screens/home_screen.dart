@@ -249,6 +249,27 @@ class _Header extends StatelessWidget {
               const SizedBox(width: 8),
               Container(width: 1, height: 42, color: Colors.white.withValues(alpha: .18)),
               BwTap(
+                key: const ValueKey('home_profile'),
+                onTap: () => currentTab.value = 2,
+                child: SizedBox(
+                  width: 46,
+                  height: 48,
+                  child: Center(
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C4486), Color(0xFF0E1A3A)]),
+                        border: Border.all(color: const Color(0xFFE3B04B), width: 1.5),
+                        boxShadow: [BoxShadow(color: const Color(0xFFFFC21A).withValues(alpha: .3), blurRadius: 8)],
+                      ),
+                      child: const Icon(Icons.person_rounded, color: Color(0xFFFFE08A), size: 21),
+                    ),
+                  ),
+                ),
+              ),
+              BwTap(
                 key: const ValueKey('home_scores'),
                 onTap: () => currentTab.value = 1,
                 child: const SizedBox(width: 44, height: 48, child: Icon(Icons.emoji_events_rounded, color: Color(0xFFFFC21A), size: 32)),

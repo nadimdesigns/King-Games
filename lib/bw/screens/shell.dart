@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../state.dart';
-import '../widgets/bottom_nav.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'scores_screen.dart';
 
-/// Bottom bar + one live copy of every tab (IndexedStack), so tabs switch instantly and keep their scroll position.
-/// Home has its own Navigator: the Games screen is pushed inside it, so the bottom bar stays visible.
+/// One live copy of every tab (IndexedStack), so tabs switch instantly and keep their scroll position. There is no bottom bar:
+/// Home reaches Scores (trophy) and Profile (avatar) from its header, and both have a back arrow.
+/// Home has its own Navigator: the Games screen is pushed inside it.
 class BwShell extends StatefulWidget {
   const BwShell({super.key});
   @override
@@ -16,13 +16,6 @@ class BwShell extends StatefulWidget {
 
 class _BwShellState extends State<BwShell> {
   final _homeNav = GlobalKey<NavigatorState>();
-
-  void _select(int i) {
-    if (i == currentTab.value && i == 0) {
-      _homeNav.currentState?.popUntil((r) => r.isFirst); // tapping Home again returns to the lobby
-    }
-    currentTab.value = i;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +41,6 @@ class _BwShellState extends State<BwShell> {
             const ScoresScreen(),
             const ProfileScreen(),
           ]),
-          bottomNavigationBar: BwBottomNav(index: tab, onTap: _select),
         ),
       ),
     );

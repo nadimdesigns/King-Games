@@ -8,7 +8,6 @@ import 'package:king_games/bw/games/play_kit.dart';
 import 'package:king_games/bw/i18n.dart';
 import 'package:king_games/bw/state.dart';
 import 'package:king_games/bw/store.dart';
-import 'package:king_games/bw/widgets/bottom_nav.dart';
 
 /// Phone-sized surface (the default 800x600 test window is a landscape tablet).
 Future<void> _pump(WidgetTester tester, {ThemeMode mode = ThemeMode.light}) async {
@@ -44,7 +43,8 @@ void main() {
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
     testWidgets('home -> games -> scores -> profile ($mode)', (tester) async {
       await _pump(tester, mode: mode);
-      expect(find.byType(BwBottomNav), findsOneWidget);
+      expect(find.byKey(const ValueKey('home_profile')), findsOneWidget); // no bottom bar: Scores and Profile are in the header
+      expect(find.text('Profile'), findsNothing);
       // there is no sign-in, wallet or bonus anywhere
       expect(find.textContaining('Sign'), findsNothing);
       expect(find.text('Wallet'), findsNothing);
@@ -62,7 +62,6 @@ void main() {
       expect(find.text('Games'), findsOneWidget);
       expect(find.byKey(const ValueKey('game_archery')), findsOneWidget);
       expect(find.byKey(const ValueKey('game_bounce')), findsOneWidget);
-      expect(find.text('Scores'), findsOneWidget); // bottom bar still there
       await tester.drag(find.byKey(const ValueKey('filter_chips')), const Offset(-300, 0)); // the chip row scrolls sideways
       await _settle(tester);
       await tester.tap(find.text('Arcade'));
@@ -74,13 +73,16 @@ void main() {
       expect(find.text('Games'), findsNothing);
 
       // Scores
-      await tester.tap(find.text('Scores'));
+      await tester.tap(find.byKey(const ValueKey('home_scores')));
       await _settle(tester);
       expect(find.text('My Scores'), findsOneWidget);
       expect(find.byKey(const ValueKey('score_chess')), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded)); // back arrow returns to Home
+      await _settle(tester);
+      expect(currentTab.value, 0);
 
       // Profile
-      await tester.tap(find.text('Profile'));
+      await tester.tap(find.byKey(const ValueKey('home_profile')));
       await _settle(tester);
       expect(find.text('My Profile'), findsOneWidget);
       expect(find.byKey(const ValueKey('profile_name')), findsOneWidget);
@@ -131,12 +133,15 @@ void main() {
     await _pump(tester);
     langMode.value = LangMode.bn;
     await _settle(tester);
-    expect(find.text('হোম'), findsOneWidget);
-    expect(find.text('স্কোর'), findsOneWidget);
-    expect(find.text('প্রোফাইল'), findsOneWidget);
+    currentTab.value = 1;
+    await _settle(tester);
+    expect(find.text('আমার স্কোর'), findsOneWidget);
+    currentTab.value = 2;
+    await _settle(tester);
+    expect(find.text('আমার প্রোফাইল'), findsOneWidget);
     langMode.value = LangMode.en;
     await _settle(tester);
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('My Profile'), findsOneWidget);
   });
 
   group('profile and scores', () {

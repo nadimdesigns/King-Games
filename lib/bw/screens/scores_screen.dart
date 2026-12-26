@@ -29,7 +29,7 @@ class ScoresScreen extends StatelessWidget {
               final best = BestScores.notifier.value;
               final records = kGames.where((g) => (best[g.id] ?? 0) > 0).length;
               return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
-                BwPageHeader(title: context.tr('My Scores', 'আমার স্কোর')),
+                BwPageHeader(title: context.tr('My Scores', 'আমার স্কোর'), onBack: () => currentTab.value = 0),
                 const SizedBox(height: 4),
                 Row(children: [
                   Expanded(child: _Stat(key: const ValueKey('stat_played'), icon: Icons.sports_esports_rounded, value: '${profile.played}', label: context.tr('Games played', 'খেলা হয়েছে'))),
