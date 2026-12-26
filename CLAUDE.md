@@ -12,11 +12,20 @@ This is a separate app from BetWin999 (it started as a copy of it). It has its o
 - Secrets: never print or commit a token or API key. Never put personal e-mail addresses in the repo.
 - Internal names stay as they are: JS channel `KingApp`, `kinggames://close`.
 
-## Over-the-air updates (Shorebird)
+## Always ship a Shorebird patch (standing instruction from the owner)
 
-The code has pull-down update support (`lib/bw/updates/patch_service.dart`), but **no Shorebird app exists for KING GAMES yet**
-(there is no `shorebird.yaml`). Until the owner creates one (`shorebird init` + `shorebird release android`), pulling down
-on Home just says that updates only work in the installed release app. Never reuse BetWin999's Shorebird app id here.
-Once a Shorebird app exists, patches follow the same rule as in the BetWin999 project: after each change run analyze and
-test, commit, push, and publish `shorebird patch android --release-version=<version in pubspec.yaml>` without asking.
-A new font or asset file needs a new release, not a patch (Shorebird cannot patch `AssetManifest.bin` / `FontManifest.json`).
+KING GAMES has its own Shorebird app (`shorebird.yaml`, same Shorebird account as BetWin999 but a different app id; never
+mix the two). **The owner has given standing permission for Shorebird patches. Never ask before publishing a patch.**
+Just do it and report the patch number afterwards.
+
+After every change to the app (Dart code or already-registered assets):
+
+1. `flutter analyze` and `flutter test` must pass.
+2. Commit and push.
+3. `shorebird patch android --release-version=<version in pubspec.yaml>` so pulling down on Home shows the update.
+   - Patches only reach apps built from that same release. Native Android changes, native plugins or a version bump need a
+     **new release** (`shorebird release android --artifact apk`) and a new APK; that is a separate decision for the owner.
+   - Shorebird cannot patch `AssetManifest.bin` or `FontManifest.json`: a new font family or new asset file needs a new release.
+4. Tell the owner the patch number and how to get it: pull down on Home, tap "Close app" in the dialog, open the app again.
+
+Current release: 1.0.0+1.
