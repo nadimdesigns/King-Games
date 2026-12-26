@@ -6,6 +6,7 @@ import '../i18n.dart';
 import '../sfx.dart';
 import 'ball_physics.dart';
 import 'play_kit.dart';
+import 'render3d.dart';
 
 const _board = 100.0; // the board is 100 x 100 units
 const _coinR = 2.5, _strikerR = 3.3, _pocketR = 5.2;
@@ -229,15 +230,15 @@ class CarromGameState extends State<CarromGame> with SingleTickerProviderStateMi
 
   // ---------------------------------------------------------------- input
 
-  void _panStart(Offset local, double scale) {
+  void _panStart(Offset onBoard) {
     if (phase != CarromPhase.aiming) return;
     aimFrom = striker.p;
-    aimTo = local / scale;
+    aimTo = onBoard;
   }
 
-  void _panUpdate(Offset local, double scale) {
+  void _panUpdate(Offset onBoard) {
     if (phase != CarromPhase.aiming || aimFrom == null) return;
-    aimTo = local / scale;
+    aimTo = onBoard;
   }
 
   void _panEnd() {
@@ -274,23 +275,18 @@ class CarromGameState extends State<CarromGame> with SingleTickerProviderStateMi
           ),
         ),
         Expanded(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: LayoutBuilder(builder: (context, box) {
-                  final scale = box.maxWidth / _board;
-                  return GestureDetector(
-                    key: const ValueKey('carrom_board'),
-                    onPanStart: (d) => _panStart(d.localPosition, scale),
-                    onPanUpdate: (d) => _panUpdate(d.localPosition, scale),
-                    onPanEnd: (_) => _panEnd(),
-                    child: CustomPaint(painter: _CarromPainter(this), size: Size.square(box.maxWidth)),
-                  );
-                }),
-              ),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: LayoutBuilder(builder: (context, box) {
+              final cam = carromCamFor(box.biggest);
+              return GestureDetector(
+                key: const ValueKey('carrom_board'),
+                onPanStart: (d) => _panStart(cam.unproject(d.localPosition)),
+                onPanUpdate: (d) => _panUpdate(cam.unproject(d.localPosition)),
+                onPanEnd: (_) => _panEnd(),
+                child: CustomPaint(painter: _CarromPainter(this, cam), size: box.biggest),
+              );
+            }),
           ),
         ),
         Padding(
@@ -322,66 +318,116 @@ class CarromGameState extends State<CarromGame> with SingleTickerProviderStateMi
   }
 }
 
+const _frameW = 5.5, _frameH = 3.4;
+
+/// The camera used for the carrom board (public so tests can find a spot on the board).
+Cam3 carromCamFor(Size size) => Cam3.fit(
+      w: _board,
+      h: _board,
+      size: size,
+      fit: const [(-_frameW, -_frameW, _frameH), (_board + _frameW, -_frameW, _frameH), (-_frameW, _board + _frameW, 0), (_board + _frameW, _board + _frameW, 0)],
+      pitch: 1.1,
+      distance: 2.1,
+      pad: const EdgeInsets.fromLTRB(4, 6, 4, 6),
+    );
+
 class _CarromPainter extends CustomPainter {
-  _CarromPainter(this.g);
+  _CarromPainter(this.g, this.cam);
   final CarromGameState g;
+  final Cam3 cam;
+
+  static const _woodTop = Color(0xFF8A5530), _woodSide = Color(0xFF55301A), _woodDark = Color(0xFF3F2312);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width / _board;
-    canvas.save();
-    canvas.scale(s);
-    // frame + surface
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-2, -2, _board + 4, _board + 4), const Radius.circular(3)), Paint()..color = const Color(0xFF6B3A1E));
-    canvas.drawRect(const Rect.fromLTWH(0, 0, _board, _board), Paint()..color = const Color(0xFFEFD9A7));
+    // soft shadow on the table the board stands on
+    boardShadow(canvas, cam, -_frameW, -_frameW, _board + _frameW, _board + _frameW, spread: 5);
+    // the frame parts behind and beside the playing surface
+    cam.box(canvas, -_frameW, -_frameW, _board + _frameW, 0, 0, _frameH, top: _woodTop, side: _woodSide, sideDark: _woodDark);
+    cam.box(canvas, -_frameW, 0, 0, _board, 0, _frameH, top: _woodTop, side: _woodSide, sideDark: _woodDark);
+    cam.box(canvas, _board, 0, _board + _frameW, _board, 0, _frameH, top: _woodTop, side: _woodSide, sideDark: _woodDark);
+    // playing surface
+    final surface = cam.quad(0, 0, _board, _board);
+    canvas.drawPath(surface, Paint()..color = const Color(0xFFEFD9A7));
+    canvas.drawPath(
+      surface,
+      Paint()..shader = const RadialGradient(center: Alignment(-.2, -.3), radius: 1.1, colors: [Color(0x33FFFFFF), Color(0x00FFFFFF), Color(0x22000000)], stops: [0, .55, 1]).createShader(surface.getBounds()),
+    );
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = .45
+      ..strokeWidth = 1.1
       ..color = const Color(0xFF7A4A2A);
-    canvas.drawCircle(const Offset(50, 50), 13.5, line);
-    canvas.drawCircle(const Offset(50, 50), 2, Paint()..color = const Color(0xFFB5453A));
+    canvas.drawOval(cam.ellipse(50, 50, 13.5), line);
+    canvas.drawOval(cam.ellipse(50, 50, 10.5), line..strokeWidth = .7);
+    final centre = cam.ellipse(50, 50, 2);
+    canvas.drawOval(centre, Paint()..color = const Color(0xFFB5453A));
     for (final y in _baseY) {
-      canvas.drawLine(Offset(16, y - 3.3), Offset(84, y - 3.3), line);
-      canvas.drawLine(Offset(16, y + 3.3), Offset(84, y + 3.3), line);
-      canvas.drawCircle(Offset(16, y), 3.3, line);
-      canvas.drawCircle(Offset(84, y), 3.3, line);
+      canvas.drawLine(cam.project(16, y - 3.3), cam.project(84, y - 3.3), line..strokeWidth = 1.1);
+      canvas.drawLine(cam.project(16, y + 3.3), cam.project(84, y + 3.3), line);
+      for (final x in const [16.0, 84.0]) {
+        canvas.drawOval(cam.ellipse(x, y, 3.3), line);
+        canvas.drawOval(cam.ellipse(x, y, 2.2), Paint()..color = const Color(0xFFB5453A));
+      }
     }
+    // corner arrows
+    for (final (x, y, dx, dy) in const [(9.0, 9.0, 1.0, 1.0), (91.0, 9.0, -1.0, 1.0), (9.0, 91.0, 1.0, -1.0), (91.0, 91.0, -1.0, -1.0)]) {
+      canvas.drawLine(cam.project(x, y), cam.project(x + dx * 11, y + dy * 11), line..strokeWidth = .9);
+      canvas.drawOval(cam.ellipse(x + dx * 14.5, y + dy * 14.5, 3.4), line..strokeWidth = .9);
+    }
+    // pockets
     for (final k in g._table.pockets) {
-      canvas.drawCircle(k, _pocketR - .6, Paint()..color = const Color(0xFF14110F));
-    }
-    for (final c in g.coins) {
-      if (c.pocketed) continue;
-      final col = switch (c.kind) { 1 => const Color(0xFFFFFBF0), 2 => const Color(0xFF2B1F1C), _ => const Color(0xFFD9382E) };
-      canvas.drawCircle(c.p + const Offset(.5, .7), c.r, Paint()..color = Colors.black26);
-      canvas.drawCircle(c.p, c.r, Paint()..color = col);
-      canvas.drawCircle(c.p, c.r - .3, Paint()
+      final e = cam.ellipse(k.dx, k.dy, _pocketR);
+      canvas.drawOval(e, Paint()..shader = const RadialGradient(colors: [Color(0xFF050403), Color(0xFF0E0B09), Color(0xFF5A3A22)], stops: [0, .78, 1]).createShader(e));
+      canvas.drawOval(e, Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = .35
-        ..color = c.kind == 2 ? const Color(0xFF8A7A70) : const Color(0xFF9A7A50));
+        ..strokeWidth = 1.2
+        ..color = const Color(0xFF3A2312));
     }
-    // striker
-    final st = g.striker;
-    canvas.drawCircle(st.p + const Offset(.6, .8), st.r, Paint()..color = Colors.black26);
-    canvas.drawCircle(st.p, st.r, Paint()..color = const Color(0xFF2E7DD1));
-    canvas.drawCircle(st.p, st.r * .62, Paint()..color = const Color(0xFFBFE0FF));
-    canvas.drawCircle(st.p, st.r * .22, Paint()..color = const Color(0xFF2E7DD1));
+    // coins and striker, far ones first so near ones overlap them
+    final items = <Ball>[...g.coins.where((c) => !c.pocketed), g.striker]..sort((a, b) => a.p.dy.compareTo(b.p.dy));
+    for (final c in items) {
+      final isStriker = identical(c, g.striker);
+      softShadow(canvas, cam, c.p.dx, c.p.dy, c.r, alpha: .4, shift: const Offset(.35, .3));
+      if (isStriker) {
+        paintDisc(canvas, cam, c.p.dx, c.p.dy, c.r, 1.2, top: const Color(0xFF2E7DD1), side: const Color(0xFF1B4F8A), ring: const Color(0xFFBFE0FF));
+        final dot = cam.ellipse(c.p.dx, c.p.dy, c.r * .24, 1.2);
+        canvas.drawOval(dot, Paint()..color = const Color(0xFFBFE0FF));
+        continue;
+      }
+      switch (c.kind) {
+        case 1:
+          paintDisc(canvas, cam, c.p.dx, c.p.dy, c.r, .95, top: const Color(0xFFFBF4E2), side: const Color(0xFFCDBF9C), ring: const Color(0x88B59A6A));
+        case 2:
+          paintDisc(canvas, cam, c.p.dx, c.p.dy, c.r, .95, top: const Color(0xFF3A2C28), side: const Color(0xFF120D0B), ring: const Color(0x88B8A290));
+        default:
+          paintDisc(canvas, cam, c.p.dx, c.p.dy, c.r, .95, top: const Color(0xFFDE3B30), side: const Color(0xFF8E1F18), ring: const Color(0x88FFC9A0));
+      }
+    }
     // aim line
+    final st = g.striker;
     if (g.aimFrom != null && g.aimTo != null) {
       final pull = g.aimFrom! - g.aimTo!;
       if (pull.distance > 1) {
         final dir = pull / pull.distance;
         final power = math.min(pull.distance, _maxPull) / _maxPull;
-        final p = Paint()
-          ..color = Color.lerp(const Color(0xFFFFE27A), const Color(0xFFFF5A4A), power)!
-          ..strokeWidth = .7
-          ..strokeCap = StrokeCap.round;
+        final col = Color.lerp(const Color(0xFFFFE27A), const Color(0xFFFF5A4A), power)!;
         for (var d = st.r + 2; d < st.r + 8 + power * 34; d += 3.2) {
-          canvas.drawCircle(st.p + dir * d, .55, p);
+          final at = st.p + dir * d;
+          final e = cam.ellipse(at.dx, at.dy, .75, 1.2);
+          canvas.drawOval(e, Paint()..color = col);
         }
-        canvas.drawLine(g.aimFrom!, g.aimFrom! - pull.scale(.8, .8), p..strokeWidth = .35..color = Colors.black38);
+        canvas.drawLine(cam.project(g.aimFrom!.dx, g.aimFrom!.dy, 1.2), cam.project(g.aimFrom!.dx - pull.dx * .8, g.aimFrom!.dy - pull.dy * .8, 1.2), Paint()
+          ..color = Colors.black38
+          ..strokeWidth = 1.5);
       }
     }
-    canvas.restore();
+    // the near frame is in front of everything
+    cam.box(canvas, -_frameW, _board, _board + _frameW, _board + _frameW, 0, _frameH, top: _woodTop, side: _woodSide, sideDark: _woodDark);
+    // inner bevel highlight
+    canvas.drawPath(cam.quad(-.2, -.2, _board + .2, _board + .2, _frameH), Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0x44FFD9A0));
   }
 
   @override

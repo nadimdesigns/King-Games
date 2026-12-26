@@ -5,11 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../i18n.dart';
 import '../sfx.dart';
 import '../widgets/tap.dart';
+import 'chess_3d.dart';
 import 'chess_engine.dart';
 import 'play_kit.dart';
 
-const _light = Color(0xFFF1DDB5);
-const _dark = Color(0xFFA9613F);
 
 /// Chess against the computer: you are white. Full rules (castling, en passant, check, mate, stalemate); pawns reaching the far
 /// rank become queens.
@@ -197,25 +196,19 @@ class _ChessBoardGameState extends State<ChessBoardGame> {
         HudChip(_statusText(context), key: const ValueKey('chess_status'), color: _pos.inCheck(_pos.whiteToMove) && !over ? const Color(0xFFFF8A80) : Colors.white),
         const SizedBox(height: 10),
         Expanded(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: LayoutBuilder(builder: (context, box) {
-                  final cell = box.maxWidth / 8;
-                  return GestureDetector(
-                    key: const ValueKey('chess_board'),
-                    onTapUp: (d) {
-                      final f = (d.localPosition.dx / cell).floor().clamp(0, 7);
-                      final r = 7 - (d.localPosition.dy / cell).floor().clamp(0, 7);
-                      _tap(r * 8 + f);
-                    },
-                    child: CustomPaint(painter: _BoardPainter(_pos, _selected, _targets, _last), size: Size.square(box.maxWidth)),
-                  );
-                }),
-              ),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: LayoutBuilder(builder: (context, box) {
+              final cam = chessCamFor(box.biggest);
+              return GestureDetector(
+                key: const ValueKey('chess_board'),
+                onTapUp: (d) {
+                  final sq = chessSquareAt(cam, d.localPosition, _pos, selected: _selected, targets: _targets);
+                  if (sq != null) _tap(sq);
+                },
+                child: CustomPaint(painter: Chess3DPainter(cam, _pos, _selected, _targets, _last), size: box.biggest),
+              );
+            }),
           ),
         ),
         Padding(
@@ -253,55 +246,6 @@ class _Btn extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, color: kGameGold, size: 18), const SizedBox(width: 6), Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5))]),
         ),
       );
-}
-
-class _BoardPainter extends CustomPainter {
-  _BoardPainter(this.pos, this.selected, this.targets, this.last);
-  final ChessPos pos;
-  final int? selected;
-  final List<ChessMove> targets;
-  final ChessMove? last;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.width / 8;
-    final checkSq = pos.inCheck(pos.whiteToMove) ? pos.kingSquare(pos.whiteToMove) : -1;
-    for (var sq = 0; sq < 64; sq++) {
-      final f = sq % 8, r = sq ~/ 8;
-      final rect = Rect.fromLTWH(f * c, (7 - r) * c, c, c);
-      canvas.drawRect(rect, Paint()..color = (f + r) % 2 == 1 ? _light : _dark);
-      if (last != null && (sq == last!.from || sq == last!.to)) canvas.drawRect(rect, Paint()..color = const Color(0x66FFE066));
-      if (sq == selected) canvas.drawRect(rect, Paint()..color = const Color(0x88FFD000));
-      if (sq == checkSq) canvas.drawRect(rect, Paint()..color = const Color(0x99FF3B30));
-    }
-    // file / rank letters
-    for (var i = 0; i < 8; i++) {
-      _text(canvas, 'abcdefgh'[i], Offset(i * c + c - 9, size.height - 12), c * .17, (i % 2 == 0) ? _light : _dark);
-      _text(canvas, '${i + 1}', Offset(2, (7 - i) * c + 1), c * .17, (i % 2 == 0) ? _dark : _light);
-    }
-    for (var sq = 0; sq < 64; sq++) {
-      final p = pos.board[sq];
-      if (p == 0) continue;
-      paintPiece(canvas, Rect.fromLTWH((sq % 8) * c, (7 - sq ~/ 8) * c, c, c), p);
-    }
-    for (final m in targets) {
-      if (m.promo != 0 && m.promo != queen) continue;
-      final centre = Offset((m.to % 8) * c + c / 2, (7 - m.to ~/ 8) * c + c / 2);
-      if (pos.board[m.to] != 0 || m.ep) {
-        canvas.drawCircle(centre, c * .46, Paint()..style = PaintingStyle.stroke..strokeWidth = c * .08..color = const Color(0xAA1B5E20));
-      } else {
-        canvas.drawCircle(centre, c * .15, Paint()..color = const Color(0x881B5E20));
-      }
-    }
-  }
-
-  void _text(Canvas canvas, String t, Offset at, double size, Color color) {
-    final tp = TextPainter(text: TextSpan(text: t, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w700)), textDirection: TextDirection.ltr)..layout();
-    tp.paint(canvas, at);
-  }
-
-  @override
-  bool shouldRepaint(_BoardPainter old) => true;
 }
 
 /// Draws a piece (positive = white, negative = black) inside [r]. Simple vector silhouettes, so no font or image is needed.

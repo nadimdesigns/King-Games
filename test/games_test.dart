@@ -6,6 +6,7 @@ import 'package:king_games/bw/games/bounce_game.dart';
 import 'package:king_games/bw/games/cards_engine.dart';
 import 'package:king_games/bw/games/cards_game.dart';
 import 'package:king_games/bw/games/carrom_game.dart';
+import 'package:king_games/bw/games/chess_3d.dart';
 import 'package:king_games/bw/games/chess_game.dart';
 import 'package:king_games/bw/games/cricket_game.dart';
 import 'package:king_games/bw/games/game_registry.dart';
@@ -326,7 +327,8 @@ void main() {
       expect(find.byKey(const ValueKey('chess_board')), findsOneWidget);
       expect(find.byKey(const ValueKey('chess_level_1')), findsOneWidget);
       final b = t.getRect(find.byKey(const ValueKey('chess_board')));
-      Offset sq(int file, int rank) => Offset(b.left + (file + .5) * b.width / 8, b.top + (7 - rank + .5) * b.height / 8);
+      final cam = chessCamFor(b.size);
+      Offset sq(int file, int rank) => b.topLeft + cam.project(file + .5, 7 - rank + .5, .1);
       await t.tapAt(sq(4, 1));
       await t.pump();
       await t.tapAt(sq(4, 3));

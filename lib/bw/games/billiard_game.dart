@@ -6,6 +6,7 @@ import '../i18n.dart';
 import '../sfx.dart';
 import 'ball_physics.dart';
 import 'play_kit.dart';
+import 'render3d.dart';
 
 const _tw = 50.0, _th = 100.0; // table units (portrait)
 const _ballR = 2.35, _pocketR = 4.6;
@@ -144,15 +145,15 @@ class BilliardGameState extends State<BilliardGame> with SingleTickerProviderSta
     Sfx.play('shoot', volume: .8);
   }
 
-  void _start(Offset local, double s) {
+  void _start(Offset onTable) {
     if (moving || over) return;
     aimFrom = cue.p;
-    aimTo = local / s;
+    aimTo = onTable;
   }
 
-  void _move(Offset local, double s) {
+  void _move(Offset onTable) {
     if (moving || over || aimFrom == null) return;
-    aimTo = local / s;
+    aimTo = onTable;
   }
 
   void _end() {
@@ -177,23 +178,18 @@ class BilliardGameState extends State<BilliardGame> with SingleTickerProviderSta
         ]),
         SizedBox(height: 22, child: Text(message, key: const ValueKey('billiard_msg'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13))),
         Expanded(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 6),
-              child: AspectRatio(
-                aspectRatio: _tw / _th,
-                child: LayoutBuilder(builder: (context, box) {
-                  final s = box.maxWidth / _tw;
-                  return GestureDetector(
-                    key: const ValueKey('billiard_table'),
-                    onPanStart: (d) => _start(d.localPosition, s),
-                    onPanUpdate: (d) => _move(d.localPosition, s),
-                    onPanEnd: (_) => _end(),
-                    child: CustomPaint(painter: _PoolPainter(this), size: Size(box.maxWidth, box.maxHeight)),
-                  );
-                }),
-              ),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+            child: LayoutBuilder(builder: (context, box) {
+              final cam = poolCamFor(box.biggest);
+              return GestureDetector(
+                key: const ValueKey('billiard_table'),
+                onPanStart: (d) => _start(cam.unproject(d.localPosition)),
+                onPanUpdate: (d) => _move(cam.unproject(d.localPosition)),
+                onPanEnd: (_) => _end(),
+                child: CustomPaint(painter: _PoolPainter(this, cam), size: box.biggest),
+              );
+            }),
           ),
         ),
       ]),
@@ -209,22 +205,87 @@ class BilliardGameState extends State<BilliardGame> with SingleTickerProviderSta
   }
 }
 
+const _railW = 6.0, _railH = 2.6, _cushion = 1.7;
+
+/// The camera used for the pool table (public so tests can find a spot on the table).
+Cam3 poolCamFor(Size size) => Cam3.fit(
+      w: _tw,
+      h: _th,
+      size: size,
+      fit: const [(-_railW, -_railW, _railH), (_tw + _railW, -_railW, _railH), (-_railW, _th + _railW, 0), (_tw + _railW, _th + _railW, 0)],
+      pitch: 1.08,
+      distance: 2.0,
+      pad: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+    );
+
 class _PoolPainter extends CustomPainter {
-  _PoolPainter(this.g);
+  _PoolPainter(this.g, this.cam);
   final BilliardGameState g;
+  final Cam3 cam;
+
+  static const _woodTop = Color(0xFF7A4322), _woodSide = Color(0xFF4A2812), _woodDark = Color(0xFF331B0C);
+  static const _cushTop = Color(0xFF0F7A45), _cushSide = Color(0xFF0A5731);
+
+  void _rails(Canvas canvas, {required bool near}) {
+    if (near) {
+      cam.box(canvas, -_railW, _th, _tw + _railW, _th + _railW, 0, _railH, top: _woodTop, side: _woodSide, sideDark: _woodDark);
+    } else {
+      cam.box(canvas, -_railW, -_railW, _tw + _railW, 0, 0, _railH, top: _woodTop, side: _woodSide, sideDark: _woodDark);
+      cam.box(canvas, -_railW, 0, 0, _th, 0, _railH, top: _woodTop, side: _woodSide, sideDark: _woodDark);
+      cam.box(canvas, _tw, 0, _tw + _railW, _th, 0, _railH, top: _woodTop, side: _woodSide, sideDark: _woodDark);
+    }
+  }
+
+  void _cushions(Canvas canvas, {required bool near}) {
+    if (near) {
+      cam.box(canvas, 0, _th - _cushion, _tw, _th, 0, _railH * .62, top: _cushTop, side: _cushSide);
+    } else {
+      cam.box(canvas, 0, 0, _tw, _cushion, 0, _railH * .62, top: _cushTop, side: _cushSide);
+      cam.box(canvas, 0, _cushion, _cushion, _th - _cushion, 0, _railH * .62, top: _cushTop, side: _cushSide);
+      cam.box(canvas, _tw - _cushion, _cushion, _tw, _th - _cushion, 0, _railH * .62, top: _cushTop, side: _cushSide);
+    }
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width / _tw;
-    canvas.save();
-    canvas.scale(s);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-3, -3, _tw + 6, _th + 6), const Radius.circular(4)), Paint()..color = const Color(0xFF5A2E16));
-    canvas.drawRect(const Rect.fromLTWH(0, 0, _tw, _th), Paint()..shader = const RadialGradient(center: Alignment(0, -.1), radius: 1.0, colors: [Color(0xFF1F8F55), Color(0xFF136B3D)]).createShader(const Rect.fromLTWH(0, 0, _tw, _th)));
-    canvas.drawLine(const Offset(0, 70), const Offset(_tw, 70), Paint()..color = Colors.white24..strokeWidth = .3);
-    for (final k in g.table.pockets) {
-      canvas.drawCircle(k, _pocketR - .4, Paint()..color = const Color(0xFF0E0B09));
+    boardShadow(canvas, cam, -_railW, -_railW, _tw + _railW, _th + _railW, spread: 5);
+    _rails(canvas, near: false);
+    // felt
+    final felt = cam.quad(0, 0, _tw, _th);
+    canvas.drawPath(felt, Paint()..color = const Color(0xFF137A47));
+    canvas.drawPath(
+      felt,
+      Paint()..shader = const RadialGradient(center: Alignment(0, -.2), radius: 1.0, colors: [Color(0x4429C27A), Color(0x00000000), Color(0x55000000)], stops: [0, .5, 1]).createShader(felt.getBounds()),
+    );
+    canvas.drawLine(cam.project(0, 70), cam.project(_tw, 70), Paint()
+      ..color = Colors.white24
+      ..strokeWidth = 1);
+    canvas.drawOval(cam.ellipse(_tw / 2, 70, 1.0), Paint()..color = Colors.white30);
+    _cushions(canvas, near: false);
+    _rails(canvas, near: true);
+    _cushions(canvas, near: true);
+    // rail diamonds
+    final diamond = Paint()..color = const Color(0xFFF1DDA8);
+    for (var i = 1; i < 8; i++) {
+      if (i == 4) continue;
+      final y = _th * i / 8, x = _tw * i / 8;
+      if (i != 4) {
+        canvas.drawOval(cam.ellipse(-_railW / 2, y, .7, _railH), diamond);
+        canvas.drawOval(cam.ellipse(_tw + _railW / 2, y, .7, _railH), diamond);
+      }
+      if (i % 2 == 0) continue;
+      canvas.drawOval(cam.ellipse(x, -_railW / 2, .7, _railH), diamond);
+      canvas.drawOval(cam.ellipse(x, _th + _railW / 2, .7, _railH), diamond);
     }
-    // aim guide: the ray from the cue ball to the first ball (or wall) it meets
+    for (final k in g.table.pockets) {
+      final e = cam.ellipse(k.dx, k.dy, _pocketR);
+      canvas.drawOval(e, Paint()..shader = const RadialGradient(colors: [Color(0xFF020202), Color(0xFF0B0907), Color(0xFF3A2A1E)], stops: [0, .8, 1]).createShader(e));
+      canvas.drawOval(e, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = const Color(0xFFB08A4A));
+    }
+    // aim guide on the cloth
     if (g.aimFrom != null && g.aimTo != null && !g.moving) {
       final pull = g.aimFrom! - g.aimTo!;
       if (pull.distance > 1) {
@@ -232,42 +293,70 @@ class _PoolPainter extends CustomPainter {
         final hit = _firstContact(dir);
         final guide = Paint()
           ..color = Colors.white70
-          ..strokeWidth = .35;
-        canvas.drawLine(g.cue.p, hit.$1, guide);
-        canvas.drawCircle(hit.$1, _ballR, Paint()
+          ..strokeWidth = 1.2;
+        canvas.drawLine(cam.project(g.cue.p.dx, g.cue.p.dy, .15), cam.project(hit.$1.dx, hit.$1.dy, .15), guide);
+        canvas.drawOval(cam.ellipse(hit.$1.dx, hit.$1.dy, _ballR), Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = .3
+          ..strokeWidth = 1.1
           ..color = Colors.white70);
+      }
+    }
+    final balls = g.balls.where((b) => !b.pocketed).toList()..sort((a, b) => a.p.dy.compareTo(b.p.dy));
+    for (final b in balls) {
+      softShadow(canvas, cam, b.p.dx, b.p.dy, b.r, alpha: .5, shift: const Offset(.4, .35));
+    }
+    for (final b in balls) {
+      _ball(canvas, b);
+    }
+    // cue stick, lifted and pointing at the ball
+    if (g.aimFrom != null && g.aimTo != null && !g.moving) {
+      final pull = g.aimFrom! - g.aimTo!;
+      if (pull.distance > 1) {
+        final dir = pull / pull.distance;
         final power = math.min(pull.distance, _maxPull) / _maxPull;
-        // cue stick behind the ball
         final tip = g.cue.p - dir * (_ballR + 1.5 + power * 10);
-        canvas.drawLine(tip, tip - dir * 42, Paint()
-          ..strokeWidth = 1.5
+        final butt = tip - dir * 40;
+        final a = cam.project(tip.dx, tip.dy, _ballR + .6), z = cam.project(butt.dx, butt.dy, _ballR + 7);
+        final w = cam.unit(tip.dx, tip.dy, _ballR) * .8;
+        canvas.drawLine(a + const Offset(1.5, 2.5), z + const Offset(1.5, 2.5), Paint()
+          ..strokeWidth = w
           ..strokeCap = StrokeCap.round
-          ..color = Color.lerp(const Color(0xFFE8C98A), const Color(0xFFFF7A5A), power)!);
+          ..color = const Color(0x55000000));
+        final mid = Offset.lerp(a, z, .72)!;
+        canvas.drawLine(a, mid, Paint()
+          ..strokeWidth = w
+          ..strokeCap = StrokeCap.round
+          ..color = Color.lerp(const Color(0xFFF0D7A0), const Color(0xFFFF7A5A), power)!);
+        canvas.drawLine(mid, z, Paint()
+          ..strokeWidth = w * 1.35
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFF3A2112));
+        canvas.drawCircle(a, w * .55, Paint()..color = const Color(0xFF6FA8DC));
       }
     }
-    for (final b in g.balls) {
-      if (b.pocketed) continue;
-      canvas.drawCircle(b.p + const Offset(.5, .7), b.r, Paint()..color = Colors.black26);
-      if (b == g.cue) {
-        canvas.drawCircle(b.p, b.r, Paint()..color = const Color(0xFFFFFBF0));
-      } else {
-        final col = _ballColors[b.kind - 1];
-        canvas.drawCircle(b.p, b.r, Paint()..color = b.kind == 9 ? const Color(0xFFFFFBF0) : col);
-        if (b.kind == 9) {
-          canvas.save();
-          canvas.clipPath(Path()..addOval(Rect.fromCircle(center: b.p, radius: b.r)));
-          canvas.drawRect(Rect.fromCenter(center: b.p, width: b.r * 2, height: b.r * 1.15), Paint()..color = col);
-          canvas.restore();
-        }
-        canvas.drawCircle(b.p, b.r * .52, Paint()..color = const Color(0xFFFFFBF0));
-        final tp = TextPainter(text: TextSpan(text: '${b.kind}', style: TextStyle(color: Colors.black, fontSize: b.r * .78, fontWeight: FontWeight.w900)), textDirection: TextDirection.ltr)..layout();
-        tp.paint(canvas, b.p - Offset(tp.width / 2, tp.height / 2));
-      }
-      canvas.drawCircle(b.p - Offset(b.r * .3, b.r * .35), b.r * .22, Paint()..color = Colors.white54);
+  }
+
+  void _ball(Canvas canvas, Ball b) {
+    final c = cam.project(b.p.dx, b.p.dy, b.r);
+    final r = cam.unit(b.p.dx, b.p.dy, b.r) * b.r;
+    final isCue = b == g.cue;
+    final col = isCue ? const Color(0xFFFFFBF0) : _ballColors[b.kind - 1];
+    canvas.save();
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: r)));
+    canvas.drawCircle(c, r, Paint()..color = isCue || b.kind == 9 ? const Color(0xFFFFFBF0) : col);
+    if (!isCue && b.kind == 9) {
+      canvas.drawRect(Rect.fromCenter(center: c, width: r * 2.2, height: r * 1.15), Paint()..color = col);
     }
+    if (!isCue) {
+      final disc = c + Offset(0, -r * .04);
+      canvas.drawCircle(disc, r * .5, Paint()..color = const Color(0xFFFFFBF0));
+      final tp = TextPainter(text: TextSpan(text: '${b.kind}', style: TextStyle(color: Colors.black, fontSize: r * .78, fontWeight: FontWeight.w900)), textDirection: TextDirection.ltr)..layout();
+      tp.paint(canvas, disc - Offset(tp.width / 2, tp.height / 2));
+    }
+    final rect = Rect.fromCircle(center: c, radius: r);
+    canvas.drawCircle(c, r, Paint()..shader = const RadialGradient(center: Alignment(-.4, -.45), radius: 1.12, colors: [Color(0x55FFFFFF), Color(0x00000000), Color(0xAA000000)], stops: [0, .45, 1]).createShader(rect));
     canvas.restore();
+    paintSpecular(canvas, c, r);
   }
 
   /// Where the cue ball would first touch another ball (or the cushion) travelling along [dir].
