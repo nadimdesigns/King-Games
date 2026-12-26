@@ -41,4 +41,4 @@ jobs:
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk KingGames.apk
           gh release delete flutter-latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create flutter-latest KingGames.apk --title "My Olympic (latest)" --notes "Commit ${GITHUB_SHA::7}. Sample data unless the Supabase secrets are set." --latest --target "$GITHUB_SHA"
+          gh release create flutter-latest KingGames.apk --title "Olimpin (latest)" --notes "Commit ${GITHUB_SHA::7}. Sample data unless the Supabase secrets are set." --latest --target "$GITHUB_SHA"

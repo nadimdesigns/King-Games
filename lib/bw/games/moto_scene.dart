@@ -195,7 +195,7 @@ Mesh? _bike;
 TextPainter? _kingText;
 
 TextPainter _king() => _kingText ??= (TextPainter(
-  text: const TextSpan(text: 'MY OLYMPIC', style: TextStyle(color: Color(0xFFFFD66B), fontSize: 100, fontWeight: FontWeight.w900, letterSpacing: 8)),
+  text: const TextSpan(text: 'OLIMPIN', style: TextStyle(color: Color(0xFFFFD66B), fontSize: 100, fontWeight: FontWeight.w900, letterSpacing: 8)),
   textDirection: TextDirection.ltr,
 )..layout());
 

@@ -1,4 +1,4 @@
-# My Olympic (formerly KING GAMES): gaming app UI (Flutter)
+# Olimpin (formerly KING GAMES): gaming app UI (Flutter)
 
 A Flutter app with free classic games (no casino, no betting, no money), in **light and dark mode** with a navy-and-gold look.
 There are no accounts and no backend: the player's name and best scores are kept on the phone only.
@@ -14,7 +14,7 @@ There are no accounts and no backend: the player's name and best scores are kept
   `games/game_registry.dart` maps each id to its screen. Chess rules are checked with perft tests (`test/chess_engine_test.dart`); every game has a smoke test
   in `test/games_test.dart`. Sounds are small synthesized WAVs in `assets/sfx/` played through a tiny native SoundPool (`MainActivity.kt`).
 - Launch: native splash (`drawable/launch_background.xml`, Android 12 splash theme in `values-v31`) followed by an animated Flutter splash (`screens/splash_screen.dart`).
-  The app icon is an adaptive icon (full-bleed art, no white plate) with a legacy fallback in `mipmap-*`. The app icon is the My Olympic trophy emblem (`assets/app_icon.png`); the in-app logo is `assets/bw/logo.png`.
-- Artwork (logo, nav icons) is in `assets/bw/`. Package id `com.kinggames.app`, app name **My Olympic**.
+  The app icon is an adaptive icon (full-bleed art, no white plate) with a legacy fallback in `mipmap-*`. The app icon is the Olimpin trophy emblem (`assets/app_icon.png`); the in-app logo is `assets/bw/logo.png`.
+- Artwork (logo, nav icons) is in `assets/bw/`. Package id `com.kinggames.app`, app name **Olimpin**.
 - Code lives in `lib/bw/` (`theme/palette.dart` holds every colour for both modes). Fonts: Poppins + Hind Siliguri (SIL OFL).
 - Run: `flutter pub get && flutter run`. Tests: `flutter test`.
