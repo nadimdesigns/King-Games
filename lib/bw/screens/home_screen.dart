@@ -8,7 +8,6 @@ import '../data/games.dart';
 import '../state.dart';
 import '../widgets/app_icon_tile.dart';
 import '../widgets/promo_banners.dart';
-import '../widgets/premium.dart';
 import 'games_screen.dart';
 import 'sheets.dart';
 
@@ -196,7 +195,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ]),
                           ),
                         ),
-                        _SectionTitle(cat: _cat, count: games.length),
+                        const SizedBox(height: 4),
                         Expanded(child: _iconGrid(games, p)),
                         Padding(
                           padding: EdgeInsets.fromLTRB(_kPad, 6, _kPad, bottom + 8),
@@ -327,29 +326,6 @@ class _Burger extends StatelessWidget {
       HomeCat.sports => (context.tr('Sports', 'স্পোর্টস'), Icons.sports_soccer_rounded, const Color(0xFF34D07A)),
       HomeCat.arcade => (context.tr('Arcade', 'আর্কেড'), Icons.speed_rounded, const Color(0xFF2EC9F0)),
     };
-
-/// "Popular  ----------  7 games": a gold title and a fading line.
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.cat, required this.count});
-  final HomeCat cat;
-  final int count;
-  @override
-  Widget build(BuildContext context) {
-    final (label, icon, accent) = _catLook(context, cat);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(_kPad + 4, 16, _kPad + 4, 2),
-      child: Row(children: [
-        Icon(icon, size: 18, color: accent),
-        const SizedBox(width: 6),
-        ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: goldShader, child: Text(label.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
-        const SizedBox(width: 10),
-        Expanded(child: Container(height: 1.4, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xCCFFC21A), Color(0x00FFC21A)])))),
-        const SizedBox(width: 10),
-        Text(context.tr('$count games', '$countটি গেম'), style: TextStyle(color: context.bw.textDim, fontSize: 11.5, fontWeight: FontWeight.w700)),
-      ]),
-    );
-  }
-}
 
 /// A category as a glass pill: a small 3D picture and the name. The chosen one is gold.
 class _CatPill extends StatelessWidget {
