@@ -9,8 +9,6 @@ import 'moto_game.dart';
 import 'play_kit.dart' show clampd;
 import 'render3d.dart' show darken, lighten;
 
-/// Metres per game unit across the road and along it.
-const kMx = .0493, kMz = .1;
 
 const _halfRoad = 5.4, _halfShoulder = 7.0, _railX = 7.35;
 
@@ -34,7 +32,7 @@ double _smooth(double a, double b, double x) {
   return t * t * (3 - 2 * t);
 }
 
-double _fogK(double z) => 1 - math.exp(-math.max(0, z) / 215);
+double _fogK(double z) => 1 - math.exp(-math.max(0, z) / 180);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Moods: the scenery drifts from green countryside through a desert sunset to a snowy mountain dawn.
@@ -141,6 +139,9 @@ const _stage = 650.0; // metres per mood
 
 int _themeIndex(double d) => (d / _stage).floor() % 3;
 
+/// The scenery colours at [d] metres from the start (the cockpit's mirrors use them too).
+MotoTheme motoThemeAt(double d) => _themeAt(d);
+
 MotoTheme _themeAt(double d) {
   final p = d / _stage;
   final i = p.floor();
@@ -191,7 +192,6 @@ Mesh _meshFor(MotoObj o) {
   return _meshes[key] ??= o.kind == 1 ? truckMesh(o.variant, o.color) : carMesh(o.variant, o.color);
 }
 
-Mesh? _bike;
 TextPainter? _kingText;
 
 TextPainter _king() => _kingText ??= (TextPainter(
@@ -221,19 +221,25 @@ class MotoScenePainter extends CustomPainter {
     cv = canvas;
     w = size.width;
     h = size.height;
-    D = g.dist * kMz;
+    D = g.distM;
     th = _themeAt(D);
-    final boostK = g.boostK;
-    final f = w * (.98 - .08 * boostK);
-    final back = 5.3 + 1.2 * boostK;
-    const camH = 3.5;
-    var hy = h * .75 - (camH - .9) * f / back;
-    var camX = g.camX;
-    if (boostK > 0) {
-      camX += math.sin(g.time * 61) * .028 * boostK;
-      hy += math.sin(g.time * 47) * 1.3 * boostK;
-    }
+    // First-person camera: the rider's eyes, 1.3 m above the road. Speed widens the view, braking dips the nose, a crash rolls the world.
+    final spK = g.spK;
+    final f = w * (.74 - .1 * spK);
+    const back = 1.1, camH = 1.45;
+    final crashK = g.crashed ? math.min(1.0, g.crashT * 1.6) : 0.0;
+    var hy = h * .41 + g.brakeK * h * .02 + crashK * h * .12;
+    var camX = g.px;
+    final shk = g.shake;
+    hy += math.sin(g.time * 53) * (shk * 4 + spK * .9);
+    camX += math.sin(g.time * 41) * (shk * .05 + spK * .006);
     cam = MotoCam(w, f, hy, camX, camH, back);
+    final roll = g.lean * .07 - crashK * 1.1 * (g.lean >= 0 ? 1 : -1) + math.sin(g.time * 33) * shk * .012;
+    canvas.save();
+    canvas.translate(w / 2, h * .55);
+    canvas.rotate(roll);
+    canvas.scale(1 + crashK * .1 + .035);
+    canvas.translate(-w / 2, -h * .55);
 
     final heading = math.atan(_latD(D));
     final shift = -f * heading;
@@ -251,20 +257,16 @@ class MotoScenePainter extends CustomPainter {
     final items = <_Item>[];
     _scenery(items, samples);
     _traffic(items);
-    items.add(_Item(0, (c) => _bikeDraw()));
     items.sort((a, b) => b.z.compareTo(a.z));
     for (final it in items) {
-      if (it.z == 0) {
-        it.draw(canvas);
-        continue;
-      }
       final clip = _clipAt(samples, it.z);
       canvas.save();
       canvas.clipRect(Rect.fromLTRB(0, 0, w, math.min(h, clip + 1)));
       it.draw(canvas);
       canvas.restore();
     }
-    _effects(boostK);
+    canvas.restore();
+    _effects(spK);
   }
 
   // ------------------------------------------------------------------------------------------------ sky
@@ -373,8 +375,13 @@ class MotoScenePainter extends CustomPainter {
   // ------------------------------------------------------------------------------------------------ road
   List<_S> _samples() {
     final out = <_S>[];
-    var da = ((D - cam.back + 1.0) / 2).ceil() * 2.0;
     final lat0 = _lat(D), latd0 = _latD(D), hill0 = _hill(D);
+    {
+      final z0 = -cam.back + .32; // right under the rider's front wheel: the road reaches the bottom of the screen
+      final p0 = cam.p(_lat(D + z0) - lat0 - latd0 * z0, _hill(D + z0) - hill0, z0);
+      out.add(_S(z0, D + z0, _lat(D + z0) - lat0 - latd0 * z0, _hill(D + z0) - hill0, cam.scale(z0), p0.dy, p0.dx));
+    }
+    var da = ((D - cam.back + 1.0) / 2).ceil() * 2.0;
     while (true) {
       final z = da - D;
       final ox = _lat(da) - lat0 - latd0 * z;
@@ -433,6 +440,12 @@ class MotoScenePainter extends CustomPainter {
       // shoulder + road
       _quad(pt(n, -_halfShoulder), pt(n, _halfShoulder), pt(f, _halfShoulder, -up), pt(f, -_halfShoulder, -up), fg(gravel, z));
       _quad(pt(n, -_halfRoad), pt(n, _halfRoad), pt(f, _halfRoad, -up), pt(f, -_halfRoad, -up), fg(band ? asphalt : asphalt2, z));
+      // darker tyre tracks worn into each lane
+      for (final lc in const [-3.6, 0.0, 3.6]) {
+        for (final tx in const [-.85, .85]) {
+          _quad(pt(n, lc + tx - .32), pt(n, lc + tx + .32), pt(f, lc + tx + .32, -up), pt(f, lc + tx - .32, -up), fg(const Color(0xFF2E3037), z).withValues(alpha: .55));
+        }
+      }
       // edge lines (left yellow, right white)
       _quad(pt(n, -_halfRoad + .1), pt(n, -_halfRoad + .32), pt(f, -_halfRoad + .32, -up), pt(f, -_halfRoad + .1, -up), fg(const Color(0xFFE9B72A), z));
       _quad(pt(n, _halfRoad - .32), pt(n, _halfRoad - .1), pt(f, _halfRoad - .1, -up), pt(f, _halfRoad - .32, -up), fg(const Color(0xFFEDEDED), z));
@@ -757,18 +770,16 @@ class MotoScenePainter extends CustomPainter {
   // ------------------------------------------------------------------------------------------------ traffic and bike
   void _traffic(List<_Item> items) {
     final lat0 = _lat(D), latd0 = _latD(D), hill0 = _hill(D);
-    final bikeY = g.worldH * .8;
     for (final o in g.objs) {
-      final z = (bikeY - o.y) * kMz;
+      final z = o.z;
       if (z < -cam.back + 1.3 || z > 235) continue;
-      final xm = (kLaneX[o.lane] - 150) * kMx;
       final ox = _lat(D + z) - lat0 - latd0 * z;
       final oy = _hill(D + z) - hill0;
       final yaw = math.atan(_latD(D + z) - latd0);
       if (o.kind == 2) {
-        items.add(_Item(z, (c) => _bolt(xm + ox, oy, z)));
+        items.add(_Item(z, (c) => _bolt(o.lx + ox, oy, z)));
       } else {
-        items.add(_Item(z, (c) => _vehicle(o, xm + ox, oy, z, yaw)));
+        items.add(_Item(z, (c) => _vehicle(o, o.lx + ox, oy, z, yaw)));
       }
     }
   }
@@ -832,62 +843,6 @@ class MotoScenePainter extends CustomPainter {
       _vehicleShadow(x, y, z, 1.0, 2.35, yaw);
     }
     _drawMesh(m, Xform(t: V3(x, y, z), yaw: yaw), z);
-  }
-
-  void _bikeDraw() {
-    final lat = g.lean;
-    final xm = (g.x - 150) * kMx;
-    var roll = -lat * 1.15, yaw = lat * .55, lift = 0.0, sx = 0.0;
-    final t = g.crashT;
-    if (g.crashed) {
-      final k = math.min(1.0, t * 2.6);
-      roll = -k * 1.45;
-      yaw = k * .9 + t * .5;
-      sx = -k * 1.2 - math.min(t, 1.0) * .8;
-      lift = math.sin(math.min(1.0, t * 2.2) * math.pi) * .5;
-    }
-    _vehicleShadow(xm + sx, 0, 0, .3, .85, yaw);
-    final m = _bike ??= bikeMesh();
-    _drawMesh(m, Xform(t: V3(xm + sx, lift, 0), roll: roll, yaw: yaw), 0);
-    if (!g.crashed && g.boostK > .05) {
-      for (final sd in const [-1.0, 1.0]) {
-        final base = V3(xm + sd * .19 * math.cos(roll), .45, -1.0);
-        final bp = cam.p(base.x, base.y, base.z);
-        final s = cam.scale(-1.0);
-        final len = (1.1 + math.sin(g.time * 70 + sd) * .25) * g.boostK;
-        final tp = cam.p(base.x, base.y - .1, -1.0 - len);
-        final width = .2 * s;
-        for (final e in [(const Color(0x88FF7A1A), width), (const Color(0xDDFFC02E), width * .6), (const Color(0xFFFFFFFF), width * .26)]) {
-          cv.drawLine(
-            bp,
-            tp,
-            Paint()
-              ..color = e.$1
-              ..strokeWidth = e.$2
-              ..strokeCap = StrokeCap.round,
-          );
-        }
-      }
-    }
-    if (g.crashed) _crashFx(xm + sx);
-  }
-
-  void _crashFx(double xm) {
-    final t = g.crashT;
-    final c = cam.p(xm, .5, .6);
-    final s = cam.scale(0);
-    for (var i = 0; i < 6; i++) {
-      final a = _hash(i, 90) * 6.28;
-      final r = (.5 + t * 2.6) * s * (.6 + _hash(i, 91) * .8);
-      final k = math.max(0.0, 1 - t / 2.4);
-      cv.drawCircle(c + Offset(math.cos(a) * r * .8, -math.sin(a).abs() * r * 1.2 - t * s * .6), (.5 + t * 1.2) * s * (.6 + _hash(i, 92) * .4), Paint()..color = const Color(0xFF8A8F98).withValues(alpha: .38 * k));
-    }
-    for (var i = 0; i < 16; i++) {
-      final a = _hash(i, 93) * 6.28, v = 3 + _hash(i, 94) * 6;
-      final p = c + Offset(math.cos(a) * v * t * s * .55, -math.sin(a).abs() * v * t * s * .5 + 5 * t * t * s);
-      final k = math.max(0.0, 1 - t / 1.1);
-      cv.drawCircle(p, math.max(1.0, .05 * s), Paint()..color = const Color(0xFFFFC53A).withValues(alpha: k));
-    }
   }
 
   // ------------------------------------------------------------------------------------------------ meshes
@@ -976,33 +931,38 @@ class MotoScenePainter extends CustomPainter {
   }
 
   // ------------------------------------------------------------------------------------------------ overlays
-  void _effects(double boostK) {
-    final sp = clampd((g.speed - 230) / 330, 0, 1);
-    final a = sp * .1 + boostK * .28;
-    if (a > .01 && !g.crashed) {
-      final vp = Offset(w / 2 - cam.camX * 6, cam.hy);
+  void _effects(double spK) {
+    final hot = g.crashed;
+    // speed lines rushing out of the vanishing point
+    final a = spK * .22;
+    if (a > .01 && !hot) {
+      final vp = Offset(w / 2 - cam.camX * 4, cam.hy);
       final p = Paint()
         ..strokeCap = StrokeCap.round
         ..style = PaintingStyle.stroke;
-      for (var i = 0; i < 22; i++) {
+      for (var i = 0; i < 26; i++) {
         final ang = _hash(i, 70) * 6.283;
-        final ph = (g.time * (1.6 + _hash(i, 71)) + _hash(i, 72)) % 1;
-        final r0 = w * (.35 + ph * .85), r1 = r0 + w * (.1 + .25 * ph) * (.6 + boostK);
-        final dir = Offset(math.cos(ang), math.sin(ang) * .85);
-        if (dir.dy < -.1) continue;
+        final ph = (g.time * (1.2 + _hash(i, 71) * 1.2) + _hash(i, 72)) % 1;
+        final r0 = w * (.3 + ph * .9), r1 = r0 + w * (.12 + .3 * ph) * (.5 + spK);
+        final dir = Offset(math.cos(ang), math.sin(ang) * .9);
+        if (dir.dy < -.15) continue;
         p
-          ..strokeWidth = 1 + ph * 1.6
-          ..color = Colors.white.withValues(alpha: a * ph * .8);
+          ..strokeWidth = .8 + ph * 1.4
+          ..color = Colors.white.withValues(alpha: a * ph);
         cv.drawLine(vp + dir * r0, vp + dir * r1, p);
       }
     }
-    // soft vignette to pull the eye to the road
+    // cinematic grade: warm light from the sun side, a dark vignette that closes in with speed and braking
+    cv.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..shader = ui.Gradient.linear(Offset(w * .8, 0), Offset(w * .2, h * .6), [th.sun.withValues(alpha: .13), th.sun.withValues(alpha: 0)]));
+    final vig = .32 + spK * .16 + g.brakeK * .1;
     cv.drawRect(
       Rect.fromLTWH(0, 0, w, h),
-      Paint()..shader = ui.Gradient.radial(Offset(w / 2, h * .55), math.max(w, h) * .78, [const Color(0x00000000), const Color(0x00000000), Color(0x44000000 | ((boostK * 0x20).round() << 24))], [0, .62, 1]),
+      Paint()..shader = ui.Gradient.radial(Offset(w / 2, h * .5), math.max(w, h) * .72, [const Color(0x00000000), const Color(0x00000000), Color.fromARGB((vig * 255).round().clamp(0, 255), 0, 0, 0)], [0, .55, 1]),
     );
-    if (boostK > .02) {
-      cv.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..shader = ui.Gradient.radial(Offset(w / 2, h), w * .9, [Color.fromARGB((boostK * 70).round(), 255, 190, 60), const Color(0x00FFBE3C)]));
+    if (hot) {
+      final k = clampd(1 - g.crashT / 1.4, 0, 1);
+      cv.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = Color.fromARGB((k * 120).round(), 255, 255, 255));
+      cv.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..shader = ui.Gradient.radial(Offset(w / 2, h * .5), w * .9, [const Color(0x00B01010), Color.fromARGB((clampd(g.crashT * .5, 0, .34) * 255).round(), 150, 10, 10)]));
     }
   }
 }

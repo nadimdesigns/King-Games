@@ -41,59 +41,94 @@ void main() {
       for (var i = 0; i < 30; i++) {
         await t.pump(const Duration(milliseconds: 50));
       }
-      expect(find.byType(GameFrame), findsOneWidget, reason: g.id);
-      expect(find.byKey(const ValueKey('best_score')), findsOneWidget, reason: g.id);
+      if (g.id == 'moto') {
+        expect(find.byType(MotoGame), findsOneWidget); // the bike game is full screen, with its own back and sound buttons
+      } else {
+        expect(find.byType(GameFrame), findsOneWidget, reason: g.id);
+        expect(find.byKey(const ValueKey('best_score')), findsOneWidget, reason: g.id);
+      }
       await t.pumpWidget(const SizedBox());
     }
   });
 
   group('Moto GP', () {
-    testWidgets('steering changes lane; hitting traffic ends the run with a result card and best score', (t) async {
+    testWidgets('it counts down, speeds up through the gears, brakes while held, and a crash ends the run', (t) async {
       await sizePhone(t);
       await t.pumpWidget(host(const MotoGameScreen(seed: 3)));
-      final state = t.state<MotoGameState>(find.byType(MotoGame));
-      expect(state.lane, 1);
-      await t.tapAt(const Offset(50, 600));
-      await t.pump();
-      expect(state.lane, 0);
-      await t.tapAt(const Offset(1000 / 3, 600)); // right half
-      await t.tapAt(const Offset(1000 / 3, 600));
-      await t.pump();
-      expect(state.lane, 2);
-      // never steer: sooner or later a car hits the bike
-      for (var i = 0; i < 1200 && !state.over; i++) {
+      final s = t.state<MotoGameState>(find.byType(MotoGame));
+      expect(s.kmh, 0);
+      for (var i = 0; i < 90; i++) {
+        await t.pump(const Duration(milliseconds: 33)); // the 3-2-1 countdown
+      }
+      expect(s.countdown, lessThanOrEqualTo(0));
+      // let go of the screen: the throttle is automatic and the gears change up by themselves
+      for (var i = 0; i < 150; i++) {
         await t.pump(const Duration(milliseconds: 33));
       }
-      expect(state.over, isTrue);
+      final fast = s.kmh;
+      expect(fast, greaterThan(60));
+      expect(s.gear, greaterThan(1));
+      // holding a finger on the screen brakes
+      final gearBefore = s.gear;
+      s.holdBrake = true;
+      for (var i = 0; i < 40; i++) {
+        await t.pump(const Duration(milliseconds: 33));
+        if (s.over) break;
+      }
+      if (!s.over) {
+        expect(s.kmh, lessThan(fast));
+        expect(s.gear, lessThanOrEqualTo(gearBefore));
+      }
+      s.holdBrake = false;
+      // never steer: sooner or later a car hits the bike
+      for (var i = 0; i < 2400 && !s.over; i++) {
+        await t.pump(const Duration(milliseconds: 33));
+      }
+      expect(s.over, isTrue);
+      for (var i = 0; i < 60; i++) {
+        await t.pump(const Duration(milliseconds: 33));
+      }
       expect(find.byKey(const ValueKey('result_card')), findsOneWidget);
       await t.tap(find.byKey(const ValueKey('play_again')));
       await t.pump();
-      expect(state.over, isFalse);
-      expect(state.score, lessThan(5));
+      expect(s.over, isFalse);
+      expect(s.kmh, 0);
+      expect(s.score, lessThan(5));
     });
-  });
 
-  group('Moto tilt steering', () {
-    testWidgets('tilting the phone changes lane after it has been calibrated', (t) async {
+    testWidgets('steering moves the bike smoothly sideways (a finger drag and the phone tilt)', (t) async {
       await sizePhone(t);
       MotoGameState.tiltOn = true;
       await t.pumpWidget(host(const MotoGameScreen(seed: 3)));
       final s = t.state<MotoGameState>(find.byType(MotoGame));
+      for (var i = 0; i < 90; i++) {
+        await t.pump(const Duration(milliseconds: 33));
+      }
+      for (var i = 0; i < 30; i++) {
+        await t.pump(const Duration(milliseconds: 33)); // pick up some speed first: it cannot steer when standing still
+      }
+      expect(s.px.abs(), lessThan(.01));
+      s.dragSteer = 1;
       for (var i = 0; i < 10; i++) {
-        s.onTilt(0.2); // held still: this is the neutral pose
+        await t.pump(const Duration(milliseconds: 33));
       }
-      expect(s.lane, 1);
-      for (var i = 0; i < 6; i++) {
-        s.onTilt(-5); // right edge down
-      }
-      expect(s.lane, 2);
-      for (var i = 0; i < 25; i++) {
-        await t.pump(const Duration(milliseconds: 33)); // let the half-second pause between steers pass
-      }
+      final mid = s.px;
+      expect(mid, greaterThan(.3));
+      expect(mid, lessThan(5.3)); // moved a little, not a jump to the next lane
+      s.dragSteer = 0;
+      // the phone: neutral pose first, then the left edge down
       for (var i = 0; i < 10; i++) {
-        s.onTilt(5.2); // left edge down
+        s.onTilt(0.2);
       }
-      expect(s.lane, 1);
+      for (var i = 0; i < 12; i++) {
+        s.onTilt(5.4);
+      }
+      expect(s.steerIn, lessThan(-.5));
+      for (var i = 0; i < 12; i++) {
+        await t.pump(const Duration(milliseconds: 33));
+        if (s.over) break;
+      }
+      if (!s.over) expect(s.px, lessThan(mid));
     });
   });
 

@@ -6,34 +6,76 @@ import 'package:sensors_plus/sensors_plus.dart';
 
 import '../i18n.dart';
 import '../sfx.dart';
-import 'play_kit.dart';
+import '../widgets/glass.dart';
+import '../widgets/tap.dart';
+import 'moto_cockpit.dart';
 import 'moto_scene.dart';
+import 'play_kit.dart';
 
-const _w = 300.0; // world width; the height follows the screen
-const kLaneX = [77.0, 150.0, 223.0];
+/// Metres from the middle of the road to the middle of each lane; the road itself is 10.8 m wide.
+const kLaneM = [-3.6, 0.0, 3.6];
+
+/// Top speed of each gear (km/h, index = gear) and how hard the engine pulls in it (km/h per second).
+const kGearTop = [0.0, 38.0, 70.0, 106.0, 146.0, 190.0, 245.0];
+const _gearPull = [0.0, 40.0, 32.0, 25.0, 19.0, 14.0, 10.5];
 
 class MotoGameScreen extends StatelessWidget {
   const MotoGameScreen({super.key, this.seed});
   final int? seed;
+
   @override
-  Widget build(BuildContext context) => GameFrame(
-        id: 'moto',
-        title: context.tr('Moto GP Rush', 'মোটো জিপি রাশ'),
-        hint: context.tr('Tilt your phone left or right (or tap / swipe) to change lane. Dodge the traffic, grab the bolts.', 'ফোন বাঁ বা ডানে হেলান (বা ট্যাপ/সোয়াইপ করুন) লেন বদলাতে। ট্রাফিক এড়ান, বোল্ট নিন।'),
-        child: MotoGame(seed: seed),
-      );
+  Widget build(BuildContext context) {
+    final pad = MediaQuery.paddingOf(context);
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(children: [
+        Positioned.fill(child: MotoGame(seed: seed)),
+        Positioned(
+          top: pad.top + 8,
+          left: 12,
+          child: BwTap(
+            onTap: () => Navigator.of(context).maybePop(),
+            child: const Glass(radius: 21, tint: Color(0xFF0A1226), strength: 1.4, child: SizedBox(width: 42, height: 42, child: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 23))),
+          ),
+        ),
+        Positioned(
+          top: pad.top + 8,
+          right: 12,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: Sfx.enabled,
+            builder: (context, on, _) => BwTap(
+              onTap: () => Sfx.enabled.value = !on,
+              child: Glass(radius: 21, tint: const Color(0xFF0A1226), strength: 1.4, child: SizedBox(width: 42, height: 42, child: Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: on ? Colors.white : Colors.white54, size: 22))),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
 }
 
+/// A vehicle (or a bolt) on the road. [z] is how many metres it is ahead of the rider (negative once passed), [lx] its lateral position.
 class MotoObj {
-  MotoObj(this.lane, this.y, this.kind, this.color, this.speed);
+  MotoObj(this.lane, this.z, this.kind, this.color, this.speed) : lx = kLaneM[lane];
 
   /// Which body style a car or truck has (cars: sedan, SUV, hatchback; trucks: container, tanker), picked from its speed.
   int get variant => (speed * 7).floor() % (kind == 1 ? 2 : 3);
   final int lane;
-  double y;
+  final double lx;
+  double z;
   final int kind; // 0 car, 1 truck, 2 bolt
   final Color color;
-  final double speed; // own forward speed, so it moves down the screen more slowly than the road
+  final double speed; // own speed in m/s
+  bool passed = false;
+
+  double get hw => kind == 1 ? 1.3 : kind == 2 ? .8 : .95;
+  double get hl => kind == 1 ? 4.9 : kind == 2 ? .8 : 2.25;
+}
+
+class MotoPopup {
+  MotoPopup(this.text, this.t0);
+  final String text;
+  final double t0;
 }
 
 class MotoGame extends StatefulWidget {
@@ -45,25 +87,47 @@ class MotoGame extends StatefulWidget {
 
 class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin, GameLoop {
   late final math.Random _rng = math.Random(widget.seed);
-  double worldH = 560;
-  int lane = 1;
-  double x = kLaneX[1];
-  double speed = 230;
-  double dist = 0, scroll = 0, _spawn = .6, boostTime = 0;
-  int bolts = 0;
+
+  // ---- the ride
+  double kmh = 0; // speed
+  double px = 0, vx = 0; // lateral position (m from the road's middle) and speed
+  double lean = 0; // -1 .. 1, how far the bike leans
+  double distM = 0, time = 0, crashT = 0, brakeK = 0, shake = 0;
+  int gear = 1;
+  double rpm = .2, shiftT = 0, countdown = 2.4;
+  bool braking = false;
+
+  // ---- score
+  int bolts = 0, combo = 0, nearPts = 0;
+  double comboT = 0;
+  final List<MotoPopup> popups = [];
+  bool crashed = false, newBest = false;
+
   final List<MotoObj> objs = [];
-  bool over = false, newBest = false, crashed = false;
-  double lean = 0, camX = 0, time = 0, crashT = 0, boostK = 0;
-
-  int get score => (dist / 8).round() + bolts * 25;
-
+  double _spawnT = 1.2, _boltT = 3;
+  static const _laneSpeeds = [15.5, 20.5, 26.5]; // m/s: the slow lane is on the left, as in a car-driving country
   static const _carColors = [Color(0xFFD93025), Color(0xFF1F5FD0), Color(0xFF1E9E4A), Color(0xFFF57C00), Color(0xFF7B2FBE), Color(0xFFEEEEEE)];
 
-  // ---- tilt steering: the phone's motion sensor, read relative to how the player holds it when the run starts
+  bool get over => crashed;
+  double get speed => kmh / 3.6;
+  double get spK => clampd((kmh - 60) / 180, 0, 1);
+  int get score => (distM / 2).round() + bolts * 25 + nearPts;
+  bool get showResult => crashed && crashT > 1.1;
+
+  // ---- steering: the phone's tilt, read relative to how it is held when the run starts, plus a sideways finger drag
   static bool tiltOn = true;
   StreamSubscription<AccelerometerEvent>? _tiltSub;
-  double _tiltBase = 0, _tilt = 0, _lastSteer = -9;
+  double _tiltBase = 0, _tilt = 0;
   int _tiltCal = 0;
+  double _drag = 0;
+  bool _down = false;
+  double _x0 = 0;
+
+  /// Steering input -1 (full left) .. 1 (full right).
+  double get steerIn {
+    final t = tiltOn ? clampd((_tilt.abs() - .45) * _tilt.sign / 3.4, -1, 1) : 0.0;
+    return clampd(t + _drag, -1, 1);
+  }
 
   @override
   void initState() {
@@ -72,7 +136,7 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
     try {
       _tiltSub = accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval).listen((e) => onTilt(e.x), onError: (_) {}, cancelOnError: false);
     } catch (_) {
-      // no motion sensor (desktop, web, tests): tapping and swiping still work
+      // no motion sensor (desktop, web, tests): a sideways finger drag steers instead
     }
   }
 
@@ -96,121 +160,214 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
       _tiltBase += (v - _tiltBase) / ++_tiltCal;
       return;
     }
-    _tilt += (v - _tiltBase - _tilt) * .4;
-    if (!tiltOn || over) return;
-    if (_tilt.abs() > 2.3 && time - _lastSteer > .5) {
-      _lastSteer = time;
-      _steer(_tilt > 0 ? 1 : -1);
-    }
+    _tilt += (v - _tiltBase - _tilt) * .35;
   }
 
+  /// Test hook: pretend a finger is dragged to the side (-1 .. 1).
+  @visibleForTesting
+  set dragSteer(double v) => _drag = v;
+
+  @visibleForTesting
+  set holdBrake(bool v) => braking = v;
+
   void _reset() {
-    lane = 1;
-    x = kLaneX[1];
-    speed = 230;
-    dist = scroll = boostTime = 0;
-    _spawn = .6;
-    bolts = 0;
+    kmh = 0;
+    px = vx = lean = 0;
+    distM = crashT = brakeK = shake = 0;
+    gear = 1;
+    rpm = .2;
+    shiftT = 0;
+    countdown = 2.4;
+    braking = false;
+    bolts = combo = nearPts = 0;
+    comboT = 0;
+    popups.clear();
+    crashed = newBest = false;
     objs.clear();
-    over = newBest = crashed = false;
-    crashT = boostK = 0;
-    camX = 0;
+    _spawnT = 1.2;
+    _boltT = 3;
     _recalibrate();
   }
 
-  void _steer(int d) {
-    if (over) return;
-    final n = (lane + d).clamp(0, 2);
-    if (n != lane) {
-      lane = n;
-      Sfx.play('tick', volume: .4);
+  int _gearFor(double v) {
+    for (var g = 1; g < 6; g++) {
+      if (v < kGearTop[g]) return g;
     }
+    return 6;
   }
 
   @override
   void update(double dt) {
     time += dt;
-    if (over) {
+    popups.removeWhere((p) => time - p.t0 > 1.3);
+    if (crashed) {
       crashT += dt;
+      kmh = math.max(0, kmh - 90 * dt);
+      distM += speed * dt;
+      for (final o in objs) {
+        o.z += (o.speed - speed) * dt;
+      }
+      shake = math.max(0, 1 - crashT / 1.6);
       return;
     }
-    final boost = boostTime > 0 ? 1.35 : 1.0;
-    boostTime = math.max(0, boostTime - dt);
-    speed = math.min(560, speed + 6.5 * dt);
-    final v = speed * boost;
-    dist += v * dt;
-    scroll = (scroll + v * dt) % 80;
-    final tx = kLaneX[lane];
-    final dx = tx - x;
-    final step = dx.sign * math.min(dx.abs(), 520 * dt);
-    x += step;
-    lean += (clampd(dx / 40, -1, 1) * .45 - lean) * math.min(1, dt * 12);
-    camX += ((x - 150) * kMx * .78 - camX) * math.min(1, dt * 5);
-    boostK += ((boostTime > 0 ? 1.0 : 0.0) - boostK) * math.min(1, dt * 4);
-    _spawn -= dt;
-    if (_spawn <= 0) {
-      final l = _rng.nextInt(3);
-      final r = _rng.nextDouble();
-      if (r < .2) {
-        objs.add(MotoObj(l, -400, 2, kGameGold, 0));
-      } else {
-        objs.add(MotoObj(l, -420, r < .35 ? 1 : 0, _carColors[_rng.nextInt(_carColors.length)], 60 + _rng.nextDouble() * 70));
-      }
-      // never close all three lanes: leave a gap that gets shorter as the speed grows
-      _spawn = clampd(1.15 - (speed - 230) / 420, .42, 1.15) * (.75 + _rng.nextDouble() * .5);
+    if (countdown > 0) {
+      countdown -= dt;
+      rpm = .25 + .08 * math.sin(time * 30) + (countdown < .5 ? .3 : 0);
+      return;
     }
-    final bikeY = worldH * .8;
+    _drive(dt);
+    _traffic(dt);
+  }
+
+  void _drive(double dt) {
+    // ---- throttle is automatic; a held finger brakes
+    brakeK += ((braking ? 1.0 : 0.0) - brakeK) * math.min(1, dt * (braking ? 7 : 5));
+    shiftT = math.max(0, shiftT - dt);
+    final offRoad = px.abs() > 5.05;
+    if (brakeK > .05) {
+      kmh = math.max(0, kmh - (62 + 28 * clampd(kmh / 200, 0, 1)) * brakeK * dt);
+      final g = _gearFor(kmh);
+      if (g < gear) gear = g; // blip down through the gears
+    } else if (shiftT <= 0) {
+      final frac = clampd((kmh - kGearTop[gear - 1]) / (kGearTop[gear] - kGearTop[gear - 1]), 0, 1);
+      kmh += _gearPull[gear] * (1 - .3 * frac) * dt;
+      if (kmh >= kGearTop[gear] && gear < 6) {
+        gear++;
+        shiftT = .22; // the power cuts for a moment while the gear changes
+        shake = math.max(shake, .25);
+        Sfx.play('tick', volume: .25);
+      }
+    }
+    if (offRoad) kmh = math.max(25, kmh - 45 * dt);
+    kmh = math.min(kmh, kGearTop[6]);
+    final lo = kGearTop[gear - 1], hi = kGearTop[gear];
+    final target = shiftT > 0 ? .35 : .4 + .6 * clampd((kmh - lo) / (hi - lo), 0, 1);
+    rpm += (target - rpm) * math.min(1, dt * 10);
+
+    // ---- steering: slower to turn when stopped, calmer at speed
+    final grip = clampd(speed / 8, 0, 1);
+    final maxLat = 6.4 - 2.6 * clampd(kmh / 220, 0, 1);
+    final tvx = steerIn * maxLat * grip;
+    vx += (tvx - vx) * math.min(1, dt * 7);
+    px = clampd(px + vx * dt, -5.25, 5.25);
+    lean += (clampd(vx / 6.4, -1, 1) - lean) * math.min(1, dt * 8);
+    distM += speed * dt;
+    shake = math.max(shake * math.pow(.02, dt), offRoad ? .35 : 0);
+
+    comboT -= dt;
+    if (comboT <= 0) combo = 0;
+  }
+
+  void _traffic(double dt) {
+    final v = speed;
     for (final o in objs) {
-      o.y += (v - o.speed) * dt;
+      o.z += (o.speed - v) * dt;
+    }
+    // spawn ahead of the rider: closer together the faster he goes, never filling the whole road
+    if (v > 3) {
+      _spawnT -= dt;
+      if (_spawnT <= 0) {
+        _spawnT = clampd(36 / math.max(v, 12), .35, 1.7) * (.7 + _rng.nextDouble() * .6);
+        final lane = _rng.nextInt(3);
+        final busy = {for (final o in objs) if (o.kind != 2 && (o.z - 235).abs() < 60) o.lane};
+        if (!busy.contains(lane) && busy.length < 2) {
+          final truck = lane == 0 && _rng.nextDouble() < .28;
+          final sp = _laneSpeeds[lane] * (truck ? .8 : 1) + (_rng.nextDouble() - .5) * .5;
+          objs.add(MotoObj(lane, 235 + _rng.nextDouble() * 10, truck ? 1 : 0, _carColors[_rng.nextInt(_carColors.length)], sp));
+        }
+      }
+      _boltT -= dt;
+      if (_boltT <= 0) {
+        _boltT = 2.2 + _rng.nextDouble() * 2.6;
+        final lane = _rng.nextInt(3);
+        if (!objs.any((o) => o.lane == lane && (o.z - 230).abs() < 50)) objs.add(MotoObj(lane, 230, 2, kGameGold, 0));
+      }
     }
     objs.removeWhere((o) {
-      if (o.y > worldH + 80) return true;
-      final ox = kLaneX[o.lane];
-      final hw = o.kind == 1 ? 17.0 : 14.0, hh = o.kind == 1 ? 38.0 : 24.0;
-      final hit = (ox - x).abs() < hw + 6 && (o.y - bikeY).abs() < hh + 20;
-      if (!hit) return false;
+      if (o.z < -90) return true;
+      final dx = (o.lx - px).abs();
       if (o.kind == 2) {
-        bolts++;
-        boostTime = 2.2;
-        Sfx.play('coin');
-        return true;
+        if (o.z.abs() < 1.6 && dx < 1.3) {
+          bolts++;
+          Sfx.play('coin');
+          popups.add(MotoPopup('+25', time));
+          return true;
+        }
+        return o.z < -4;
       }
-      over = true;
-      crashed = true;
-      newBest = BestScores.submit('moto', score);
-      Sfx.play('win_small');
-      Sfx.buzz(heavy: true);
+      final hit = o.z.abs() < o.hl + .9 && dx < o.hw + .34;
+      if (hit) {
+        crashed = true;
+        crashT = 0;
+        newBest = BestScores.submit('moto', score);
+        Sfx.play('win_small');
+        Sfx.buzz(heavy: true);
+        return false;
+      }
+      // a close pass earns points, and the combo grows while they keep coming
+      if (!o.passed && o.z < 0) {
+        o.passed = true;
+        final gap = dx - o.hw - .34;
+        if (gap < 1.0 && kmh > 40) {
+          combo = math.min(combo + 1, 5);
+          comboT = 4;
+          final pts = 40 * combo;
+          nearPts += pts;
+          popups.add(MotoPopup('+$pts', time));
+          Sfx.play('tick', volume: .5);
+        }
+      }
       return false;
     });
   }
 
+  // ---- touch: hold anywhere = brake; drag sideways = steer
+  void _down0(PointerDownEvent e) {
+    _down = true;
+    _x0 = e.localPosition.dx;
+    _drag = 0;
+    braking = true;
+  }
+
+  void _move(PointerMoveEvent e) {
+    if (!_down) return;
+    final dx = e.localPosition.dx - _x0;
+    if (dx.abs() > 14) {
+      braking = false; // steering with a finger: the bike keeps going
+    }
+    _drag = clampd(dx / 80, -1, 1);
+  }
+
+  void _up(PointerEvent e) {
+    _down = false;
+    braking = false;
+    _drag = 0;
+  }
+
+  String get _countText => countdown > 1.6 ? '3' : countdown > .8 ? '2' : countdown > 0 ? '1' : '';
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, box) {
-      worldH = box.maxHeight / (box.maxWidth / _w);
-      return Stack(children: [
-        GestureDetector(
-          key: const ValueKey('moto_area'),
-          behavior: HitTestBehavior.opaque,
-          onTapUp: (d) => _steer(d.localPosition.dx < box.maxWidth / 2 ? -1 : 1),
-          onHorizontalDragEnd: (d) {
-            final vx = d.primaryVelocity ?? 0;
-            if (vx.abs() > 150) _steer(vx < 0 ? -1 : 1);
-          },
-          child: SizedBox.expand(child: RepaintBoundary(child: CustomPaint(painter: MotoScenePainter(this)))),
+    final pad = MediaQuery.paddingOf(context);
+    return Listener(
+      key: const ValueKey('moto_area'),
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: _down0,
+      onPointerMove: _move,
+      onPointerUp: _up,
+      onPointerCancel: _up,
+      child: Stack(fit: StackFit.expand, children: [
+        RepaintBoundary(child: CustomPaint(painter: MotoScenePainter(this))),
+        RepaintBoundary(child: CustomPaint(painter: CockpitPainter(this))),
+        // top row (the back and sound buttons are drawn by the screen around us)
+        Positioned(
+          top: pad.top + 8,
+          left: 0,
+          right: 0,
+          child: Center(child: HudChip(context.tr('Score $score', 'স্কোর $score'), key: const ValueKey('moto_score'))),
         ),
         Positioned(
-          top: 8,
-          left: 12,
-          child: HudChip(context.tr('Score $score', 'স্কোর $score'), key: const ValueKey('moto_score')),
-        ),
-        Positioned(
-          top: 8,
-          right: 12,
-          child: HudChip('⚡ $bolts', color: kGameGold),
-        ),
-        Positioned(
-          bottom: 10,
+          top: pad.top + 54,
           left: 12,
           child: GestureDetector(
             key: const ValueKey('moto_tilt'),
@@ -223,20 +380,44 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
           ),
         ),
         Positioned(
-          top: 8,
-          left: 0,
-          right: 0,
-          child: Center(child: HudChip('${(speed * (boostTime > 0 ? 1.35 : 1.0) * .36).round()} km/h', key: const ValueKey('moto_speed'))),
+          top: pad.top + 54,
+          right: 12,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            HudChip('⚡ $bolts', color: kGameGold),
+            if (combo > 1) ...[const SizedBox(height: 6), HudChip('COMBO x$combo', color: const Color(0xFF7CFFB0), key: const ValueKey('moto_combo'))],
+          ]),
         ),
-        if (over)
+        // "+40" pop-ups
+        for (final p in popups)
+          Positioned(
+            top: pad.top + 120 - (time - p.t0) * 40,
+            left: 0,
+            right: 0,
+            child: Center(child: Opacity(opacity: clampd(1.3 - (time - p.t0), 0, 1), child: Text(p.text, style: const TextStyle(color: Color(0xFFFFE27A), fontSize: 26, fontWeight: FontWeight.w900, shadows: [Shadow(color: Colors.black87, blurRadius: 6)])))),
+          ),
+        if (countdown > 0)
+          Center(child: Text(_countText, style: const TextStyle(color: Colors.white, fontSize: 96, fontWeight: FontWeight.w900, shadows: [Shadow(color: Colors.black54, blurRadius: 14)]))),
+        if (countdown <= 0 && countdown > -1.6 && !crashed)
+          Positioned(
+            bottom: MediaQuery.sizeOf(context).height * .36,
+            left: 24,
+            right: 24,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: clampd(1.4 + countdown, 0, 1),
+                child: Glass(radius: 16, tint: const Color(0xFF0A1226), strength: 1.4, padding: const EdgeInsets.all(10), child: Text(context.tr('Tilt to steer · hold the screen to brake · let go to speed up', 'হেলিয়ে চালান · ধরে রাখলে ব্রেক · ছাড়লে স্পিড বাড়বে'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
+              ),
+            ),
+          ),
+        if (showResult)
           ResultCard(
             emoji: '🏁',
             title: context.tr('Crashed!', 'দুর্ঘটনা!'),
-            lines: [context.tr('Distance ${(dist / 10).round()} m', 'দূরত্ব ${(dist / 10).round()} মিটার'), context.tr('Bolts $bolts', 'বোল্ট $bolts'), context.tr('Score $score', 'স্কোর $score')],
+            lines: [context.tr('Distance ${distM.round()} m', 'দূরত্ব ${distM.round()} মিটার'), context.tr('Bolts $bolts', 'বোল্ট $bolts'), context.tr('Score $score', 'স্কোর $score')],
             newBest: newBest,
             onAgain: () => setState(_reset),
           ),
-      ]);
-    });
+      ]),
+    );
   }
 }
