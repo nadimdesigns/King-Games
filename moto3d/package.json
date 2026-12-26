@@ -1,0 +1,13 @@
+{
+  "name": "olimpin-moto3d",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Moto GP 3D (three.js) for the Olimpin app. `npm run build` writes ../assets/moto3d/",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2",
+    "three": "0.160.0"
+  }
+}

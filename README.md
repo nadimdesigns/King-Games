@@ -18,3 +18,11 @@ There are no accounts and no backend: the player's name and best scores are kept
 - Artwork (logo, nav icons) is in `assets/bw/`. Package id `com.kinggames.app`, app name **Olimpin**.
 - Code lives in `lib/bw/` (`theme/palette.dart` holds every colour for both modes). Fonts: Poppins + Hind Siliguri (SIL OFL).
 - Run: `flutter pub get && flutter run`. Tests: `flutter test`.
+
+
+## Moto GP 3D
+
+On Android the bike game is a real 3D scene (three.js, WebGL) shown in a WebView; everywhere else, and on phones without WebGL, the
+Flutter-drawn version in `lib/bw/games/moto_game.dart` is used. The 3D source is in `moto3d/` (`npm install && npm run build`
+writes `assets/moto3d/`, which is committed so a normal Flutter build needs no Node). Flutter feeds it the phone's tilt and
+receives scores, sounds and "exit" over the `Moto` JavaScript channel (`lib/bw/games/moto3d_screen.dart`).

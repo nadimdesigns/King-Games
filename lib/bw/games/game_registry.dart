@@ -9,7 +9,7 @@ import 'carrom_game.dart';
 import 'chess_game.dart';
 import 'cricket_game.dart';
 import 'marriage29_game.dart';
-import 'moto_game.dart';
+import 'moto3d_screen.dart';
 import 'penalty_game.dart';
 
 /// The playable screen behind each catalogue entry.
@@ -19,7 +19,7 @@ Widget playScreenFor(Game g) => switch (g.id) {
       'cricket' => const CricketGameScreen(),
       'penalty' => const PenaltyGameScreen(),
       'billiard' => const BilliardGameScreen(),
-      'moto' => const MotoGameScreen(),
+      'moto' => const MotoEntry(),
       'cards' => const CardsGameScreen(),
       'marriage29' => const Marriage29GameScreen(),
       'archery' => const ArcheryGameScreen(),

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:king_games/bw/data/games.dart';
 import 'package:king_games/bw/games/archery_game.dart';
@@ -10,6 +12,7 @@ import 'package:king_games/bw/games/chess_3d.dart';
 import 'package:king_games/bw/games/chess_game.dart';
 import 'package:king_games/bw/games/cricket_game.dart';
 import 'package:king_games/bw/games/game_registry.dart';
+import 'package:king_games/bw/games/moto3d_screen.dart';
 import 'package:king_games/bw/games/moto_game.dart';
 import 'package:king_games/bw/games/penalty_game.dart';
 import 'package:king_games/bw/games/play_kit.dart';
@@ -49,6 +52,24 @@ void main() {
       }
       await t.pumpWidget(const SizedBox());
     }
+  });
+
+  group('Moto GP 3D', () {
+    test('the bundled three.js game is among the assets and the entry falls back to the Flutter game off Android', () {
+      final html = File('assets/moto3d/index.html'), js = File('assets/moto3d/moto3d.js');
+      expect(html.existsSync(), isTrue);
+      expect(js.existsSync(), isTrue);
+      expect(js.readAsStringSync(), contains('WebGLRenderer'));
+      expect(html.readAsStringSync(), contains('moto3d.js'));
+      expect(MotoEntry.has3d, isFalse); // the tests run on the host, not on Android
+    });
+
+    testWidgets('the registry opens the entry, which shows the Flutter game here', (t) async {
+      await sizePhone(t);
+      await t.pumpWidget(host(playScreenFor(gameById('moto'))));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byType(MotoGame), findsOneWidget);
+    });
   });
 
   group('Moto GP', () {
