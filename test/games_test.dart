@@ -12,6 +12,7 @@ import 'package:king_games/bw/games/chess_3d.dart';
 import 'package:king_games/bw/games/chess_game.dart';
 import 'package:king_games/bw/games/cricket_game.dart';
 import 'package:king_games/bw/games/game_registry.dart';
+import 'package:king_games/bw/games/moto3d_bundle.dart';
 import 'package:king_games/bw/games/moto3d_screen.dart';
 import 'package:king_games/bw/games/moto_game.dart';
 import 'package:king_games/bw/games/penalty_game.dart';
@@ -61,6 +62,10 @@ void main() {
       expect(js.existsSync(), isTrue);
       expect(js.readAsStringSync(), contains('WebGLRenderer'));
       expect(html.readAsStringSync(), contains('moto3d.js'));
+      expect(kMoto3dHtml, contains('WebGLRenderer'));
+      expect(kMoto3dHtml, contains('window.__roll'));
+      expect(kMoto3dHtml, isNot(contains('src="moto3d.js"')));
+      expect(kMoto3dHtml, contains(js.readAsStringSync().replaceAll('</script', r'<\/script')), reason: 'run `npm run build` in moto3d/ after changing the game');
       expect(MotoEntry.has3d, isFalse); // the tests run on the host, not on Android
     });
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
@@ -9,6 +10,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../i18n.dart';
 import '../sfx.dart';
+import 'moto3d_bundle.dart';
 import 'moto_game.dart';
 import 'play_kit.dart';
 
@@ -53,7 +55,9 @@ class _Moto3dScreenState extends State<Moto3dScreen> {
       if (!mounted) return;
       final bn = context.tr('en', 'bn') == 'bn';
       final top = MediaQuery.paddingOf(context).top.round();
-      _c.loadRequest(Uri.parse('file:///android_asset/flutter_assets/assets/moto3d/index.html?lang=${bn ? 'bn' : 'en'}&top=$top&best=${BestScores.of('moto')}'));
+      // the page is a string inside the app (so a patch can change it); its settings travel in a small script at the top
+      final cfg = jsonEncode({'lang': bn ? 'bn' : 'en', 'top': '$top', 'best': '${BestScores.of('moto')}'});
+      _c.loadHtmlString(kMoto3dHtml.replaceFirst('<head>', '<head><script>window.__cfg=$cfg;</script>'), baseUrl: 'https://moto3d.olimpin.invalid/');
     });
     _timeout = Timer(const Duration(seconds: 14), () {
       if (!_ready && mounted) setState(() => _failed = true);
@@ -65,12 +69,17 @@ class _Moto3dScreenState extends State<Moto3dScreen> {
     }
   }
 
+  /// The phone's roll in degrees (positive = right edge down), measured against gravity, so it does not matter how far the phone is
+  /// tilted back. Filtering and the steering curve live in the game page.
   void _onAccel(AccelerometerEvent e) {
     if (!_ready) return;
     final now = DateTime.now();
-    if (now.difference(_lastTilt).inMilliseconds < 28) return;
+    if (now.difference(_lastTilt).inMilliseconds < 14) return;
     _lastTilt = now;
-    _c.runJavaScript('window.__tilt&&window.__tilt(${e.x.toStringAsFixed(3)})');
+    final mag = math.sqrt(e.x * e.x + e.y * e.y + e.z * e.z);
+    if (mag < 4) return; // in free fall or a hard knock: no usable direction
+    final roll = math.asin((-e.x / mag).clamp(-1.0, 1.0)) * 180 / math.pi;
+    _c.runJavaScript('window.__roll&&window.__roll(${roll.toStringAsFixed(2)})');
   }
 
   void _onMessage(String raw) {

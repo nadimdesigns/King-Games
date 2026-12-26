@@ -13,6 +13,7 @@ import { clamp, lerp, roadXd, roadYd, hash } from './util.js';
 import { Audio3d } from './audio.js';
 
 const Q = new URLSearchParams(location.search);
+if (window.__cfg) for (const k in window.__cfg) Q.set(k, window.__cfg[k]);
 const LANG = Q.get('lang') === 'bn' ? 'bn' : 'en';
 const T = {
   en: { score: 'Score', tiltOn: 'Tilt ON', tiltOff: 'Tilt OFF', combo: 'COMBO', hint: 'Tilt to steer · hold the screen to brake · let go to speed up', crashed: 'Crashed!', best: 'New best score!', dist: 'Distance', bolts: 'Bolts', again: 'Play again', back: 'Back' },
@@ -106,8 +107,10 @@ let composer, fxPass, bloom;
 function buildComposer() {
   const size = renderer.getSize(new THREE.Vector2());
   const hdr = renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float');
-  const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: quality >= 2 ? 4 : 0 });
+  const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: quality >= 2 ? 2 : 0 });
+  if (composer) composer.dispose?.();
   composer = new EffectComposer(renderer, rt);
+  composer.setPixelRatio(renderer.getPixelRatio());
   composer.addPass(new RenderPass(scene, camera));
   bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.32, 0.6, 0.95);
   composer.addPass(bloom);
@@ -116,20 +119,27 @@ function buildComposer() {
   composer.addPass(new OutputPass());
 }
 
+// Pixel budgets (million device pixels) per quality tier; a dynamic scale on top keeps the frame rate at the display's refresh rate.
+const BUDGET = [0.42, 0.7, 1.05];
+let resScale = 1, composerSamples = -1;
 function applyQuality() {
+  const css = window.innerWidth * window.innerHeight;
   const dpr = window.devicePixelRatio || 1;
-  const pr = quality >= 2 ? Math.min(dpr, 2) * 0.92 : quality === 1 ? Math.min(dpr, 1.6) * 0.8 : Math.min(dpr, 1.2) * 0.7;
+  const base = Math.min(dpr, Math.sqrt((BUDGET[quality] * 1e6) / css));
+  const pr = Math.max(0.5, Math.min(dpr, base * resScale));
   renderer.setPixelRatio(pr);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   world.sun.castShadow = quality >= 2;
   renderer.shadowMap.enabled = quality >= 2;
+  renderer.shadowMap.autoUpdate = false; // refreshed every other frame by hand
+  const samples = quality >= 2 ? 2 : 0;
   if (quality >= 1) {
-    if (composer) { composer.dispose?.(); }
-    buildComposer();
+    if (!composer || samples !== composerSamples) { composerSamples = samples; buildComposer(); }
+    else { composer.setPixelRatio(pr); composer.setSize(window.innerWidth, window.innerHeight); }
     bloom.strength = quality >= 2 ? 0.32 : 0.22;
   } else composer = null;
   const fx = document.getElementById('fx');
-  fx.width = Math.round(window.innerWidth / 2); fx.height = Math.round(window.innerHeight / 2);
+  fx.width = Math.round(window.innerWidth / 3); fx.height = Math.round(window.innerHeight / 3);
 }
 function resize() {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -183,7 +193,7 @@ const audio = new Audio3d();
 const $ = (id) => document.getElementById(id);
 const hud = { score: $('score'), tilt: $('tilt'), bolts: $('bolts'), combo: $('combo'), count: $('count'), hint: $('hint'), pops: $('pops'), result: $('result'), flash: $('flash') };
 hud.hint.textContent = T.hint;
-let hintT = 0, resultShown = false, lastScoreTxt = '', soundOn = true;
+let hudFlash = 0, hintT = 0, resultShown = false, lastScoreTxt = '', soundOn = true, hudBolts = -1, hudCombo = -1, hudCount = -1, hudHint = -1;
 
 function refreshLabels() {
   hud.tilt.textContent = game.tiltOn ? T.tiltOn : T.tiltOff;
@@ -213,6 +223,7 @@ const up = () => { down = false; game.braking = false; game.drag = 0; };
 area.addEventListener('pointerup', up);
 area.addEventListener('pointercancel', up);
 window.__tilt = (x) => game.onTilt(x);
+window.__roll = (deg) => game.onRoll(deg);
 window.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') game.drag = -1; if (e.key === 'ArrowRight') game.drag = 1; if (e.key === ' ') game.braking = true; });
 window.addEventListener('keyup', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') game.drag = 0; if (e.key === ' ') game.braking = false; });
 
@@ -257,7 +268,7 @@ function handleEvents() {
 
 // ---------------------------------------------------------------------------------------------------- the frame
 const fxCtx = $('fx').getContext('2d');
-let flashT = 0, slowT = 0, rafT = 0, avg = 0.016, frames = 0, shakeSeed = 0;
+let flashT = 0, slowT = 0, rafT = 0, avg = 0.016;
 const camState = { steer: 0, lean: 0, brake: 0, shakeX: 0, shakeY: 0, kmh: 0, gear: 1, rpm: 0, shift: false };
 const rearTick = { n: 0 };
 const _tmp = new THREE.Vector3();
@@ -279,14 +290,30 @@ function speedLines(spK, kmh, t) {
   }
 }
 
+let refresh = 1 / 60, lastAdapt = 0, slowFrames = 0, fastFrames = 0, dtS = 1 / 60, tick = 0;
 function frame(nowMs) {
+  requestAnimationFrame(frame); // first, so one exception can never stop the loop
   const now = nowMs / 1000;
-  let dt = Math.min(0.1, now - rafT || 0.016);
-  rafT = now;
-  // adapt quality to the phone
-  avg += (dt - avg) * 0.05; frames++;
-  if (frames > 90 && frames % 60 === 0 && quality > 0 && avg > (quality === 2 ? 0.034 : 0.04)) { quality--; applyQuality(); }
+  let raw = now - rafT; rafT = now;
+  if (!(raw > 0) || raw > 0.25) raw = dtS; // first frame, or the app was in the background
+  tick++;
+  // the browser's frame times jitter by a millisecond or two even when nothing is wrong: feed the game a steadier clock
+  dtS += (Math.min(raw, 0.1) - dtS) * (raw > dtS * 1.6 ? 0.6 : 0.18);
+  let dt = Math.min(0.05, dtS);
   if (window.__fixedDt) dt = window.__fixedDt;
+
+  // find the display's refresh interval (the shortest steady frame seen), then keep up with it
+  if (tick > 10 && raw > 0.004 && raw < refresh * 1.4) refresh = Math.min(refresh, raw * 1.04);
+  refresh = Math.max(refresh, 1 / 125);
+  if (tick > 60 && now - lastAdapt > 1.6 && !game.crashed) {
+    avg += (raw - avg) * 0.1;
+    if (avg > refresh * 1.22) { slowFrames++; fastFrames = 0; } else if (avg < refresh * 1.08) { fastFrames++; slowFrames = 0; } else { slowFrames = 0; }
+    if (slowFrames > 18) {
+      slowFrames = 0; lastAdapt = now;
+      if (resScale > 0.62) { resScale = Math.max(0.6, resScale - 0.1); applyQuality(); }
+      else if (quality > 0) { quality--; resScale = 1; applyQuality(); }
+    } else if (fastFrames > 360 && resScale < 1) { fastFrames = 0; lastAdapt = now; resScale = Math.min(1, resScale + 0.05); applyQuality(); }
+  } else avg += (raw - avg) * 0.1;
 
   let scale = 1;
   if (slowT > 0) { slowT -= dt; scale = 0.28 + 0.72 * (1 - clamp(slowT / 0.9, 0, 1)); }
@@ -296,7 +323,6 @@ function frame(nowMs) {
   handleEvents();
   step(sdt, dt, now);
   render(now);
-  requestAnimationFrame(frame);
 }
 
 function step(sdt, dt, now) {
@@ -349,7 +375,7 @@ function step(sdt, dt, now) {
   const ck = crashK * crashK * (3 - 2 * crashK);
   camera.position.set(g.px * 0.95 + camState.shakeX + (g.crashed ? g.crashDir() * 0.9 * ck : 0), 1.62 - ck * 0.7 + ease * 0.9 + camState.shakeY, 1.0 + ease * 2.4 - ck * 0.3);
   const slopeY = Math.atan(roadYd(g.D));
-  camera.rotation.set(-0.075 - g.brakeK * 0.05 + ease * 0.12 - ck * 0.32 + slopeY * 0.4, -g.lean * 0.012 - ck * 0.35 * g.crashDir(), -g.lean * 0.075 + ck * 1.15 * g.crashDir(), 'YXZ');
+  camera.rotation.set(-0.075 - g.brakeK * 0.05 + ease * 0.12 - ck * 0.32 + slopeY * 0.4, -g.lean * 0.03 - ck * 0.35 * g.crashDir(), -g.lean * 0.1 + ck * 1.15 * g.crashDir(), 'YXZ');
   const fov = 88 + spK * 10 + ease * -8 + g.brakeK * 3 + ck * 8;
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = lerp(camera.fov, fov, 0.2); camera.updateProjectionMatrix(); }
 
@@ -361,19 +387,15 @@ function step(sdt, dt, now) {
   // hud
   const txt = `${T.score} ${g.score}`;
   if (txt !== lastScoreTxt) { hud.score.textContent = txt; lastScoreTxt = txt; }
-  hud.bolts.innerHTML = '&#9889; ' + g.bolts;
-  hud.combo.style.opacity = g.combo > 1 ? 1 : 0;
-  hud.combo.textContent = `${T.combo} x${g.combo}`;
-  if (g.countdown > 0) {
-    const n = g.countdown > 1.6 ? '3' : g.countdown > 0.8 ? '2' : '1';
-    hud.count.textContent = n;
-    hud.count.style.opacity = 1;
-    hud.count.style.transform = `scale(${1 + (g.countdown % 0.8) * 0.3})`;
-  } else hud.count.style.opacity = 0;
+  if (g.bolts !== hudBolts) { hudBolts = g.bolts; hud.bolts.innerHTML = '&#9889; ' + g.bolts; }
+  if (g.combo !== hudCombo) { hudCombo = g.combo; hud.combo.style.opacity = g.combo > 1 ? 1 : 0; hud.combo.textContent = `${T.combo} x${g.combo}`; }
+  const cd = g.countdown > 1.6 ? 3 : g.countdown > 0.8 ? 2 : g.countdown > 0 ? 1 : 0;
+  if (cd !== hudCount) { hudCount = cd; hud.count.textContent = cd || ''; hud.count.style.opacity = cd ? 1 : 0; }
   hintT += dt;
-  hud.hint.style.opacity = g.countdown <= 0 && hintT < 6.5 && !g.crashed ? Math.min(1, (hintT - 2.4) * 2) : 0;
+  const hintO = g.countdown <= 0 && hintT < 6.5 && !g.crashed ? Math.round(Math.min(1, (hintT - 2.4) * 2) * 10) / 10 : 0;
+  if (hintO !== hudHint) { hudHint = hintO; hud.hint.style.opacity = hintO; }
   if (g.crashed && g.crashT > 1.1 && !resultShown) showResult();
-  if (flashT > 0) { flashT = Math.max(0, flashT - dt * 2.2); hud.flash.style.opacity = flashT * 0.3; }
+  if (flashT > 0 || hudFlash > 0) { flashT = Math.max(0, flashT - dt * 2.2); hudFlash = flashT; hud.flash.style.opacity = flashT * 0.3; }
   audio.update(g, dt);
   fxState.blur = clamp((g.kmh - 90) / 170, 0, 1) * 0.3 + g.brakeK * 0.05;
   fxState.vig = 0.3 + spK * 0.22 + g.brakeK * 0.12 + ck * 0.15;
@@ -388,7 +410,8 @@ function render(now) {
   const g = game;
   if (g.crashed === false) g._cd = undefined;
   // mirrors (every other frame, and only on faster phones)
-  if (quality >= 1 && (rearTick.n++ & 1) === 0) {
+  rearTick.n++;
+  if (quality >= 2 && rearTick.n % 3 === 0 || quality === 1 && rearTick.n % 5 === 0) {
     rearCam.position.set(camera.position.x, 1.5, 0.4);
     cockpit.group.visible = false;
     const prevTM = renderer.toneMapping;
@@ -399,7 +422,8 @@ function render(now) {
     renderer.toneMapping = prevTM;
     cockpit.group.visible = !g.crashed || g.crashT < 0.5;
   }
-  speedLines(g.spK, g.kmh, now);
+  if (quality >= 2 && (rearTick.n & 1) === 0) renderer.shadowMap.needsUpdate = true;
+  if (quality >= 1 && (rearTick.n & 1) === 0) speedLines(g.spK, g.kmh, now);
   if (composer) {
     fxPass.uniforms.uBlur.value = fxState.blur; fxPass.uniforms.uVig.value = fxState.vig; fxPass.uniforms.uRed.value = fxState.red;
     fxPass.uniforms.uCA.value = fxState.ca; fxPass.uniforms.uFlash.value = fxState.flash; fxPass.uniforms.uTime.value = now % 10;

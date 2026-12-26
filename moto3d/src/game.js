@@ -38,6 +38,7 @@ export class Game {
     this.crashed = false; this.objs = []; this.spawnT = 1.2; this.boltT = 3;
     this.events = []; this.removed = [];
     this.drag = 0; this.tilt = 0; this.tiltBase = 0; this.calT = 0.8; this.calFresh = true;
+    this.rollRaw = 0; this.hasRoll = false; this.rollF = 0; this.rollD = 0; this.rollPrev = 0; this.steerS = 0; this.dragS = 0;
     this.offRoad = false; this.nearMiss = 0;
   }
 
@@ -45,24 +46,44 @@ export class Game {
   get spK() { return clamp((this.kmh - 60) / 180, 0, 1); }
   get score() { return Math.round(this.D / 2) + this.bolts * 25 + this.nearPts; }
   get steerIn() {
-    let t = 0;
-    if (this.tiltOn) {
-      const k = clamp((Math.abs(this.tilt) - 0.7) / 3.9, 0, 1);
-      t = Math.sign(this.tilt) * Math.pow(k, 1.45);
-    }
-    return clamp(t + this.drag, -1, 1);
+    return clamp(this.steerS + this.dragS, -1, 1);
   }
 
-  /** One reading of the phone's accelerometer x axis (m/s²; negative when the right edge goes down). */
-  onTilt(x) {
-    const v = -x;
-    // while the 3-2-1 runs the player is settling in: whatever pose the phone is in then is "straight ahead"
+  /** Phone roll in degrees (positive = right edge down), already independent of how far the phone is tilted back. */
+  onRoll(deg) {
+    if (!Number.isFinite(deg)) return;
     if (this.countdown > 0 || this.calT > 0) {
-      this.tiltBase = this.calFresh ? v : this.tiltBase + (v - this.tiltBase) * 0.12;
-      this.calFresh = false; this.tilt = 0;
+      // while the 3-2-1 runs the player is settling in: whatever pose the phone is in then is "straight ahead"
+      this.tiltBase = this.calFresh ? deg : this.tiltBase + (deg - this.tiltBase) * 0.1;
+      this.calFresh = false; this.rollRaw = deg; this.rollF = 0; this.hasRoll = false;
       return;
     }
-    this.tilt += (v - this.tiltBase - this.tilt) * 0.16;
+    this.rollRaw = deg - this.tiltBase; this.hasRoll = true;
+  }
+
+  /** Old entry point: accelerometer x in m/s². */
+  onTilt(x) { this.onRoll(Math.asin(clamp(-x / 9.81, -1, 1)) * 57.2958); }
+
+  /** Adaptive low-pass (1-Euro): steady when the phone is still, immediate when it moves. Runs once per step so it is frame-rate independent. */
+  _filterRoll(dt) {
+    const alpha = (fc) => { const tau = 1 / (6.2832 * fc); return 1 / (1 + tau / dt); };
+    const dRaw = (this.rollRaw - this.rollPrev) / dt;
+    this.rollPrev = this.rollRaw;
+    this.rollD += (dRaw - this.rollD) * alpha(1.5);
+    const fc = 1.6 + 0.12 * Math.abs(this.rollD);
+    this.rollF += (this.rollRaw - this.rollF) * alpha(fc);
+  }
+
+  _steerInput(dt) {
+    let t = 0;
+    if (this.tiltOn && this.hasRoll) {
+      this._filterRoll(dt);
+      // a bike is steered by leaning: a small dead band, then close to proportional up to about 17 degrees
+      const a = Math.abs(this.rollF), k = clamp((a - 1.8) / 15, 0, 1);
+      t = Math.sign(this.rollF) * Math.min(1, k * (0.55 + 0.45 * k));
+    }
+    this.steerS = t;
+    this.dragS += (clamp(this.drag, -1, 1) - this.dragS) * Math.min(1, dt * 14);
   }
 
   gearFor(v) { for (let g = 1; g < 6; g++) if (v < GEAR_TOP[g]) return g; return 6; }
@@ -112,12 +133,13 @@ export class Game {
     const target = this.shiftT > 0 ? 0.35 : 0.4 + 0.6 * clamp((this.kmh - lo) / (hi - lo), 0, 1);
     this.rpm += (target - this.rpm) * Math.min(1, dt * 10);
 
+    this._steerInput(dt);
     const grip = clamp(this.speed / 8, 0, 1);
-    const maxLat = 4.6 - 1.6 * clamp(this.kmh / 220, 0, 1);
+    const maxLat = 5.4 - 2.1 * clamp(this.kmh / 220, 0, 1);
     const tvx = this.steerIn * maxLat * grip;
-    this.vx += (tvx - this.vx) * Math.min(1, dt * 4.5);
+    this.vx += (tvx - this.vx) * (1 - Math.exp(-dt * 7.5));
     this.px = clamp(this.px + this.vx * dt, -5.25, 5.25);
-    this.lean += (clamp(this.vx / 4.6, -1, 1) - this.lean) * Math.min(1, dt * 5);
+    this.lean += (clamp(this.vx / 4.6, -1, 1) - this.lean) * (1 - Math.exp(-dt * 6.5));
     this.D += this.speed * dt;
     this.shake = Math.max(this.shake * Math.pow(0.02, dt), this.offRoad ? 0.35 : 0);
     this.comboT -= dt;
