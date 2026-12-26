@@ -29,6 +29,13 @@ class Face {
   Color color;
   double gloss;
   bool emissive, glass;
+
+  /// A decal can carry a letter or number, drawn flat on the quad (bottom-left, bottom-right, top-right, top-left).
+  String? text;
+  Color textColor = const Color(0xFF000000);
+
+  /// True when the vertices of a decal were reversed to face outwards (the quad order is then top-left first).
+  bool flipped = false;
 }
 
 /// Rigid placement of a mesh: a roll about the z axis (through the origin), then a yaw about the y axis, then a move.
@@ -46,6 +53,53 @@ class Xform {
 
 class Mesh {
   final List<Face> faces = [];
+
+  /// Flat marks lying on faces (suits, numbers, stripes). A renderer draws them after the solid faces.
+  final List<Face> decals = [];
+
+  Face decal(List<V3> v, Color c, V3 inside, {String? text, Color textColor = const Color(0xFF000000)}) {
+    var cen = const V3(0, 0, 0);
+    for (final p in v) {
+      cen = cen + p;
+    }
+    cen = cen * (1 / v.length);
+    final n = _newell(v);
+    final flip = n.dot(cen - inside) < 0;
+    final f = Face(flip ? v.reversed.toList() : v, c)
+      ..text = text
+      ..textColor = textColor
+      ..flipped = flip;
+    decals.add(f);
+    return f;
+  }
+
+  /// A polygon whose normal must point along [want].
+  List<Face> polyN(List<V3> v, Color c, V3 want, {double gloss = 0, bool emissive = false, bool glass = false}) {
+    final n = _newell(v);
+    if (n.length < 1e-9) return const [];
+    final f = Face(n.dot(want) >= 0 ? v : v.reversed.toList(), c, gloss: gloss, emissive: emissive, glass: glass);
+    faces.add(f);
+    return [f];
+  }
+
+  /// A turned shape (chess piece, bowl): [prof] runs from the bottom up along the outside as (radius, height) pairs.
+  List<Face> lathe(List<(double, double)> prof, Color c, {int sides = 18, double gloss = .6, V3 at = const V3(0, 0, 0)}) {
+    final out = <Face>[];
+    V3 ring(int k, int i) {
+      final a = i * 2 * math.pi / sides;
+      return at + V3(prof[k].$1 * math.cos(a), prof[k].$2, prof[k].$1 * math.sin(a));
+    }
+
+    for (var k = 0; k < prof.length - 1; k++) {
+      final dr = prof[k + 1].$1 - prof[k].$1, dy = prof[k + 1].$2 - prof[k].$2;
+      for (var i = 0; i < sides; i++) {
+        final am = (i + .5) * 2 * math.pi / sides;
+        final want = V3(dy * math.cos(am), -dr, dy * math.sin(am));
+        out.addAll(polyN([ring(k, i), ring(k, i + 1), ring(k + 1, i + 1), ring(k + 1, i)], c, want, gloss: gloss));
+      }
+    }
+    return out;
+  }
 
   List<Face> poly(List<V3> v, Color c, V3 inside, {double gloss = 0, bool emissive = false, bool glass = false}) {
     final n = (v[1] - v[0]).cross(v[2] - v[0]);
@@ -130,6 +184,17 @@ class Mesh {
     final lift = n * (n.dot(mid - inside) >= 0 ? off : -off);
     return poly([for (final p in q) p + lift], c, inside, gloss: gloss, emissive: emissive, glass: glass);
   }
+}
+
+V3 _newell(List<V3> v) {
+  var x = 0.0, y = 0.0, z = 0.0;
+  for (var i = 0; i < v.length; i++) {
+    final a = v[i], b = v[(i + 1) % v.length];
+    x += (a.y - b.y) * (a.z + b.z);
+    y += (a.z - b.z) * (a.x + b.x);
+    z += (a.x - b.x) * (a.y + b.y);
+  }
+  return V3(x, y, z);
 }
 
 // ----------------------------------------------------------------------------------------------------------------------------

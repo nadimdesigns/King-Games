@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../games/illustrate.dart';
 import '../games/render3d.dart' show darken, lighten;
 
 /// Shared pieces of the "premium" card look: a gold rim, a glass gloss and a passing shine. All drawn in code.
@@ -128,11 +129,20 @@ class _ShinePainter extends CustomPainter {
 
 /// A glossy medallion behind an icon: a coloured glow, a dark glass disc, a bright rim.
 class IconMedallion extends StatelessWidget {
-  const IconMedallion({super.key, required this.icon, required this.accent, this.size = 46, this.selected = false});
+  const IconMedallion({super.key, required this.icon, required this.accent, this.size = 46, this.selected = false, this.art});
   final IconData icon;
+
+  /// Id of a 3D illustration to show (popping out of the disc) instead of the flat icon.
+  final String? art;
   final Color accent;
   final double size;
   final bool selected;
+
+  Widget _flat(List<Color> hot) => ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: (r) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: hot).createShader(r),
+        child: Icon(icon, size: size * .56, color: Colors.white, shadows: const [Shadow(color: Color(0x99000000), blurRadius: 4, offset: Offset(0, 2))]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +150,7 @@ class IconMedallion extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: Stack(alignment: Alignment.center, children: [
+      child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
         Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -150,11 +160,16 @@ class IconMedallion extends StatelessWidget {
           ),
         ),
         Positioned(top: size * .08, left: size * .2, right: size * .2, height: size * .3, child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(size), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66FFFFFF), Color(0x00FFFFFF)])))),
-        ShaderMask(
-          blendMode: BlendMode.srcIn,
-          shaderCallback: (r) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: hot).createShader(r),
-          child: Icon(icon, size: size * .56, color: Colors.white, shadows: const [Shadow(color: Color(0x99000000), blurRadius: 4, offset: Offset(0, 2))]),
-        ),
+        if (art != null)
+          Positioned(
+            left: -size * .12,
+            right: -size * .12,
+            top: -size * .2,
+            bottom: -size * .04,
+            child: IllustrationView(art!, fallback: _flat(hot)),
+          )
+        else
+          _flat(hot),
       ]),
     );
   }

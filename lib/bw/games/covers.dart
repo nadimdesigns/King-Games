@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'chess_game.dart' show paintPiece;
+import 'illustrate.dart';
 import 'chess_engine.dart' show knight;
 
 /// The picture on a game's tile, drawn in code (no image files). [id] is the catalogue id of the game.
@@ -10,7 +11,7 @@ class GameCover extends StatelessWidget {
   const GameCover(this.id, {super.key});
   final String id;
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _CoverPainter(id), size: Size.infinite);
+  Widget build(BuildContext context) => IllustrationView(id, fallback: CustomPaint(painter: _CoverPainter(id), size: Size.infinite));
 }
 
 class _CoverPainter extends CustomPainter {

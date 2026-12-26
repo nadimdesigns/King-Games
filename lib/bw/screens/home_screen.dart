@@ -363,7 +363,7 @@ class _CatTile extends StatelessWidget {
               if (selected) DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(0, -.5), radius: .9, colors: [accent.withValues(alpha: .28), accent.withValues(alpha: 0)]))),
               CustomPaint(painter: GlossPainter(strength: selected ? .2 : .12, reach: .5)),
               Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Floaty(amplitude: selected ? 2.6 : 1.4, phase: cat.index * .21, tilt: selected ? .05 : .02, period: const Duration(milliseconds: 2600), child: IconMedallion(icon: icon, accent: accent, size: 44, selected: selected)),
+                Floaty(amplitude: selected ? 2.6 : 1.4, phase: cat.index * .21, tilt: selected ? .05 : .02, period: const Duration(milliseconds: 2600), child: IconMedallion(icon: icon, accent: accent, size: 44, selected: selected, art: 'cat_${cat.name}')),
                 const SizedBox(height: 6),
                 Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: selected ? const Color(0xFFFFE08A) : Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .2)),
               ]),
