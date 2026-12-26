@@ -22,22 +22,18 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final br = BorderRadius.circular(radius);
-    Widget g = ClipRRect(
-      borderRadius: br,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: br,
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [tint.withValues(alpha: .34 * strength), tint.withValues(alpha: .12 * strength)]),
-          ),
-          child: CustomPaint(
-            foregroundPainter: _GlassEdge(radius),
-            child: Padding(padding: padding, child: child),
-          ),
-        ),
+    final body = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: br,
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [tint.withValues(alpha: .34 * strength), tint.withValues(alpha: .12 * strength)]),
+      ),
+      child: CustomPaint(
+        foregroundPainter: _GlassEdge(radius),
+        child: Padding(padding: padding, child: child),
       ),
     );
+    // blur: 0 gives the glass look without blurring what is behind it (for things drawn over a game that repaints every frame)
+    Widget g = ClipRRect(borderRadius: br, child: blur > 0 ? BackdropFilter(filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: body) : body);
     if (glow != null) {
       g = DecoratedBox(decoration: BoxDecoration(borderRadius: br, boxShadow: [BoxShadow(color: glow!.withValues(alpha: .5), blurRadius: 18, spreadRadius: -2)]), child: g);
     }

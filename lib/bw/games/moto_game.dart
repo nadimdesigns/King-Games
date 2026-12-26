@@ -35,7 +35,7 @@ class MotoGameScreen extends StatelessWidget {
           left: 12,
           child: BwTap(
             onTap: () => Navigator.of(context).maybePop(),
-            child: const Glass(radius: 21, tint: Color(0xFF0A1226), strength: 1.4, child: SizedBox(width: 42, height: 42, child: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 23))),
+            child: const Glass(radius: 21, blur: 0, tint: Color(0xFF0A1226), strength: 1.4, child: SizedBox(width: 42, height: 42, child: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 23))),
           ),
         ),
         Positioned(
@@ -45,7 +45,7 @@ class MotoGameScreen extends StatelessWidget {
             valueListenable: Sfx.enabled,
             builder: (context, on, _) => BwTap(
               onTap: () => Sfx.enabled.value = !on,
-              child: Glass(radius: 21, tint: const Color(0xFF0A1226), strength: 1.4, child: SizedBox(width: 42, height: 42, child: Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: on ? Colors.white : Colors.white54, size: 22))),
+              child: Glass(radius: 21, blur: 0, tint: const Color(0xFF0A1226), strength: 1.4, child: SizedBox(width: 42, height: 42, child: Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: on ? Colors.white : Colors.white54, size: 22))),
             ),
           ),
         ),
@@ -117,15 +117,28 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
   // ---- steering: the phone's tilt, read relative to how it is held when the run starts, plus a sideways finger drag
   static bool tiltOn = true;
   StreamSubscription<AccelerometerEvent>? _tiltSub;
-  double _tiltBase = 0, _tilt = 0;
-  int _tiltCal = 0;
+  double _tiltBase = 0, _tilt = 0, _calT = 0;
+  bool _calFresh = true;
+  final Stopwatch _sw = Stopwatch();
+  double _frame = .016;
+
+  /// True when the phone cannot keep up (under ~30 frames a second): the scene then skips its finer details.
+  bool lowQuality = false;
+
+  @override
+  double get maxDt => .12;
   double _drag = 0;
   bool _down = false;
   double _x0 = 0;
 
   /// Steering input -1 (full left) .. 1 (full right).
   double get steerIn {
-    final t = tiltOn ? clampd((_tilt.abs() - .45) * _tilt.sign / 3.4, -1, 1) : 0.0;
+    var t = 0.0;
+    if (tiltOn) {
+      // about 4 degrees of dead zone, full lock at about 28 degrees, and a curve that is gentle near the middle
+      final k = clampd((_tilt.abs() - .7) / 3.9, 0, 1);
+      t = _tilt.sign * math.pow(k, 1.45).toDouble();
+    }
     return clampd(t + _drag, -1, 1);
   }
 
@@ -147,8 +160,8 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
   }
 
   void _recalibrate() {
-    _tiltCal = 0;
-    _tiltBase = 0;
+    _calFresh = true;
+    _calT = .8;
     _tilt = 0;
   }
 
@@ -156,11 +169,14 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
   @visibleForTesting
   void onTilt(double x) {
     final v = -x;
-    if (_tiltCal < 10) {
-      _tiltBase += (v - _tiltBase) / ++_tiltCal;
+    // while the 3-2-1 runs the player is getting settled: whatever pose the phone is in then is "straight ahead"
+    if (countdown > 0 || _calT > 0) {
+      _tiltBase = _calFresh ? v : _tiltBase + (v - _tiltBase) * .12;
+      _calFresh = false;
+      _tilt = 0;
       return;
     }
-    _tilt += (v - _tiltBase - _tilt) * .35;
+    _tilt += (v - _tiltBase - _tilt) * .16; // smoothed, so a shaky hand or a bumpy bus does not twitch the bike
   }
 
   /// Test hook: pretend a finger is dragged to the side (-1 .. 1).
@@ -198,7 +214,25 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
 
   @override
   void update(double dt) {
+    // frame-rate health: an average of the real time between frames
+    if (!_sw.isRunning) _sw.start();
+    final real = _sw.elapsedMicroseconds / 1e6;
+    _sw.reset();
+    if (real < .5) _frame += (real - _frame) * .06;
+    if (_frame > .036) lowQuality = true;
+    if (_frame < .026) lowQuality = false;
+    // slow frames are cut into small steps: the bike keeps its real speed even when the phone draws only 15 frames a second
+    var left = dt;
+    while (left > 1e-6) {
+      final d = math.min(left, 1 / 30);
+      left -= d;
+      _step(d);
+    }
+  }
+
+  void _step(double dt) {
     time += dt;
+    _calT -= dt;
     popups.removeWhere((p) => time - p.t0 > 1.3);
     if (crashed) {
       crashT += dt;
@@ -246,11 +280,11 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
 
     // ---- steering: slower to turn when stopped, calmer at speed
     final grip = clampd(speed / 8, 0, 1);
-    final maxLat = 6.4 - 2.6 * clampd(kmh / 220, 0, 1);
+    final maxLat = 4.6 - 1.6 * clampd(kmh / 220, 0, 1); // m/s sideways at full lock: a lane change takes about a second
     final tvx = steerIn * maxLat * grip;
-    vx += (tvx - vx) * math.min(1, dt * 7);
+    vx += (tvx - vx) * math.min(1, dt * 4.5);
     px = clampd(px + vx * dt, -5.25, 5.25);
-    lean += (clampd(vx / 6.4, -1, 1) - lean) * math.min(1, dt * 8);
+    lean += (clampd(vx / 4.6, -1, 1) - lean) * math.min(1, dt * 5);
     distM += speed * dt;
     shake = math.max(shake * math.pow(.02, dt), offRoad ? .35 : 0);
 
@@ -405,7 +439,7 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
             child: IgnorePointer(
               child: Opacity(
                 opacity: clampd(1.4 + countdown, 0, 1),
-                child: Glass(radius: 16, tint: const Color(0xFF0A1226), strength: 1.4, padding: const EdgeInsets.all(10), child: Text(context.tr('Tilt to steer · hold the screen to brake · let go to speed up', 'হেলিয়ে চালান · ধরে রাখলে ব্রেক · ছাড়লে স্পিড বাড়বে'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
+                child: Glass(radius: 16, blur: 0, tint: const Color(0xFF0A1226), strength: 1.4, padding: const EdgeInsets.all(10), child: Text(context.tr('Tilt to steer · hold the screen to brake · let go to speed up', 'হেলিয়ে চালান · ধরে রাখলে ব্রেক · ছাড়লে স্পিড বাড়বে'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
               ),
             ),
           ),

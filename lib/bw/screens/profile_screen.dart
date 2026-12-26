@@ -7,6 +7,7 @@ import '../theme/palette.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
 import '../widgets/tap.dart';
+import 'patch_label.dart';
 import 'sheets.dart';
 
 /// The player on this phone: name, a few numbers, settings. No account and no sign-in: everything stays on the phone.
@@ -116,6 +117,7 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ]),
                 ),
+                Padding(padding: const EdgeInsets.only(top: 18), child: Center(child: PatchLabel(color: p.textDim))),
               ]);
             },
           ),

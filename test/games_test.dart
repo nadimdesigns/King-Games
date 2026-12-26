@@ -101,6 +101,9 @@ void main() {
       MotoGameState.tiltOn = true;
       await t.pumpWidget(host(const MotoGameScreen(seed: 3)));
       final s = t.state<MotoGameState>(find.byType(MotoGame));
+      for (var i = 0; i < 10; i++) {
+        s.onTilt(0.2); // held still while the 3-2-1 runs: that pose is "straight ahead"
+      }
       for (var i = 0; i < 90; i++) {
         await t.pump(const Duration(milliseconds: 33));
       }
@@ -116,11 +119,8 @@ void main() {
       expect(mid, greaterThan(.3));
       expect(mid, lessThan(5.3)); // moved a little, not a jump to the next lane
       s.dragSteer = 0;
-      // the phone: neutral pose first, then the left edge down
-      for (var i = 0; i < 10; i++) {
-        s.onTilt(0.2);
-      }
-      for (var i = 0; i < 12; i++) {
+      // the phone: the left edge down
+      for (var i = 0; i < 30; i++) {
         s.onTilt(5.4);
       }
       expect(s.steerIn, lessThan(-.5));

@@ -40,6 +40,7 @@ Future<void> _pump(WidgetTester tester) async {
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   bwThemeMode.value = ThemeMode.dark;
+  currentTab.value = 0; // a test that opened Profile must not leave the next one there
   langMode.value = LangMode.design;
   kv = MemoryKv();
   await tester.pumpWidget(const KingGamesApp(splash: false));
@@ -143,8 +144,14 @@ void main() {
     testWidgets('shows the running patch number when the updater exists', (tester) async {
       patchService = _FakePatches(const PatchResult(PatchCheck.upToDate), patch: 3);
       await _pump(tester);
+      expect(find.byKey(const ValueKey('patch_note')), findsNothing); // the Home page is just the games: no small print
+      await tester.tap(find.byKey(const ValueKey('home_profile')));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
       expect(find.byKey(const ValueKey('patch_note')), findsOneWidget);
       expect(find.textContaining('Patch 3'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox()); // leave nothing running for the next test
     });
 
     testWidgets('is hidden in builds without the updater', (tester) async {

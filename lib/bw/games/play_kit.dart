@@ -183,7 +183,7 @@ mixin GameLoop<T extends StatefulWidget> on State<T>, SingleTickerProviderStateM
 
   void startLoop() {
     _loopTicker = createTicker((d) {
-      final dt = ((d - _lastTick).inMicroseconds / 1e6).clamp(0.0, 0.05).toDouble();
+      final dt = ((d - _lastTick).inMicroseconds / 1e6).clamp(0.0, maxDt).toDouble();
       _lastTick = d;
       if (!mounted) return;
       setState(() => update(dt));
@@ -191,6 +191,9 @@ mixin GameLoop<T extends StatefulWidget> on State<T>, SingleTickerProviderStateM
   }
 
   void update(double dt);
+
+  /// The longest step handed to [update]; slower frames are cut short (a game may raise it and sub-step to keep real-time speed).
+  double get maxDt => 0.05;
 
   @override
   void dispose() {

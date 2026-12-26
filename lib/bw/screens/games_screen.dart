@@ -169,8 +169,8 @@ class _FilterChip extends StatelessWidget {
       onTap: onTap,
       child: Glass(
         radius: 20,
-        tint: selected ? const Color(0xFFFFD25A) : Colors.white,
-        strength: selected ? 2.3 : .8,
+        tint: selected ? const Color(0xFFFFC21A) : Colors.white,
+        strength: selected ? 2.0 : .8,
         glow: selected ? const Color(0xFFFFC21A) : null,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Center(child: Text(label, style: TextStyle(color: selected ? const Color(0xFF2A1B00) : p.text, fontSize: 14, fontWeight: FontWeight.w700))),

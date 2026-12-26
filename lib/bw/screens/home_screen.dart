@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +17,6 @@ import '../widgets/premium.dart';
 import '../widgets/tap.dart';
 import '../updates/patch_service.dart';
 import 'games_screen.dart';
-import 'patch_label.dart';
 import 'sheets.dart';
 
 enum HomeCat { popular, favorites, board, sports, arcade }
@@ -101,6 +101,58 @@ class _HomeScreenState extends State<HomeScreen> {
     if (close == true) await closeApp();
   }
 
+  /// The icons, sized so that three rows fill the space they are given exactly (smaller phones get smaller icons).
+  Widget _iconGrid(List<Game> games, BwPalette p) {
+    if (games.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(32, 0, 32, 0),
+          child: Text(
+            context.tr('No favourites yet. Long-press any game to add it here.', 'এখনো কোনো ফেভারিট নেই। যেকোনো গেমে চেপে ধরে যোগ করুন।'),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: p.textDim, fontSize: 13.5, height: 1.5),
+          ),
+        ),
+      );
+    }
+    return LayoutBuilder(builder: (context, box) {
+      const gap = 14.0, vgap = 10.0, label = 24.0;
+      final rows = math.max(3, (games.length / 3).ceil());
+      final fitW = (box.maxWidth - 2 * (_kPad + 10) - 2 * gap) / 3;
+      final fitH = (box.maxHeight - (rows - 1) * vgap - 6) / rows - label;
+      final cw = math.min(fitW, fitH);
+      final side = (box.maxWidth - 3 * cw - 2 * gap) / 2;
+      // a tall phone has spare height: spread it between the rows (a little) and above the first row (the rest)
+      final spare = math.max(0.0, box.maxHeight - 6 - rows * (cw + label) - (rows - 1) * vgap);
+      final rowGap = vgap + math.min(spare / (rows - 1) * .6, 30);
+      final top = 6 + math.max(0.0, spare - (rowGap - vgap) * (rows - 1)) / 2;
+      return GridView.builder(
+        physics: rows > 3 ? const ClampingScrollPhysics() : const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(side, top, side, 0),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: rowGap, crossAxisSpacing: gap, childAspectRatio: cw / (cw + label)),
+        itemCount: games.length,
+        itemBuilder: (context, i) {
+          final g = games[i];
+          return Reveal(
+            key: ValueKey('${_cat.name}_${g.id}'),
+            index: i % 3 + i ~/ 3,
+            step: 80,
+            child: BwTap(
+              key: ValueKey('game_${g.id}'),
+              scale: .9,
+              onTap: () => openGame(context, g),
+              onLongPress: () {
+                toggleFavorite(g.id);
+                showToast(context, favorites.value.contains(g.id) ? context.tr('Added to Favorites', 'ফেভারিটে যোগ হয়েছে') : context.tr('Removed from Favorites', 'ফেভারিট থেকে সরানো হয়েছে'));
+              },
+              child: AppIconTile(game: g),
+            ),
+          );
+        },
+      );
+    });
+  }
+
   void _allGames() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GamesScreen()));
 
   @override
@@ -120,91 +172,60 @@ class _HomeScreenState extends State<HomeScreen> {
           valueListenable: favorites,
           builder: (context, favs, _) {
             final games = _games(favs);
-            return RefreshIndicator(
-              key: const ValueKey('home_refresh'),
-              color: const Color(0xFFE3A01A),
-              backgroundColor: const Color(0xFF0A1226),
-              onRefresh: _checkForUpdate,
-              child: CustomScrollView(slivers: [
-              SliverToBoxAdapter(child: const _Header()),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0),
-                  child: Row(children: [
-                    for (final c in HomeCat.values) ...[
-                      if (c != HomeCat.values.first) const SizedBox(width: 7),
-                      Expanded(child: Reveal(index: 2 + c.index, step: 60, child: _CatTile(cat: c, selected: c == _cat, onTap: () => setState(() => _cat = c)))),
-                    ],
-                  ]),
-                ),
-              ),
-              SliverToBoxAdapter(child: _SectionTitle(cat: _cat, count: games.length)),
-              if (games.isEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(32, 36, 32, 24),
-                    child: Text(
-                      context.tr('No favourites yet. Long-press any game to add it here.', 'এখনো কোনো ফেভারিট নেই। যেকোনো গেমে চেপে ধরে যোগ করুন।'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: p.textDim, fontSize: 13.5, height: 1.5),
-                    ),
-                  ),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(_kPad + 10, 14, _kPad + 10, 0),
-                  sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 16, crossAxisSpacing: 14, childAspectRatio: .8),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, i) {
-                        final g = games[i];
-                        return Reveal(
-                          key: ValueKey('${_cat.name}_${g.id}'),
-                          index: i % 3 + i ~/ 3,
-                          step: 80,
-                          child: BwTap(
-                            key: ValueKey('game_${g.id}'),
-                            scale: .9,
-                            onTap: () => openGame(context, g),
-                            onLongPress: () {
-                              toggleFavorite(g.id);
-                              showToast(context, favorites.value.contains(g.id) ? context.tr('Added to Favorites', 'ফেভারিটে যোগ হয়েছে') : context.tr('Removed from Favorites', 'ফেভারিট থেকে সরানো হয়েছে'));
-                            },
-                            child: AppIconTile(game: g),
-                          ),
-                        );
-                      },
-                      childCount: games.length,
-                    ),
-                  ),
-                ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(_kPad, 16, _kPad, 24),
-                  child: BwTap(
-                    onTap: _allGames,
-                    child: Glass(
-                      radius: 26,
-                      strength: 1.1,
-                      child: SizedBox(
-                        height: 52,
-                        child: Center(
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.apps_rounded, color: p.dark ? const Color(0xFFFFD25A) : p.goldText, size: 20),
-                            const SizedBox(width: 8),
-                            Text(context.tr('View all games', 'সব গেম দেখুন'), style: TextStyle(color: p.text, fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: .2)),
-                            const SizedBox(width: 6),
-                            Icon(Icons.chevron_right_rounded, color: p.text.withValues(alpha: .8), size: 22),
+            // The page is exactly as tall as the screen: header, categories, three rows of icons and the button are sized to fill it,
+            // so there is nothing to scroll. (Pulling down still works: that is how the app checks for an update.)
+            return LayoutBuilder(builder: (context, box) {
+              final bottom = math.max(MediaQuery.viewPaddingOf(context).bottom, 10.0);
+              return RefreshIndicator(
+                key: const ValueKey('home_refresh'),
+                color: const Color(0xFFE3A01A),
+                backgroundColor: const Color(0xFF0A1226),
+                onRefresh: _checkForUpdate,
+                child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: [
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: box.maxHeight,
+                      child: Column(children: [
+                        const _Header(),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(_kPad, 6, _kPad, 0),
+                          child: Row(children: [
+                            for (final c in HomeCat.values) ...[
+                              if (c != HomeCat.values.first) const SizedBox(width: 7),
+                              Expanded(child: Reveal(index: 2 + c.index, step: 60, child: _CatTile(cat: c, selected: c == _cat, onTap: () => setState(() => _cat = c)))),
+                            ],
                           ]),
                         ),
-                      ),
+                        _SectionTitle(cat: _cat, count: games.length),
+                        Expanded(child: _iconGrid(games, p)),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(_kPad, 6, _kPad, bottom + 8),
+                          child: BwTap(
+                            onTap: _allGames,
+                            child: Glass(
+                              radius: 26,
+                              strength: 1.1,
+                              child: SizedBox(
+                                height: 52,
+                                child: Center(
+                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    Icon(Icons.apps_rounded, color: p.dark ? const Color(0xFFFFD25A) : p.goldText, size: 20),
+                                    const SizedBox(width: 8),
+                                    Text(context.tr('View all games', 'সব গেম দেখুন'), style: TextStyle(color: p.text, fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: .2)),
+                                    const SizedBox(width: 6),
+                                    Icon(Icons.chevron_right_rounded, color: p.text.withValues(alpha: .8), size: 22),
+                                  ]),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ]),
                     ),
                   ),
-                ),
-              ),
-              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.only(bottom: 24), child: Center(child: PatchLabel(color: p.textDim)))),
-            ]),
-            );
+                ]),
+              );
+            });
           },
         ),
             ),
@@ -345,8 +366,8 @@ class _CatTile extends StatelessWidget {
         aspectRatio: .86,
         child: Glass(
           radius: 20,
-          tint: selected ? const Color(0xFFFFD25A) : Colors.white,
-          strength: selected ? 2.3 : .8,
+          tint: selected ? const Color(0xFFFFC21A) : Colors.white,
+          strength: selected ? 2.0 : .8,
           glow: selected ? const Color(0xFFFFC21A) : null,
           child: Center(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [

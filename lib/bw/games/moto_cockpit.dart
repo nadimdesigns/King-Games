@@ -297,7 +297,7 @@ class CockpitPainter extends CustomPainter {
     cv.drawOval(rim, Paint()..shader = _g(rim.topLeft, rim.bottomRight, const [Color(0xFF3D434F), Color(0xFF0B0D12)]));
     cv.save();
     cv.clipPath(Path()..addOval(glass));
-    _rearView(glass, sd);
+    if (!g.lowQuality) _rearView(glass, sd);
     cv.restore();
     cv.drawOval(
       glass,
