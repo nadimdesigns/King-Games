@@ -359,13 +359,7 @@ Mesh pieceMesh(String kind, Color c) {
 
 Mesh ballMesh(double r, {Color c = _white, Color patch = const Color(0xFF23262E)}) {
   final m = Mesh();
-  const seg = 40, rings = 26;
-  // dark patches sit on the twelve corners of an icosahedron
-  final t = (1 + math.sqrt(5)) / 2;
-  final dirs = <V3>[
-    for (final a in const [-1.0, 1.0])
-      for (final b in const [-1.0, 1.0]) ...[V3(0, a, b * t).unit, V3(a, b * t, 0).unit, V3(b * t, 0, a).unit],
-  ];
+  const seg = 64, rings = 44;
   V3 at(int i, int j) {
     final th = math.pi * j / rings, ph = 2 * math.pi * i / seg;
     return V3(math.sin(th) * math.cos(ph), math.cos(th), math.sin(th) * math.sin(ph));
@@ -374,11 +368,27 @@ Mesh ballMesh(double r, {Color c = _white, Color patch = const Color(0xFF23262E)
   for (var j = 0; j < rings; j++) {
     for (var i = 0; i < seg; i++) {
       final q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
-      final mid = ((q[0] + q[2]) * .5).unit;
-      final dark = dirs.any((d) => d.dot(mid) > .925);
-      final seam = dirs.any((d) => d.dot(mid) > .905);
       final pts = [for (final p in (j == 0 ? [q[0], q[2], q[3]] : j == rings - 1 ? [q[0], q[1], q[2]] : q)) p * r];
-      m.polyN(pts, dark ? patch : seam ? darken(c, .12) : c, mid, gloss: .85);
+      m.polyN(pts, c, (q[0] + q[2]) * .5, gloss: .9);
+    }
+  }
+  // the black patches are smooth rounded pentagons laid on the white ball, at the twelve corners of an icosahedron
+  final t = (1 + math.sqrt(5)) / 2;
+  final dirs = <V3>[
+    for (final a in const [-1.0, 1.0])
+      for (final b in const [-1.0, 1.0]) ...[V3(0, a, b * t).unit, V3(a, b * t, 0).unit, V3(b * t, 0, a).unit],
+  ];
+  for (final d in dirs) {
+    final helper = d.y.abs() < .9 ? const V3(0, 1, 0) : const V3(1, 0, 0);
+    final u = d.cross(helper).unit, v = d.cross(u);
+    for (final grow in const [(1.0, 1.0035), (.93, 1.006)]) {
+      final pts = <V3>[];
+      for (var k = 0; k < 60; k++) {
+        final phi = k * 2 * math.pi / 60;
+        final ang = .34 * grow.$1 * (1 + .065 * math.cos(5 * phi));
+        pts.add((d * math.cos(ang) + (u * math.cos(phi) + v * math.sin(phi)) * math.sin(ang)) * (r * grow.$2));
+      }
+      m.decal(pts, grow.$1 == 1.0 ? darken(c, .35) : patch, d * (r * .5));
     }
   }
   return m;
@@ -689,7 +699,7 @@ List<Item> _bounce() {
   items.add(Item(pad(const Color(0xFF2FD07A)), tr: const Tr(t: V3(-.9, 0, 1.5))));
   items.add(Item(pad(const Color(0xFF27B8E8)), tr: const Tr(t: V3(1.5, 1.0, .4))));
   items.add(Item(pad(const Color(0xFFFFC21A)), tr: const Tr(t: V3(-.3, 2.0, -.9))));
-  final ball = Mesh()..sphere(const V3(0, 0, 0), .95, const Color(0xFFE5334F), seg: 28, rings: 18, gloss: 1);
+  final ball = Mesh()..sphere(const V3(0, 0, 0), .95, const Color(0xFFE5334F), seg: 44, rings: 28, gloss: 1);
   ball.sphere(const V3(-.34, .36, -.66), .26, const Color(0xFFFFB3C0), seg: 10, rings: 6, gloss: .9);
   items.add(Item(ball, tr: const Tr(t: V3(-.3, 3.6, -.9))));
   return items;
