@@ -397,12 +397,14 @@ class _JackpotPanelState extends State<JackpotPanel> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 1500), (_) {
+    // Ticks four times a second. Per second this adds about 0.06 (mini), 14 (grand) and 0.9 (major), the pace of the reference
+    // recording (grand ~ +3.5 per tick, major ~ +0.22, mini ~ +0.015).
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (!mounted) return;
       setState(() {
-        _mini += .01 + _rng.nextDouble() * .12;
-        _grand += .5 + _rng.nextDouble() * 2.5;
-        _major += .05 + _rng.nextDouble() * .6;
+        _mini += .008 + _rng.nextDouble() * .014;
+        _grand += 2.2 + _rng.nextDouble() * 2.6;
+        _major += .1 + _rng.nextDouble() * .24;
       });
     });
   }
