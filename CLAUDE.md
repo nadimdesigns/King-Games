@@ -12,6 +12,9 @@ After every change to the app (Dart code or assets), finish the job like this, w
    - Patches only reach apps installed from that same release. Native Android changes, a new plugin with native code, or a
      version bump need a **new release** (`shorebird release android --artifact apk`, bump `version:` first) and a new APK.
      Say so to the owner instead of publishing a patch that cannot work.
+   - Shorebird cannot patch `AssetManifest.bin` or `FontManifest.json`. So a **new font family or a new asset file** (image,
+     font, json added to `pubspec.yaml`) does NOT reach already-installed apps through a patch; it needs a new release.
+     Changing existing Dart code, or the contents of an asset that is already registered, is fine.
    - A new release is a bigger step than a patch: only make one when the owner asks, or when a patch cannot carry the change.
 4. Tell the owner which patch number was published and how to get it: pull down on Home (or reopen the app), then close the
    app completely and open it again.
