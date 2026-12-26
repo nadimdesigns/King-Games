@@ -346,7 +346,7 @@ class CockpitPainter extends CustomPainter {
       final s = t * t;
       final x = vp.dx + (o.lx - g.px) * r.width * .09 * (.25 + s) + sd * r.width * .12 * s;
       final y = vp.dy + (r.bottom - vp.dy) * s * .95;
-      final bw = (o.kind == 1 ? 16 : 12) * u * (.25 + s * 1.5), bh = bw * (o.kind == 1 ? 1.0 : .7);
+      final bw = (o.kind == 1 ? 16 : o.kind == 3 ? 6 : 12) * u * (.25 + s * 1.5), bh = bw * (o.kind == 1 ? 1.0 : .7);
       cv.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, y - bh / 2), width: bw, height: bh), Radius.circular(2 * u)), Paint()..color = Color.lerp(o.color, th.fog, 1 - s * .9)!);
     }
     // a tint of glass

@@ -189,7 +189,11 @@ class _S {
 final Map<int, Mesh> _meshes = {};
 Mesh _meshFor(MotoObj o) {
   final key = o.kind * 1000 + o.variant * 100 + o.color.toARGB32() % 97;
-  return _meshes[key] ??= o.kind == 1 ? truckMesh(o.variant, o.color) : carMesh(o.variant, o.color);
+  return _meshes[key] ??= o.kind == 1
+      ? truckMesh(o.variant, o.color)
+      : o.kind == 3
+          ? bikeMesh()
+          : carMesh(o.variant, o.color);
 }
 
 TextPainter? _kingText;
@@ -225,8 +229,8 @@ class MotoScenePainter extends CustomPainter {
     th = _themeAt(D);
     // First-person camera: the rider's eyes, 1.3 m above the road. Speed widens the view, braking dips the nose, a crash rolls the world.
     final spK = g.spK;
-    final f = w * (.7 - .08 * spK);
-    const back = 1.1, camH = 1.22;
+    final f = w * (1.0 - .12 * spK);
+    const back = 1.1, camH = 1.5;
     final crashK = g.crashed ? math.min(1.0, g.crashT * 1.6) : 0.0;
     var hy = h * .41 + g.brakeK * h * .02 + crashK * h * .12;
     var camX = g.px;
@@ -837,7 +841,7 @@ class MotoScenePainter extends CustomPainter {
     final lat0 = _lat(D), latd0 = _latD(D), hill0 = _hill(D);
     for (final o in g.objs) {
       final z = o.z;
-      if (z < -cam.back + 1.3 || z > 235) continue;
+      if (z < -cam.back + 1.3 || z > 200) continue;
       final ox = _lat(D + z) - lat0 - latd0 * z;
       final oy = _hill(D + z) - hill0;
       final yaw = math.atan(_latD(D + z) - latd0);
@@ -902,12 +906,28 @@ class MotoScenePainter extends CustomPainter {
 
   void _vehicle(MotoObj o, double x, double y, double z, double yaw) {
     final m = _meshFor(o);
-    if (o.kind == 1) {
-      _vehicleShadow(x, y, z, 1.35, 4.9, yaw);
+    var vx = x, vy = y, vyaw = yaw, vroll = 0.0;
+    if (o.hit) {
+      // thrown aside by the blow: slides, spins and bounces
+      final t = o.hitT;
+      vx += o.hitDir * t * 5.5;
+      vyaw += o.hitDir * t * 4.2;
+      vy += (math.sin(t * 6).abs() * (o.kind == 3 ? 1.4 : .55)) * math.max(0.0, 1 - t * .5);
+      vroll = o.hitDir * math.min(1.2, t * 2.6);
+    } else if (o.kind == 3) {
+      // a rider leans into every little weave
+      vroll = -math.cos(g.time * 1.3 + o.phase) * .14;
     } else {
-      _vehicleShadow(x, y, z, 1.0, 2.35, yaw);
+      vroll = math.sin(g.time * 2.1 + o.speed) * .008; // a car settles and rocks on its springs
     }
-    _drawMesh(m, Xform(t: V3(x, y, z), yaw: yaw), z);
+    if (o.kind == 1) {
+      _vehicleShadow(vx, y, z, 1.35 * o.scale, 4.9 * o.scale, vyaw);
+    } else if (o.kind == 3) {
+      _vehicleShadow(vx, y, z, .5 * o.scale, 1.2 * o.scale, vyaw);
+    } else {
+      _vehicleShadow(vx, y, z, 1.0 * o.scale, 2.35 * o.scale, vyaw);
+    }
+    _drawMesh(m, Xform(t: V3(vx, vy, z), yaw: vyaw, roll: vroll, scale: o.scale), z);
   }
 
   // ------------------------------------------------------------------------------------------------ meshes

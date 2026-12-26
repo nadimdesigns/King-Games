@@ -56,20 +56,34 @@ class MotoGameScreen extends StatelessWidget {
 
 /// A vehicle (or a bolt) on the road. [z] is how many metres it is ahead of the rider (negative once passed), [lx] its lateral position.
 class MotoObj {
-  MotoObj(this.lane, this.z, this.kind, this.color, this.speed) : lx = kLaneM[lane];
+  MotoObj(this.lane, this.z, this.kind, this.color, this.speed, {double? baseX, this.weave = 0, this.phase = 0}) : _base = baseX ?? kLaneM[lane] {
+    lx = _base;
+  }
 
   /// Which body style a car or truck has (cars: sedan, SUV, hatchback; trucks: container, tanker), picked from its speed.
   int get variant => (speed * 7).floor() % (kind == 1 ? 2 : 3);
+
   final int lane;
-  final double lx;
+  final double _base;
+
+  /// Where it is across the road: its lane, plus a gentle side-to-side weave for the riders (who never hold a straight line).
+  double lx = 0;
+  final double weave, phase;
   double z;
-  final int kind; // 0 car, 1 truck, 2 bolt
+
+  /// After the rider hits it: seconds since, and which way it is thrown.
+  double hitT = 0, hitDir = 0;
+  bool hit = false;
+  void sway(double t) => lx = _base + (weave == 0 ? 0 : math.sin(t * 1.3 + phase) * weave + math.sin(t * .47 + phase * 2) * weave * .5);
+  final int kind; // 0 car, 1 truck, 2 bolt, 3 motorbike
   final Color color;
   final double speed; // own speed in m/s
   bool passed = false;
 
-  double get hw => kind == 1 ? 1.3 : kind == 2 ? .8 : .95;
-  double get hl => kind == 1 ? 4.9 : kind == 2 ? .8 : 2.25;
+  /// Traffic is drawn a bit larger than life so that it reads on a phone screen, and it hits as large as it looks.
+  double get scale => kind == 1 ? 1.12 : kind == 2 ? 1 : 1.3;
+  double get hw => (kind == 1 ? 1.3 : kind == 2 ? .8 : kind == 3 ? .42 : .95) * scale;
+  double get hl => (kind == 1 ? 4.9 : kind == 2 ? .8 : kind == 3 ? 1.1 : 2.25) * scale;
 }
 
 class MotoPopup {
@@ -240,6 +254,10 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
       distM += speed * dt;
       for (final o in objs) {
         o.z += (o.speed - speed) * dt;
+        if (o.hit) {
+          o.hitT += dt;
+          o.z += 46 * dt * math.max(0.0, 1 - o.hitT * .9); // thrown forward by the blow
+        }
       }
       shake = math.max(0, 1 - crashT / 1.6);
       return;
@@ -296,25 +314,36 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
     final v = speed;
     for (final o in objs) {
       o.z += (o.speed - v) * dt;
+      o.sway(time);
     }
-    // spawn ahead of the rider: closer together the faster he goes, never filling the whole road
+    // spawn ahead of the rider, thick enough that the road is never empty
     if (v > 3) {
       _spawnT -= dt;
       if (_spawnT <= 0) {
-        _spawnT = clampd(36 / math.max(v, 12), .35, 1.7) * (.7 + _rng.nextDouble() * .6);
-        final lane = _rng.nextInt(3);
-        final busy = {for (final o in objs) if (o.kind != 2 && (o.z - 235).abs() < 60) o.lane};
-        if (!busy.contains(lane) && busy.length < 2) {
-          final truck = lane == 0 && _rng.nextDouble() < .28;
-          final sp = _laneSpeeds[lane] * (truck ? .8 : 1) + (_rng.nextDouble() - .5) * .5;
-          objs.add(MotoObj(lane, 235 + _rng.nextDouble() * 10, truck ? 1 : 0, _carColors[_rng.nextInt(_carColors.length)], sp));
+        _spawnT = clampd(26 / math.max(v, 14), .2, 1.1) * (.6 + _rng.nextDouble() * .8);
+        final bike = _rng.nextDouble() < .34;
+        if (bike) {
+          // a motorbike: in a lane or squeezing along the line between two, faster than the cars
+          final lane = _rng.nextInt(3);
+          final bx = kLaneM[lane] + (_rng.nextBool() ? 0 : (_rng.nextBool() ? 1.7 : -1.7));
+          if (bx.abs() < 4.6 && !objs.any((o) => o.kind != 2 && (o.z - 150).abs() < 26 && (o.lx - bx).abs() < 1.6)) {
+            objs.add(MotoObj(lane, 150 + _rng.nextDouble() * 8, 3, _carColors[_rng.nextInt(_carColors.length)], 21 + _rng.nextDouble() * 9, baseX: bx, weave: .35 + _rng.nextDouble() * .3, phase: _rng.nextDouble() * 6.3));
+          }
+        } else {
+          final lane = _rng.nextInt(3);
+          final busy = {for (final o in objs) if (o.kind != 2 && o.kind != 3 && (o.z - 160).abs() < 40) o.lane};
+          if (!busy.contains(lane) && busy.length < 2) {
+            final truck = lane == 0 && _rng.nextDouble() < .28;
+            final sp = _laneSpeeds[lane] * (truck ? .8 : 1) + (_rng.nextDouble() - .5) * .5;
+            objs.add(MotoObj(lane, 160 + _rng.nextDouble() * 10, truck ? 1 : 0, _carColors[_rng.nextInt(_carColors.length)], sp));
+          }
         }
       }
       _boltT -= dt;
       if (_boltT <= 0) {
         _boltT = 2.2 + _rng.nextDouble() * 2.6;
         final lane = _rng.nextInt(3);
-        if (!objs.any((o) => o.lane == lane && (o.z - 230).abs() < 50)) objs.add(MotoObj(lane, 230, 2, kGameGold, 0));
+        if (!objs.any((o) => o.lane == lane && (o.z - 155).abs() < 40)) objs.add(MotoObj(lane, 155, 2, kGameGold, 0));
       }
     }
     objs.removeWhere((o) {
@@ -333,6 +362,8 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
       if (hit) {
         crashed = true;
         crashT = 0;
+        o.hit = true;
+        o.hitDir = o.lx == px ? 1 : (o.lx - px).sign;
         newBest = BestScores.submit('moto', score);
         Sfx.play('win_small');
         Sfx.buzz(heavy: true);

@@ -40,10 +40,11 @@ class Face {
 
 /// Rigid placement of a mesh: a roll about the z axis (through the origin), then a yaw about the y axis, then a move.
 class Xform {
-  const Xform({this.t = const V3(0, 0, 0), this.roll = 0, this.yaw = 0});
+  const Xform({this.t = const V3(0, 0, 0), this.roll = 0, this.yaw = 0, this.scale = 1});
   final V3 t;
-  final double roll, yaw;
-  V3 apply(V3 p) {
+  final double roll, yaw, scale;
+  V3 apply(V3 q) {
+    final p = scale == 1 ? q : q * scale;
     final cr = math.cos(roll), sr = math.sin(roll);
     final x = p.x * cr - p.y * sr, y = p.x * sr + p.y * cr;
     final cy = math.cos(yaw), sy = math.sin(yaw);
