@@ -7,9 +7,9 @@ import '../i18n.dart';
 import '../sfx.dart';
 import '../widgets/tap.dart';
 
-const kGameBg = [Color(0xFF3A1519), Color(0xFF161315)];
+const kGameBg = [Color(0xFF16264A), Color(0xFF0A1226)];
 const kGameGold = Color(0xFFFFC21A);
-const kGameInk = Color(0xFFFFF3D6);
+const kGameInk = Color(0xFFF6F1E1);
 
 /// Best score per game for this run of the app. Higher is better for every game here.
 class BestScores {
@@ -17,14 +17,21 @@ class BestScores {
   static final ValueNotifier<Map<String, int>> notifier = ValueNotifier(const {});
   static int of(String id) => notifier.value[id] ?? 0;
 
-  /// Records [score] and returns true when it is a new best.
+  /// Counts up every time a game is finished (won or lost). The player profile listens to this.
+  static final ValueNotifier<int> finished = ValueNotifier(0);
+
+  /// Records [score] at the end of a game and returns true when it is a new best.
   static bool submit(String id, int score) {
+    finished.value++;
     if (score <= of(id)) return false;
     notifier.value = {...notifier.value, id: score};
     return true;
   }
 
   static void reset() => notifier.value = const {};
+
+  /// A game that ended without a score worth recording (a lost round of cards).
+  static void noteGame() => finished.value++;
 }
 
 /// The frame around every game: back button, title, sound toggle, best score. No coins, no betting: these are plain games.
@@ -117,7 +124,7 @@ class ResultCard extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 28),
         padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
         decoration: BoxDecoration(
-          color: const Color(0xEE1A0D10),
+          color: const Color(0xEE0A1226),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: kGameGold, width: 1.6),
           boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 24)],

@@ -4,38 +4,9 @@ import '../data/games.dart';
 import '../games/covers.dart';
 import '../state.dart';
 
-/// A glossy gold coin with a symbol in the middle.
-class Coin extends StatelessWidget {
-  const Coin({super.key, this.size = 28, this.symbol = ''});
-  final double size;
-  final String symbol;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const RadialGradient(center: Alignment(-.4, -.5), radius: 1.1, colors: [Color(0xFFFFF7B8), Color(0xFFFFC21A), Color(0xFFC77700)]),
-        border: Border.all(color: const Color(0xFFFFE680), width: size * .07),
-        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 3))],
-      ),
-      child: Container(
-        width: size * .66,
-        height: size * .66,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFB36B00), width: size * .035)),
-        child: symbol.isEmpty ? null : Text(symbol, style: TextStyle(fontSize: size * .42, fontWeight: FontWeight.w800, height: 1, color: const Color(0xFF9A5200))),
-      ),
-    );
-  }
-}
-
 /// One game tile: gradient card, the artwork, and the title on a dark fade at the bottom.
 class GameArt extends StatelessWidget {
-  const GameArt({super.key, required this.game, this.radius = 14, this.titleSize = 10.5, this.short = false, this.heart = false});
+  const GameArt({super.key, required this.game, this.radius = 14, this.titleSize = 10.5, this.short = false, this.heart = false, this.showTitle = true});
   final Game game;
   final double radius;
   final double titleSize;
@@ -45,6 +16,9 @@ class GameArt extends StatelessWidget {
 
   /// Show the favourite heart (filled when the player hearted this game).
   final bool heart;
+
+  /// Draw the title on the dark fade at the bottom (off for small thumbnails).
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +33,7 @@ class GameArt extends StatelessWidget {
           decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.25), radius: .85, colors: [Color(0x55FFFFFF), Color(0x00FFFFFF)])),
         ),
         _art(game),
+        if (showTitle)
         Positioned(
           left: 0,
           right: 0,
@@ -88,5 +63,5 @@ class GameArt extends StatelessWidget {
     );
   }
 
-  Widget _art(Game g) => Padding(padding: const EdgeInsets.only(bottom: 14), child: GameCover(g.id));
+  Widget _art(Game g) => Padding(padding: EdgeInsets.only(bottom: showTitle ? 14 : 0), child: GameCover(g.id));
 }

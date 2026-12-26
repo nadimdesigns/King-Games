@@ -1,12 +1,12 @@
 # KING GAMES: gaming app UI (Flutter)
 
-A Flutter app with free classic games (no casino, no betting), in **light and dark mode**. Everything runs on sample data: no backend, no accounts,
-**no real payments**. Sign-in accepts any details and Deposit / Withdraw only change an in-memory demo balance.
+A Flutter app with free classic games (no casino, no betting, no money), in **light and dark mode** with a navy-and-gold look.
+There are no accounts and no backend: the player's name and best scores are kept on the phone only.
 
-- Screens: Login / Register, Home (category tiles, game grid), Games (filters, search),
-  Wallet (balance, deposit / withdraw, history), Profile, plus Promotion and Rewards tabs in the same style.
+- Tabs: Home (category tiles, game grid, news ticker), Scores (best score per game), Profile (name, games played, theme and language). All games are
+  also under Home -> View all games (filters, search).
 - Light / dark follows the phone; override it (and the language) from the hamburger menu on Home or the gear on Profile.
-- Bangla and English: by default the screens use the language shown in the design (Wallet / Profile in Bangla); Settings can force one language everywhere.
+- Bangla and English: Settings can force one language everywhere.
 - **Playable free games** (`lib/bw/games/`), all offline, no money involved. Each game keeps its own best score (shown in the header):
   Carrom (flick the striker against the computer), Chess (full rules, three AI levels, undo), Billiard (9-ball, 15 shots), Moto GP Rush (endless lane racer),
   Crazy Eights (cards vs the computer), Archery (hold to steady, wind), Bounce Ball (steer a bouncing ball up), Indoor Cricket (timing chase, 12 balls) and
@@ -18,7 +18,3 @@ A Flutter app with free classic games (no casino, no betting), in **light and da
 - Artwork (logo, nav icons) is in `assets/bw/`. Package id `com.kinggames.app`, app name **KING GAMES**.
 - Code lives in `lib/bw/` (`theme/palette.dart` holds every colour for both modes). Fonts: Poppins + Hind Siliguri (SIL OFL).
 - Run: `flutter pub get && flutter run`. Tests: `flutter test`.
-
-## Game provider layer
-
-The app can open third-party games through `GameProvider` (`lib/bw/provider/`): app -> your backend -> provider, with the game shown in a safe WebView. It is off by default; see [docs/game-provider.md](docs/game-provider.md) for the contract, the seamless-wallet rules and `backend_mock/server.js`, a dependency-free mock backend (`node backend_mock/server.js`), which also serves a web **admin panel** at `/admin` (dashboard, users, balance adjustments, bans, transactions, deposits, referral codes and rules, game on/off, maintenance mode, audit log). Login is wired to the same backend (token kept in secure storage, auto-login at start, session-expiry handling). The app opens straight on the lobby as a guest: every game runs in free **DEMO** mode (play coins, never real money, never the game provider), and the bottom bar shows full-width **Sign in / Sign up** buttons instead of the tab bar until the player signs in. The same admin panel is also built into the app (guest bar -> **Staff login**; offline demo data when no backend is set). **Refer & Earn**: every player has a code (Profile > Referral, Promotion, third home banner); the sign-up form takes a friend's code, and the referrer is paid when that friend first deposits; staff see every code, friend, reward and deposit in the admin panel (rules are editable there). Deposits are demo reports until a payment gateway exists. Play coins show a reference rate of 10 coins ≈ ৳1 (`lib/bw/coin_rate.dart`); it is display only, coins have no cash value and nothing converts them. No provider key ever goes into the app.

@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../format.dart';
-import '../state.dart';
 import '../theme/palette.dart';
 import 'tap.dart';
 
@@ -88,47 +86,6 @@ class BwPageHeader extends StatelessWidget {
           Expanded(child: Text(title, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.text, fontSize: 20, fontWeight: FontWeight.w700))),
           SizedBox(width: 48, child: trailing),
         ]),
-      ),
-    );
-  }
-}
-
-/// The wallet pill in the Home header: wallet icon, balance and a gold "+" that opens Deposit.
-class BalancePill extends StatelessWidget {
-  const BalancePill({super.key, required this.onPlus});
-  final VoidCallback onPlus;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: wallet,
-      builder: (context, _) => BwTap(
-        onTap: () => currentTab.value = 2,
-        child: Container(
-          height: 36,
-          padding: const EdgeInsets.only(left: 9, right: 4),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1A0B0D),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE3B04B), width: 1.4),
-            boxShadow: const [BoxShadow(color: Color(0x66E3B04B), blurRadius: 8)],
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Image.asset('assets/bw/nav_wallet.png', width: 22, excludeFromSemantics: true),
-            const SizedBox(width: 6),
-            Text('৳ ${money(wallet.balance)}', style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w500)),
-            const SizedBox(width: 8),
-            BwTap(
-              onTap: onPlus,
-              child: Container(
-                width: 27,
-                height: 27,
-                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE14D), Color(0xFFFFA800)])),
-                child: const Icon(Icons.add_rounded, size: 20, color: Color(0xFF1A1200)),
-              ),
-            ),
-          ]),
-        ),
       ),
     );
   }

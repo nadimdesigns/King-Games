@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:king_games/bw/app.dart';
 import 'package:king_games/bw/i18n.dart';
 import 'package:king_games/bw/state.dart';
+import 'package:king_games/bw/store.dart';
 import 'package:king_games/bw/updates/patch_service.dart';
 
 /// Stands in for Shorebird: returns what the test says and counts the checks.
@@ -40,7 +41,7 @@ Future<void> _pump(WidgetTester tester) async {
   addTearDown(tester.view.reset);
   bwThemeMode.value = ThemeMode.dark;
   langMode.value = LangMode.design;
-  auth.signOut();
+  kv = MemoryKv();
   await tester.pumpWidget(const KingGamesApp(splash: false));
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 200));

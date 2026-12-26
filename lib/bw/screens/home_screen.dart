@@ -14,7 +14,7 @@ import '../widgets/news_ticker.dart';
 import '../widgets/tap.dart';
 import '../updates/patch_service.dart';
 import 'games_screen.dart';
-import 'guest_bar.dart';
+import 'patch_label.dart';
 import 'sheets.dart';
 
 enum HomeCat { popular, favorites, board, sports, arcade }
@@ -121,10 +121,10 @@ class _HomeScreenState extends State<HomeScreen> {
             return RefreshIndicator(
               key: const ValueKey('home_refresh'),
               color: const Color(0xFFE3A01A),
-              backgroundColor: const Color(0xFF1A0D10),
+              backgroundColor: const Color(0xFF0A1226),
               onRefresh: _checkForUpdate,
               child: CustomScrollView(slivers: [
-              SliverToBoxAdapter(child: _Header(onDeposit: () => showAmountSheet(context, TxType.deposit))),
+              SliverToBoxAdapter(child: const _Header()),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0),
@@ -188,12 +188,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              SliverToBoxAdapter(
-                child: ListenableBuilder(
-                  listenable: auth,
-                  builder: (context, _) => auth.signedIn ? Padding(padding: const EdgeInsets.only(bottom: 110), child: Center(child: PatchLabel(color: p.textDim))) : const SizedBox(height: 0),
-                ),
-              ),
+              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.only(bottom: 24), child: Center(child: PatchLabel(color: p.textDim)))),
             ]),
             );
           },
@@ -206,10 +201,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Hamburger, logo, wallet pill, bell. In light mode the header sits on a dark navy panel so the logo artwork (made for a dark page) blends in.
+/// Hamburger, player pill, trophy. In light mode the header sits on a dark navy panel so the white and gold controls stay readable.
 class _Header extends StatelessWidget {
-  const _Header({required this.onDeposit});
-  final VoidCallback onDeposit;
+  const _Header();
 
   @override
   Widget build(BuildContext context) {
@@ -217,42 +211,26 @@ class _Header extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: p.dark ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A0E11), Color(0xFF5A1F22)]),
+        gradient: p.dark ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0A1226), Color(0xFF1B2D5A)]),
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
       ),
       child: Padding(
         padding: EdgeInsets.only(top: top),
         child: SizedBox(
-          height: 74, // was 84: the gap above the menu / coin pill / bell is 10 px smaller, the space below is unchanged
+          height: 74, // was 84: the gap above the menu / player pill / trophy is 10 px smaller, the space below is unchanged
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
             child: Row(children: [
               BwTap(onTap: () => showSettingsSheet(context), child: const SizedBox(width: 36, height: 48, child: Center(child: _Burger()))),
               const SizedBox(width: 4),
               const SizedBox(width: 8),
-              Expanded(child: Align(alignment: Alignment.centerLeft, child: ListenableBuilder(listenable: auth, builder: (context, _) => auth.signedIn ? BalancePill(onPlus: onDeposit) : const _DemoPill()))),
+              const Expanded(child: Align(alignment: Alignment.centerLeft, child: _PlayerPill())),
               const SizedBox(width: 8),
               Container(width: 1, height: 42, color: Colors.white.withValues(alpha: .18)),
               BwTap(
-                onTap: () => showToast(context, context.tr('No new notifications', 'নতুন কোনো নোটিফিকেশন নেই')),
-                child: SizedBox(
-                  width: 44,
-                  height: 48,
-                  child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-                    const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 34),
-                    Positioned(
-                      top: 3,
-                      right: 2,
-                      child: Container(
-                        width: 17,
-                        height: 17,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(color: Color(0xFFE5251B), shape: BoxShape.circle),
-                        child: const Text('3', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700, height: 1)),
-                      ),
-                    ),
-                  ]),
-                ),
+                key: const ValueKey('home_scores'),
+                onTap: () => currentTab.value = 1,
+                child: const SizedBox(width: 44, height: 48, child: Icon(Icons.emoji_events_rounded, color: Color(0xFFFFC21A), size: 32)),
               ),
             ]),
           ),
@@ -262,23 +240,27 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// What a guest sees where a player's wallet would be: a FREE PLAY tag (all the games are free).
-class _DemoPill extends StatelessWidget {
-  const _DemoPill();
+/// The player's name in the header; tap it to open the Profile tab.
+class _PlayerPill extends StatelessWidget {
+  const _PlayerPill();
   @override
   Widget build(BuildContext context) {
-    return BwTap(
-      key: const ValueKey('demo_pill'),
-      onTap: () => showToast(context, context.tr('Every game is free to play. Sign in to save your account.', 'সব গেম ফ্রি খেলা যায়। অ্যাকাউন্ট সেভ করতে সাইন ইন করুন।')),
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
-        decoration: BoxDecoration(color: const Color(0xFF1A0B0D), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3B04B), width: 1.4)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.sports_esports_rounded, color: Color(0xFFFFC21A), size: 20),
-          const SizedBox(width: 6),
-          Text(context.tr('Free play', 'ফ্রি প্লে'), style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
-        ]),
+    return ListenableBuilder(
+      listenable: profile,
+      builder: (context, _) => BwTap(
+        key: const ValueKey('player_pill'),
+        onTap: () => currentTab.value = 2,
+        child: Container(
+          height: 36,
+          constraints: const BoxConstraints(maxWidth: 190),
+          padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
+          decoration: BoxDecoration(color: const Color(0xFF0A1226), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3B04B), width: 1.4)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.sports_esports_rounded, color: Color(0xFFFFC21A), size: 20),
+            const SizedBox(width: 6),
+            Flexible(child: Text(profile.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600))),
+          ]),
+        ),
       ),
     );
   }

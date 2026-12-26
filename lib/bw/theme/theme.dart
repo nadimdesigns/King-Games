@@ -42,7 +42,7 @@ ThemeData buildBwTheme(Brightness b) {
     }),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: p.dark ? const Color(0xFF3A1D22) : const Color(0xFF4A1A1D),
+      backgroundColor: p.dark ? const Color(0xFF1B2D5A) : const Color(0xFF0D172D),
       contentTextStyle: const TextStyle(fontFamily: kFont, color: Colors.white, fontWeight: FontWeight.w500),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),

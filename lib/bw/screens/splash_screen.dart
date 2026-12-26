@@ -73,7 +73,7 @@ class _SplashScreenState extends State<SplashScreen>
         systemNavigationBarContrastEnforced: false,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF1E0F12),
+        backgroundColor: const Color(0xFF0A1226),
         body: Stack(
           fit: StackFit.expand,
           children: [
@@ -83,9 +83,9 @@ class _SplashScreenState extends State<SplashScreen>
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0xFF4A1A1F),
-                    Color(0xFF1E0F12),
-                    Color(0xFF110B0D),
+                    Color(0xFF1B2D5A),
+                    Color(0xFF0A1226),
+                    Color(0xFF060B18),
                   ],
                 ),
               ),
@@ -124,7 +124,7 @@ class _SplashScreenState extends State<SplashScreen>
                         end: Offset.zero,
                       ).animate(text),
                       child: Text(
-                        'PLAY · ENJOY · WIN',
+                        'PLAY · COMPETE · ENJOY',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: .92),
                           fontSize: 15,

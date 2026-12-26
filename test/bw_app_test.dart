@@ -3,15 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:king_games/bw/app.dart';
-import 'package:king_games/bw/format.dart';
-import 'package:king_games/bw/i18n.dart';
-import 'package:king_games/bw/provider/mock_provider.dart';
+import 'package:king_games/bw/data/games.dart';
 import 'package:king_games/bw/games/play_kit.dart';
-import 'package:king_games/bw/provider/provider_game_screen.dart';
-import 'package:king_games/bw/provider/provider_hub.dart';
-import 'package:king_games/bw/screens/guest_bar.dart';
-import 'package:king_games/bw/widgets/bottom_nav.dart';
+import 'package:king_games/bw/i18n.dart';
 import 'package:king_games/bw/state.dart';
+import 'package:king_games/bw/store.dart';
+import 'package:king_games/bw/widgets/bottom_nav.dart';
 
 /// Phone-sized surface (the default 800x600 test window is a landscape tablet).
 Future<void> _pump(WidgetTester tester, {ThemeMode mode = ThemeMode.light}) async {
@@ -19,27 +16,23 @@ Future<void> _pump(WidgetTester tester, {ThemeMode mode = ThemeMode.light}) asyn
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   bwThemeMode.value = mode;
-  langMode.value = LangMode.design;
-  auth.signOut();
-  wallet.reset();
+  langMode.value = LangMode.en;
+  kv = MemoryKv();
+  BestScores.reset();
+  profile
+    ..name = PlayerProfile.defaultName
+    ..played = 0;
+  favorites.value = {};
+  currentTab.value = 0;
   await tester.pumpWidget(const KingGamesApp(splash: false));
   await _settle(tester);
 }
 
-/// Advance a few frames so route / sheet transitions finish. pumpAndSettle can't be used: the login screen's coins animate forever.
+/// Advance a few frames so route / sheet transitions finish (pumpAndSettle would wait for the endless ticker).
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
-}
-
-Future<void> _login(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('guest_signin')));
-  await _settle(tester);
-  await tester.enterText(find.byType(TextField).at(0), '01712345678');
-  await tester.enterText(find.byType(TextField).at(1), 'secret1');
-  await tester.tap(find.text('Login').last);
-  await _settle(tester);
 }
 
 void main() {
@@ -48,44 +41,28 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
   });
 
-  test('formatting', () {
-    expect(money(57817.45), '57,817.45');
-    expect(bdt(5000), '৳5,000.00');
-    expect(bdt(1000, decimals: 0), '৳1,000');
-    expect(stamp(DateTime(2026, 11, 22, 21, 15)), '22 Nov, 2026 09:15 PM');
-    expect(stamp(DateTime(2026, 11, 20, 10, 20)), '20 Nov, 2026 10:20 AM');
-  });
-
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-    testWidgets('login -> home -> games -> wallet -> profile ($mode)', (tester) async {
+    testWidgets('home -> games -> scores -> profile ($mode)', (tester) async {
       await _pump(tester, mode: mode);
-
-      // The app opens straight on the lobby as a guest: Sign in / Sign up where the bottom bar will be
-      expect(find.byKey(const ValueKey('guest_signin')), findsOneWidget);
-      expect(find.byKey(const ValueKey('guest_signup')), findsOneWidget);
-      expect(find.byType(BwBottomNav), findsNothing);
-      await _login(tester);
       expect(find.byType(BwBottomNav), findsOneWidget);
-      expect(find.byType(GuestBar), findsNothing);
+      // there is no sign-in, wallet or bonus anywhere
+      expect(find.textContaining('Sign'), findsNothing);
+      expect(find.text('Wallet'), findsNothing);
+      expect(find.textContaining('Deposit'), findsNothing);
 
       // Home
-      expect(find.text('MINI'), findsNothing); // no jackpot panel on Home
-      expect(find.text('GRAND'), findsNothing);
       expect(find.byKey(const ValueKey('game_carrom')), findsOneWidget);
       expect(find.byKey(const ValueKey('game_chess')), findsOneWidget);
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
-      await _settle(tester);
-      expect(find.textContaining('5,000.00'), findsWidgets);
+      expect(find.byKey(const ValueKey('player_pill')), findsOneWidget);
 
       // Games (pushed inside the Home tab, bottom bar stays)
       await tester.scrollUntilVisible(find.text('View all games'), 300, scrollable: find.byType(Scrollable).first);
-      await _settle(tester);
       await tester.tap(find.text('View all games'));
       await _settle(tester);
       expect(find.text('Games'), findsOneWidget);
       expect(find.byKey(const ValueKey('game_archery')), findsOneWidget);
       expect(find.byKey(const ValueKey('game_bounce')), findsOneWidget);
-      expect(find.text('Wallet'), findsOneWidget); // bottom bar still there
+      expect(find.text('Scores'), findsOneWidget); // bottom bar still there
       await tester.drag(find.byKey(const ValueKey('filter_chips')), const Offset(-300, 0)); // the chip row scrolls sideways
       await _settle(tester);
       await tester.tap(find.text('Arcade'));
@@ -96,117 +73,42 @@ void main() {
       await _settle(tester);
       expect(find.text('Games'), findsNothing);
 
-      // Wallet: Bangla by default (as in the mock-up), deposit updates the balance
-      await tester.tap(find.text('Wallet'));
+      // Scores
+      await tester.tap(find.text('Scores'));
       await _settle(tester);
-      expect(find.text('ওয়ালেট'), findsOneWidget);
-      expect(find.text('মোট ব্যালেন্স'), findsOneWidget);
-      expect(find.text('লেনদেনের ইতিহাস'), findsOneWidget);
-      await tester.tap(find.text('জমা দিন').first);
-      await _settle(tester);
-      await tester.enterText(find.byType(TextField), '2000');
-      await tester.tap(find.text('জমা দিন').last);
-      await _settle(tester);
-      expect(wallet.balance, 7000);
-      expect(wallet.txs.first.type, TxType.deposit);
-      await _settle(tester);
-      expect(find.text('৳7,000.00'), findsOneWidget);
-
-      // Withdraw validation: more than the balance is refused
-      await tester.tap(find.text('উত্তোলন').first);
-      await _settle(tester);
-      await tester.enterText(find.byType(TextField), '999999');
-      await tester.tap(find.text('উত্তোলন').last);
-      await _settle(tester);
-      expect(wallet.balance, 7000);
-      expect(find.text('ব্যালেন্স যথেষ্ট নয়'), findsOneWidget);
-      await tester.tapAt(const Offset(20, 40)); // dismiss the sheet
-      await _settle(tester);
+      expect(find.text('My Scores'), findsOneWidget);
+      expect(find.byKey(const ValueKey('score_chess')), findsOneWidget);
 
       // Profile
       await tester.tap(find.text('Profile'));
       await _settle(tester);
-      expect(find.text('আমার প্রোফাইল'), findsOneWidget);
-      expect(find.text('ID: BW123456'), findsOneWidget);
-      expect(find.text('VIP'), findsOneWidget);
-      expect(find.text('লগ আউট'), findsOneWidget);
-
-      // Log out -> back to the lobby as a guest
-      await tester.tap(find.text('লগ আউট'));
-      await _settle(tester);
-      await tester.tap(find.text('লগ আউট').last);
-      await _settle(tester);
-      expect(find.byKey(const ValueKey('guest_signin')), findsOneWidget);
-      expect(find.byType(BwBottomNav), findsNothing);
+      expect(find.text('My Profile'), findsOneWidget);
+      expect(find.byKey(const ValueKey('profile_name')), findsOneWidget);
     });
   }
 
-  group('guest (not signed in)', () {
-    tearDown(() => GameProviderHub.debugSet(null));
-
-    testWidgets('the lobby shows a Free play tag, not the wallet; Sign up opens the register form', (tester) async {
-      await _pump(tester);
-      langMode.value = LangMode.en;
-      await _settle(tester);
-      expect(find.byKey(const ValueKey('demo_pill')), findsOneWidget);
-      expect(find.text('Free play'), findsWidgets);
-      expect(find.textContaining('5,000.00'), findsNothing); // the ৳ wallet is not shown
-      expect(find.byKey(const ValueKey('demo_hint')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('guest_signup')));
-      await _settle(tester);
-      expect(find.byKey(const ValueKey('auth_submit')), findsOneWidget);
-      expect(find.byType(TextField), findsNWidgets(4)); // name, phone, password, referral code (optional)
-    });
-
-    testWidgets('tapping a game opens it for a guest, with no account money involved', (tester) async {
-      await _pump(tester);
-      final before = wallet.balance;
-      await tester.tap(find.byKey(const ValueKey('game_chess')));
-      await _settle(tester);
-      expect(find.byType(GameFrame), findsOneWidget);
-      expect(find.byKey(const ValueKey('chess_board')), findsOneWidget);
-      expect(wallet.balance, before);
-    });
-
-    testWidgets('even with a game provider configured, a guest gets the built-in game, never the provider launch', (tester) async {
-      GameProviderHub.debugSet(MockGameProvider(latency: Duration.zero));
-      await _pump(tester);
-      await tester.tap(find.byKey(const ValueKey('game_chess')));
-      await _settle(tester);
-      expect(find.byType(GameFrame), findsOneWidget);
-      expect(find.byType(ProviderGameScreen), findsNothing);
-    });
-
-    testWidgets('signing in swaps the bar for the full navigation; the Free play tag goes away', (tester) async {
-      await _pump(tester);
-      auth.signIn();
-      await _settle(tester);
-      expect(find.byType(BwBottomNav), findsOneWidget);
-      expect(find.byKey(const ValueKey('guest_signin')), findsNothing);
-      expect(find.byKey(const ValueKey('demo_pill')), findsNothing);
-    });
+  testWidgets('tapping a game opens it', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.byKey(const ValueKey('game_chess')));
+    await _settle(tester);
+    expect(find.byType(GameFrame), findsOneWidget);
+    expect(find.byKey(const ValueKey('chess_board')), findsOneWidget);
   });
 
-  testWidgets('forcing English / Bangla changes every screen', (tester) async {
+  testWidgets('the header trophy and the name pill jump to Scores and Profile', (tester) async {
     await _pump(tester);
-    auth.signIn();
-    langMode.value = LangMode.bn;
+    await tester.tap(find.byKey(const ValueKey('home_scores')));
     await _settle(tester);
-    expect(find.text('হোম'), findsOneWidget);
-    expect(find.text('জনপ্রিয়'), findsOneWidget);
-    langMode.value = LangMode.en;
+    expect(currentTab.value, 1);
+    currentTab.value = 0;
     await _settle(tester);
-    currentTab.value = 2;
+    await tester.tap(find.byKey(const ValueKey('player_pill')));
     await _settle(tester);
-    expect(find.text('Total Balance'), findsOneWidget);
-    expect(find.text('Transaction History'), findsOneWidget);
+    expect(currentTab.value, 2);
   });
 
   testWidgets('home category chips filter the grid; favourites via long-press', (tester) async {
     await _pump(tester);
-    favorites.value = {};
-    auth.signIn();
-    await _settle(tester);
     await tester.tap(find.text('Arcade'));
     await _settle(tester);
     expect(find.byKey(const ValueKey('game_bounce')), findsOneWidget);
@@ -223,5 +125,104 @@ void main() {
     await _settle(tester);
     expect(find.byKey(const ValueKey('game_chess')), findsOneWidget);
     expect(find.byKey(const ValueKey('game_carrom')), findsNothing);
+  });
+
+  testWidgets('forcing English / Bangla changes every screen', (tester) async {
+    await _pump(tester);
+    langMode.value = LangMode.bn;
+    await _settle(tester);
+    expect(find.text('হোম'), findsOneWidget);
+    expect(find.text('স্কোর'), findsOneWidget);
+    expect(find.text('প্রোফাইল'), findsOneWidget);
+    langMode.value = LangMode.en;
+    await _settle(tester);
+    expect(find.text('Home'), findsOneWidget);
+  });
+
+  group('profile and scores', () {
+    testWidgets('a finished game is counted and its best score shows on the Scores tab', (tester) async {
+      await _pump(tester);
+      await profile.init();
+      BestScores.submit('moto', 120);
+      BestScores.submit('moto', 80); // lower: not a record, but still a game played
+      await _settle(tester);
+      expect(profile.played, 2);
+      expect(BestScores.of('moto'), 120);
+      currentTab.value = 1;
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('best_moto')), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const ValueKey('best_moto'))).data, '120');
+      expect(tester.widget<Text>(find.descendant(of: find.byKey(const ValueKey('stat_played')), matching: find.text('2'))).data, '2');
+    });
+
+    testWidgets('the player can change their name, and it is shown in the Home pill', (tester) async {
+      await _pump(tester);
+      currentTab.value = 2;
+      await _settle(tester);
+      await tester.tap(find.text('Change name'));
+      await _settle(tester);
+      await tester.enterText(find.byKey(const ValueKey('rename_field')), 'Rafi');
+      await tester.tap(find.byKey(const ValueKey('rename_save')));
+      await _settle(tester);
+      expect(profile.name, 'Rafi');
+      expect(find.text('Rafi'), findsWidgets);
+    });
+
+    testWidgets('reset asks first, then clears the scores', (tester) async {
+      await _pump(tester);
+      BestScores.submit('chess', 50);
+      currentTab.value = 2;
+      await _settle(tester);
+      await tester.tap(find.text('Reset my scores'));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('reset_dialog')), findsOneWidget);
+      expect(BestScores.of('chess'), 50);
+      await tester.tap(find.byKey(const ValueKey('reset_confirm')));
+      await _settle(tester);
+      expect(BestScores.of('chess'), 0);
+      expect(profile.played, 0);
+    });
+
+    test('the profile is saved and loaded again', () async {
+      profile.unwire(); // other tests wired it to the score notifiers; this one saves and loads by hand
+      kv = MemoryKv();
+      profile
+        ..name = 'Mina'
+        ..played = 7;
+      BestScores.notifier.value = {'carrom': 90};
+      await profile.save();
+      profile
+        ..name = 'x'
+        ..played = 0;
+      BestScores.reset();
+      await profile.load();
+      expect(profile.name, 'Mina');
+      expect(profile.played, 7);
+      expect(BestScores.of('carrom'), 90);
+    });
+
+    test('a damaged save is ignored', () async {
+      final m = MemoryKv();
+      kv = m;
+      m.data['king_profile'] = '{not json';
+      final c = PlayerProfile();
+      await c.load();
+      expect(c.name, PlayerProfile.defaultName);
+    });
+
+    test('names are trimmed and capped; an empty name falls back', () {
+      kv = MemoryKv();
+      final c = PlayerProfile();
+      c.rename('   ');
+      expect(c.name, PlayerProfile.defaultName);
+      c.rename('A' * 40);
+      expect(c.name.length, 20);
+    });
+  });
+
+  test('no casino games are left in the catalogue', () {
+    for (final g in kGames) {
+      expect(g.id, isNot(anyOf('slots', 'roulette', 'poker', 'fishing')));
+    }
   });
 }

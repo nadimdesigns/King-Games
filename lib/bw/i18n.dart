@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// `design` reproduces the mock-ups: most screens in English, Wallet / Profile in Bangla. `en` / `bn` force one language everywhere.
+/// `design` reproduces the mock-ups: most screens in English, some in Bangla. `en` / `bn` force one language everywhere.
 enum LangMode { design, en, bn }
 
 final ValueNotifier<LangMode> langMode = ValueNotifier(LangMode.design);

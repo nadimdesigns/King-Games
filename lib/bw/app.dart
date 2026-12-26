@@ -8,7 +8,7 @@ import 'state.dart';
 import 'theme/palette.dart';
 import 'theme/theme.dart';
 
-/// KING GAMES: a gaming-lobby UI in light and dark mode. UI only: sample data, no backend, no real payments.
+/// KING GAMES: free classic games in a light and dark navy-and-gold lobby. No accounts, no money, nothing is sent anywhere.
 class KingGamesApp extends StatefulWidget {
   /// [splash] = false skips the animated launch screen (tests).
   const KingGamesApp({super.key, this.splash = true});
@@ -24,7 +24,7 @@ class _KingGamesAppState extends State<KingGamesApp> {
   @override
   void initState() {
     super.initState();
-    auth.restore(); // signs in with a saved token while the splash plays (only when a backend is configured)
+    profile.init(); // loads the saved name and scores while the splash plays
   }
 
   @override
@@ -61,7 +61,7 @@ class _KingGamesAppState extends State<KingGamesApp> {
             transitionBuilder: (child, anim) => FadeTransition(opacity: anim, child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(anim), child: child)),
             child: _booting
                 ? SplashScreen(key: const ValueKey('splash'), onDone: () => setState(() => _booting = false))
-                : const BwShell(key: ValueKey('shell')), // straight to the lobby: guests browse and play demo, the bottom bar offers Sign in / Sign up
+                : const BwShell(key: ValueKey('shell')), // straight to the lobby
           ),
         ),
       ),

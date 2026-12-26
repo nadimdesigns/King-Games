@@ -116,6 +116,7 @@ class CardsGameState extends State<CardsGame> {
     final won = game.winner == 0;
     points = won ? game.playerPoints : 0;
     newBest = won && BestScores.submit('cards', points);
+    if (!won) BestScores.noteGame();
     Sfx.play(won ? 'win_big' : 'win_small');
     setState(() {});
   }
@@ -202,7 +203,7 @@ class CardsGameState extends State<CardsGame> {
           child: Container(
             key: const ValueKey('suit_picker'),
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: const Color(0xEE1A0D10), borderRadius: BorderRadius.circular(20), border: Border.all(color: kGameGold)),
+            decoration: BoxDecoration(color: const Color(0xEE0A1226), borderRadius: BorderRadius.circular(20), border: Border.all(color: kGameGold)),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(context.tr('Pick a suit', 'সুট বেছে নিন'), style: const TextStyle(color: kGameInk, fontSize: 17, fontWeight: FontWeight.w800)),
               const SizedBox(height: 12),
