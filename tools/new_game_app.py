@@ -10,6 +10,12 @@ What it does (run from the repo root, with Flutter and Shorebird on PATH):
   3. draws the launcher icon from the game's illustration,
   4. creates the app's own Shorebird app (shorebird init).
 Building the release is left to the caller (ship step).
+
+Environment options (all optional):
+  FILES=a.dart,b.dart        the hub files that make up the game (default: <id>_game.dart)
+  PKG_DEPS="  sensors_plus: ^7.1.1\n..."   extra pubspec dependency lines for the game package
+  NEEDS=olimpin_cards=cards_engine.dart,cards_game.dart   files that now live in another game package
+  NO_SHOREBIRD=1             no Shorebird app (plan limit): writes a placeholder shorebird.yaml
 """
 import os, re, shutil, subprocess, sys
 
@@ -24,19 +30,43 @@ def sub(p, a, b):
 
 # ---- 1. package + hub rewiring
 os.makedirs(f'{pkg}/lib/src', exist_ok=True)
-if os.path.exists(f'lib/bw/games/{gid}_game.dart'):
-    run(['git', 'mv', f'lib/bw/games/{gid}_game.dart', f'{pkg}/lib/src/{gid}_game.dart'])
+files = [f for f in os.environ.get('FILES', f'{gid}_game.dart').split(',') if f]
+needs = {}
+for part in [x for x in os.environ.get('NEEDS', '').split(';') if x]:
+    name, fl = part.split('=')
+    needs[name] = fl.split(',')
+for f in files:
+    if os.path.exists(f'lib/bw/games/{f}'):
+        run(['git', 'mv', f'lib/bw/games/{f}', f'{pkg}/lib/src/{f}'])
 shutil.copy('packages/olimpin_chess/analysis_options.yaml', f'{pkg}/analysis_options.yaml')
-open(f'{pkg}/pubspec.yaml', 'w').write(open('packages/olimpin_chess/pubspec.yaml').read().replace('olimpin_chess', f'olimpin_{gid}').replace(
+extra = os.environ.get('PKG_DEPS', '').replace('\\n', '\n')
+for name in needs: extra += f'  {name}:\n    path: ../{name}\n'
+ps = open('packages/olimpin_chess/pubspec.yaml').read().replace('  olimpin_core:\n    path: ../olimpin_core\n', '  olimpin_core:\n    path: ../olimpin_core\n' + extra, 1)
+open(f'{pkg}/pubspec.yaml', 'w').write(ps.replace('olimpin_chess', f'olimpin_{gid}').replace(
     'The Chess game of Olimpin (engine, 3D board, screen).', f'The {title} game of Olimpin.').replace('Used by the Olimpin hub and by the stand-alone Chess app.', f'Used by the Olimpin hub and by the stand-alone {title} app.'))
-open(f'{pkg}/lib/olimpin_{gid}.dart', 'w').write(f"/// The {title} game: [{screen}] is the playable screen.\nlibrary;\n\nexport 'src/{gid}_game.dart';\n")
-reg = 'lib/bw/games/game_registry.dart'
-sub(reg, f"import '{gid}_game.dart';", f"import 'package:olimpin_{gid}/olimpin_{gid}.dart';")
+for f in files:
+    q_ = f'{pkg}/lib/src/{f}'
+    txt = open(q_).read()
+    for name, fl in needs.items():
+        for n in fl: txt = txt.replace(f"import '{n}'", f"import 'package:{name}/{name}.dart'")
+    open(q_, 'w').write(txt)
+open(f'{pkg}/lib/olimpin_{gid}.dart', 'w').write(f"/// The {title} game: [{screen}] is the playable screen.\nlibrary;\n\n" + ''.join(f"export 'src/{f}';\n" for f in sorted(files)))
+barrel = f"import 'package:olimpin_{gid}/olimpin_{gid}.dart';"
+def rewire(path):
+    txt = open(path).read()
+    for f in files:
+        txt = txt.replace(f"import '{f}';", barrel).replace(f"import 'package:king_games/bw/games/{f}';", barrel)
+    seen, out = set(), []
+    for line in txt.split('\n'):
+        if line == barrel:
+            if line in seen: continue
+            seen.add(line)
+        out.append(line)
+    open(path, 'w').write('\n'.join(out))
+rewire('lib/bw/games/game_registry.dart')
+for tf in os.listdir('test'):
+    if tf.endswith('.dart'): rewire(f'test/{tf}')
 sub('pubspec.yaml', '  olimpin_chess:\n    path: packages/olimpin_chess\n', f'  olimpin_chess:\n    path: packages/olimpin_chess\n  olimpin_{gid}:\n    path: packages/olimpin_{gid}\n') if f'olimpin_{gid}:' not in open('pubspec.yaml').read() else None
-t = open('test/games_test.dart').read()
-t = t.replace(f"import 'package:king_games/bw/games/{gid}_game.dart';", f"import 'package:olimpin_{gid}/olimpin_{gid}.dart';")
-open('test/games_test.dart', 'w').write(t)
-
 # ---- 2. the app, from the Chess template
 if os.path.exists(app): shutil.rmtree(app)
 def skip(d, names):
@@ -94,5 +124,8 @@ run(['python3', 'tools/make_icons.py', app, hero, c1, c2])
 # ---- 4. assets, packages, Shorebird app
 run(['tools/sync_assets.sh', gid])
 run(['flutter', 'pub', 'get'], cwd=app)
-run(['shorebird', 'init', '--force', '--display-name', label], cwd=app)
+if os.environ.get('NO_SHOREBIRD'):
+    open(f'{app}/shorebird.yaml', 'w').write(f'# Shorebird app for {label} is not created yet (the Shorebird plan allows 5 active apps).\n# This build is a plain APK without over-the-air patches. Run `shorebird init --force --display-name "{label}"` here once\n# there is room, then make a Shorebird release.\n')
+else:
+    run(['shorebird', 'init', '--force', '--display-name', label], cwd=app)
 print('done:', app)

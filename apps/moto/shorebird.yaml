@@ -1,0 +1,3 @@
+# Shorebird app for Olimpin Moto GP is not created yet (the Shorebird plan allows 5 active apps).
+# This build is a plain APK without over-the-air patches. Run `shorebird init --force --display-name "Olimpin Moto GP"` here once
+# there is room, then make a Shorebird release.

@@ -4,8 +4,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:olimpin_core/olimpin_core.dart';
 
-import 'cards_engine.dart' show PlayingCard;
-import 'cards_game.dart' show CardBack, CardFace, FeltPainter, SuitIcon;
+import 'package:olimpin_cards/olimpin_cards.dart' show PlayingCard;
+import 'package:olimpin_cards/olimpin_cards.dart' show CardBack, CardFace, FeltPainter, SuitIcon;
 import 'marriage29_engine.dart';
 
 class Marriage29GameScreen extends StatelessWidget {

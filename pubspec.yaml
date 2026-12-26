@@ -35,6 +35,18 @@ dependencies:
     path: packages/olimpin_core
   olimpin_chess:
     path: packages/olimpin_chess
+  olimpin_moto:
+    path: packages/olimpin_moto
+  olimpin_bounce:
+    path: packages/olimpin_bounce
+  olimpin_archery:
+    path: packages/olimpin_archery
+  olimpin_marriage29:
+    path: packages/olimpin_marriage29
+  olimpin_cards:
+    path: packages/olimpin_cards
+  olimpin_cricket:
+    path: packages/olimpin_cricket
   olimpin_penalty:
     path: packages/olimpin_penalty
   olimpin_billiard:

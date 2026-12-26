@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:king_games/bw/games/cards_engine.dart';
-import 'package:king_games/bw/games/marriage29_engine.dart';
-import 'package:king_games/bw/games/marriage29_game.dart';
+import 'package:olimpin_cards/olimpin_cards.dart';
+import 'package:olimpin_marriage29/olimpin_marriage29.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:olimpin_core/olimpin_core.dart';
 

@@ -23,8 +23,8 @@ There are no accounts and no backend: the player's name and best scores are kept
 ## Moto GP 3D
 
 On Android the bike game is a real 3D scene (three.js, WebGL) shown in a WebView; everywhere else, and on phones without WebGL, the
-Flutter-drawn version in `lib/bw/games/moto_game.dart` is used. The 3D source is in `moto3d/` (`npm install && npm run build`
-writes `assets/moto3d/` and `lib/bw/games/moto3d_bundle.dart`, both committed so a normal Flutter build needs no Node). The app loads the page from the Dart string, not from the asset files, so a Shorebird patch can carry changes to the 3D game. Flutter feeds it the phone's tilt and
+Flutter-drawn version in `packages/olimpin_moto/lib/src/moto_game.dart` is used. The 3D source is in `moto3d/` (`npm install && npm run build`
+writes `assets/moto3d/` and `packages/olimpin_moto/lib/src/moto3d_bundle.dart`, both committed so a normal Flutter build needs no Node). The app loads the page from the Dart string, not from the asset files, so a Shorebird patch can carry changes to the 3D game. Flutter feeds it the phone's tilt and
 receives scores, sounds and "exit" over the `Moto` JavaScript channel (`lib/bw/games/moto3d_screen.dart`).
 
 ## Repository layout (one app per game)

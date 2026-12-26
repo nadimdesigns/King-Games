@@ -1,0 +1,3 @@
+# Shorebird app for Olimpin Bounce is not created yet (the Shorebird plan allows 5 active apps).
+# This build is a plain APK without over-the-air patches. Run `shorebird init --force --display-name "Olimpin Bounce"` here once
+# there is room, then make a Shorebird release.

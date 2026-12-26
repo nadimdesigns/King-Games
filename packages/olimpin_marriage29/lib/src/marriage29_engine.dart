@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'cards_engine.dart' show PlayingCard;
+import 'package:olimpin_cards/olimpin_cards.dart' show PlayingCard;
 
 /// Suits: 0 spades, 1 hearts, 2 diamonds, 3 clubs (same as [PlayingCard]). Ranks: 1 (ace), 7-13 (8 is an 8, 11 jack, 12 queen, 13 king).
 enum M29Phase { bidding, trump, playing, over }

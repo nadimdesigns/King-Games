@@ -317,10 +317,31 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "9.6.4"
+  olimpin_archery:
+    dependency: "direct main"
+    description:
+      path: "packages/olimpin_archery"
+      relative: true
+    source: path
+    version: "0.1.0"
   olimpin_billiard:
     dependency: "direct main"
     description:
       path: "packages/olimpin_billiard"
+      relative: true
+    source: path
+    version: "0.1.0"
+  olimpin_bounce:
+    dependency: "direct main"
+    description:
+      path: "packages/olimpin_bounce"
+      relative: true
+    source: path
+    version: "0.1.0"
+  olimpin_cards:
+    dependency: "direct main"
+    description:
+      path: "packages/olimpin_cards"
       relative: true
     source: path
     version: "0.1.0"
@@ -342,6 +363,27 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/olimpin_core"
+      relative: true
+    source: path
+    version: "0.1.0"
+  olimpin_cricket:
+    dependency: "direct main"
+    description:
+      path: "packages/olimpin_cricket"
+      relative: true
+    source: path
+    version: "0.1.0"
+  olimpin_marriage29:
+    dependency: "direct main"
+    description:
+      path: "packages/olimpin_marriage29"
+      relative: true
+    source: path
+    version: "0.1.0"
+  olimpin_moto:
+    dependency: "direct main"
+    description:
+      path: "packages/olimpin_moto"
       relative: true
     source: path
     version: "0.1.0"
