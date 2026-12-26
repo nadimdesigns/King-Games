@@ -447,6 +447,33 @@ List<Item> _scene(String id) {
       return _archery();
     case 'bounce':
       return _bounce();
+    case 'i_chess':
+      return [Item(pieceMesh('king', const Color(0xFFF4E6C6)), tr: const Tr(yaw: .4, s: 1.05))];
+    case 'i_carrom':
+      return _carromIcon();
+    case 'i_cricket':
+      return [
+        Item(_bat(), tr: const Tr(t: V3(-.5, 0, 0), roll: -.55, pitch: -.12, yaw: .25, s: 1)),
+        Item(_cricketBall(), tr: const Tr(t: V3(1.55, .5, .7), roll: .5, yaw: .3, s: 1.5)),
+      ];
+    case 'i_penalty':
+      return [Item(ballMesh(1), tr: const Tr(yaw: .6))];
+    case 'i_billiard':
+      return [Item(_eightBall(), tr: const Tr(yaw: -.25, pitch: .1))];
+    case 'i_moto':
+      return [Item(bikeMesh(), tr: const Tr(yaw: .5, s: 1.4))];
+    case 'i_archery':
+      return [
+        Item(_archeryTarget(), tr: const Tr(pitch: -.12, yaw: .22), layer: 1),
+        Item(_arrow(), tr: const Tr(t: V3(.35, .3, -.15), pitch: -.2, yaw: .1, s: 1.05), layer: 2),
+        Item(_arrow(), tr: const Tr(t: V3(-.7, .75, -.15), pitch: -.2, yaw: -.1, s: 1.05), layer: 2),
+      ];
+    case 'i_cards':
+      return _cards();
+    case 'i_marriage29':
+      return _marriage();
+    case 'i_bounce':
+      return _bounce();
     case 'cat_popular':
       return [];
     case 'cat_favorites':
@@ -500,6 +527,36 @@ List<Item> _carrom() {
   return items;
 }
 
+/// A tall stack of carrom men with the striker leaning on it.
+List<Item> _carromIcon() {
+  Mesh coin(Color c, Color top) {
+    final m = Mesh();
+    disc(m, 0, 0, 0, .9, .34, c, top: top, gloss: .85);
+    disc(m, 0, .34, 0, .58, .03, darken(top, .12), gloss: .6);
+    return m;
+  }
+
+  final striker = Mesh();
+  disc(striker, 0, 0, 0, 1.25, .46, const Color(0xFF2E72DE), top: const Color(0xFF6AA6FF), gloss: .9);
+  disc(striker, 0, .46, 0, .76, .04, const Color(0xFFD8E8FF), gloss: .7);
+  return [
+    Item(striker, tr: const Tr(t: V3(.7, 0, .3))),
+    Item(coin(const Color(0xFF1B1C20), const Color(0xFF3A3C44)), tr: const Tr(t: V3(-.7, 0, -.35))),
+    Item(coin(const Color(0xFFEFE8D6), const Color(0xFFFFFBF0)), tr: const Tr(t: V3(-.7, .34, -.35))),
+    Item(coin(const Color(0xFF1B1C20), const Color(0xFF3A3C44)), tr: const Tr(t: V3(-.7, .68, -.35))),
+    Item(coin(const Color(0xFFC62828), const Color(0xFFE53935)), tr: const Tr(t: V3(-.7, 1.02, -.35))),
+  ];
+}
+
+Mesh _eightBall() {
+  final m = Mesh()..sphere(const V3(0, 0, 0), 1, const Color(0xFF15161B), seg: 44, rings: 28, gloss: 1);
+  // the white spot is a round decal laid on the sphere, with the number on top of it
+  final spot = <V3>[for (var k = 0; k < 48; k++) V3(math.sin(.52) * math.cos(k * math.pi / 24), math.sin(.52) * math.sin(k * math.pi / 24), math.cos(.52)) * 1.004];
+  m.decal(spot, _white, const V3(0, 0, .5));
+  m.decal([const V3(-.26, -.26, 1.01), const V3(.26, -.26, 1.01), const V3(.26, .26, 1.01), const V3(-.26, .26, 1.01)], const Color(0xFF15161B), const V3(0, 0, .5), text: '8', textColor: const Color(0xFF15161B));
+  return m;
+}
+
 List<Item> _chess() {
   final slab = Mesh()..box(-2.95, 2.95, 0, .3, -2.95, 2.95, _woodDark, gloss: .6);
   final squares = Mesh();
@@ -534,19 +591,27 @@ List<Item> _cricket() {
     stumps.tube(V3(x - .14, 2.27, 0), V3(x + .14, 2.27, 0), .04, .04, const Color(0xFFD9A441), sides: 6, caps: true, gloss: .6);
   }
   items.add(Item(stumps, tr: const Tr(t: V3(.3, 0, 1.2))));
+  items.add(Item(_bat(), tr: const Tr(t: V3(-.95, .26, -.5), roll: -.22, pitch: -.3, yaw: .2, s: .95)));
+  items.add(Item(_cricketBall(), tr: const Tr(t: V3(1.1, .67, -1.2), roll: .5, yaw: .3)));
+  return items;
+}
+
+Mesh _bat() {
   final bat = Mesh();
   bat.hexa([const V3(-.34, 0, -.1), const V3(.34, 0, -.1), const V3(.34, 0, .1), const V3(-.34, 0, .1)], [const V3(-.42, 2.6, -.15), const V3(.42, 2.6, -.15), const V3(.42, 2.6, .15), const V3(-.42, 2.6, .15)], const Color(0xFFE8C07A), gloss: .6);
   bat.box(-.3, .3, 1.6, 2.5, -.17, -.12, const Color(0xFFF3D79A), gloss: .5);
   bat.tube(const V3(0, 2.55, 0), const V3(0, 3.9, 0), .1, .1, const Color(0xFFE8C07A), sides: 10, gloss: .4);
   bat.tube(const V3(0, 3.1, 0), const V3(0, 3.95, 0), .13, .13, const Color(0xFF1F5FD0), sides: 10, caps: true, gloss: .5);
-  items.add(Item(bat, tr: const Tr(t: V3(-.95, .26, -.5), roll: -.22, pitch: -.3, yaw: .2, s: .95)));
+  return bat;
+}
+
+Mesh _cricketBall() {
   final ball = Mesh()..sphere(const V3(0, 0, 0), .42, const Color(0xFFC62828), seg: 20, rings: 12, gloss: .95);
   for (var i = 0; i < 22; i++) {
     final a = i * 2 * math.pi / 22;
     ball.sphere(V3(math.sin(a) * .0 + math.sin(a) * .1 * math.sin(i * 2.0), math.sin(a) * .41, math.cos(a) * .41), .04, const Color(0xFFF4E8CF), seg: 5, rings: 3, gloss: .2);
   }
-  items.add(Item(ball, tr: const Tr(t: V3(1.1, .67, -1.2), roll: .5, yaw: .3)));
-  return items;
+  return ball;
 }
 
 List<Item> _penalty() {
@@ -662,6 +727,14 @@ List<Item> _archery() {
   stand.tube(const V3(1.0, .22, 1.0), const V3(.2, 2.6, .15), .08, .08, _woodDark, sides: 8, caps: true, gloss: .4);
   stand.tube(const V3(0, .22, -.9), const V3(0, 2.5, .1), .08, .08, _woodDark, sides: 8, caps: true, gloss: .4);
   items.add(Item(stand, atomic: false, layer: 1));
+  final target = _archeryTarget();
+  items.add(Item(target, tr: const Tr(t: V3(0, 2.6, 0), pitch: -.18), layer: 2));
+  items.add(Item(_arrow(), tr: const Tr(t: V3(.12, 2.75, -.28), pitch: -.18, yaw: .04, s: 1.05), layer: 3));
+  items.add(Item(_arrow(), tr: const Tr(t: V3(-.8, 3.1, -.3), pitch: -.18, yaw: -.06, s: 1.05), layer: 3));
+  return items;
+}
+
+Mesh _archeryTarget() {
   final target = Mesh();
   const rings = [(1.9, Color(0xFFF7F3EA)), (1.55, Color(0xFF1E2230)), (1.2, Color(0xFF2E72DE)), (.85, Color(0xFFD93025)), (.5, Color(0xFFFFC21A))];
   var z = 0.0;
@@ -669,8 +742,11 @@ List<Item> _archery() {
     discZ(target, 0, 0, z, r.$1, .22 - z * .6, r.$2, gloss: .7, sides: 36);
     z -= .03;
   }
-  items.add(Item(target, tr: const Tr(t: V3(0, 2.6, 0), pitch: -.18), layer: 2));
-  Mesh arrow() {
+  return target;
+}
+
+Mesh _arrow() {
+  {
     final a = Mesh();
     a.tube(const V3(0, 0, 0), const V3(0, 0, 2.2), .06, .06, const Color(0xFFE8C98A), sides: 6, caps: true, gloss: .5);
     a.tube(const V3(0, 0, -.14), const V3(0, 0, .02), .0, .09, const Color(0xFF9AA1AB), sides: 6, caps: true, gloss: .9);
@@ -681,10 +757,6 @@ List<Item> _archery() {
     }
     return a;
   }
-
-  items.add(Item(arrow(), tr: const Tr(t: V3(.12, 2.75, -.28), pitch: -.18, yaw: .04, s: 1.05), layer: 3));
-  items.add(Item(arrow(), tr: const Tr(t: V3(-.8, 3.1, -.3), pitch: -.18, yaw: -.06, s: 1.05), layer: 3));
-  return items;
 }
 
 List<Item> _bounce() {
@@ -751,6 +823,16 @@ class Illustrations {
     'marriage29': (0.0, .18),
     'archery': (.45, .22),
     'bounce': (.3, .3),
+    'i_chess': (.25, .2),
+    'i_carrom': (.35, .45),
+    'i_cricket': (.4, .35),
+    'i_penalty': (.2, .3),
+    'i_billiard': (0.0, .12),
+    'i_moto': (-.7, .3),
+    'i_archery': (.2, .12),
+    'i_cards': (0.0, .18),
+    'i_marriage29': (0.0, .18),
+    'i_bounce': (.3, .3),
     'cat_favorites': (0.0, .1),
     'cat_board': (.25, .2),
     'cat_sports': (.2, .3),

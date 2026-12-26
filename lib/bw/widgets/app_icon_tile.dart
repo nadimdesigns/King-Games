@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/games.dart';
 import '../games/covers.dart';
+import '../games/illustrate.dart' show IllustrationView;
 import '../games/render3d.dart' show lighten;
 import '../state.dart';
 import '../theme/palette.dart';
@@ -53,7 +54,7 @@ class AppIconTile extends StatelessWidget {
             height: c.maxWidth,
             child: Stack(fit: StackFit.expand, children: [
               DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(0, .15), radius: .72, colors: [lighten(accent, .25).withValues(alpha: .38), accent.withValues(alpha: 0)]))),
-              RepaintBoundary(child: Padding(padding: EdgeInsets.all(c.maxWidth * .05), child: GameCover(game.id))),
+              RepaintBoundary(child: Padding(padding: EdgeInsets.all(c.maxWidth * .07), child: IllustrationView('i_${game.id}', fallback: GameCover(game.id)))),
               if (_badge != null) Positioned(top: 7, left: 7, child: CornerBadge(_badge!, colors: _badge == 'NEW' ? const [Color(0xFF22D3A0), Color(0xFF0B8A6A)] : const [Color(0xFFFF7A3D), Color(0xFFD62E1F)])),
               if (heart)
                 ValueListenableBuilder<Set<String>>(

@@ -111,18 +111,22 @@ void main() {
 
   testWidgets('home category chips filter the grid; favourites via long-press', (tester) async {
     await _pump(tester);
+    await tester.ensureVisible(find.text('Arcade')); // the category pills scroll sideways
     await tester.tap(find.text('Arcade'));
     await _settle(tester);
     expect(find.byKey(const ValueKey('game_bounce')), findsOneWidget);
     expect(find.byKey(const ValueKey('game_chess')), findsNothing);
+    await tester.ensureVisible(find.text('Favorites')); // the category pills scroll sideways
     await tester.tap(find.text('Favorites'));
     await _settle(tester);
     expect(find.textContaining('No favourites yet'), findsOneWidget);
+    await tester.ensureVisible(find.text('Popular')); // the category pills scroll sideways
     await tester.tap(find.text('Popular'));
     await _settle(tester);
     await tester.longPress(find.byKey(const ValueKey('game_chess')));
     await _settle(tester);
     expect(favorites.value, contains('chess'));
+    await tester.ensureVisible(find.text('Favorites')); // the category pills scroll sideways
     await tester.tap(find.text('Favorites'));
     await _settle(tester);
     expect(find.byKey(const ValueKey('game_chess')), findsOneWidget);

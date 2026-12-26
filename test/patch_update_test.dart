@@ -161,17 +161,20 @@ void main() {
     });
   });
 
-  group('news ticker', () {
-    testWidgets('yellow strip with the Bangla tag and scrolling text on Home', (tester) async {
+  group('promo banners', () {
+    testWidgets('three banners slide on their own at 3:1 and the yellow news strip is gone', (tester) async {
       patchService = _FakePatches(const PatchResult(PatchCheck.unavailable), isAvailable: false);
       await _pump(tester);
-      expect(find.byKey(const ValueKey('news_ticker')), findsOneWidget);
-      expect(find.text('ব্রেকিং'), findsOneWidget);
-      final first = tester.getTopLeft(find.textContaining('নতুন আপডেট এসেছে').first).dx;
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(milliseconds: 200));
-      final later = tester.getTopLeft(find.textContaining('নতুন আপডেট এসেছে').first).dx;
-      expect(later, lessThan(first));
+      expect(find.text('ব্রেকিং'), findsNothing);
+      final box = find.byKey(const ValueKey('promo_banners'));
+      expect(box, findsOneWidget);
+      final size = tester.getSize(box);
+      expect((size.width / size.height - 3).abs(), lessThan(.01));
+      expect(find.text('Moto GP'), findsWidgets);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(find.text('Cricket'), findsWidgets); // the second banner came by itself
+      await tester.pumpWidget(const SizedBox());
     });
   });
 }

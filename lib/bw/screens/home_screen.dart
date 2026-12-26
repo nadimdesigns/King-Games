@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/games.dart';
+import '../games/illustrate.dart' show IllustrationView;
 import '../i18n.dart';
 import '../state.dart';
 import '../theme/palette.dart';
@@ -12,7 +13,7 @@ import '../widgets/glass.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
-import '../widgets/news_ticker.dart';
+import '../widgets/promo_banners.dart';
 import '../widgets/premium.dart';
 import '../widgets/tap.dart';
 import '../updates/patch_service.dart';
@@ -158,13 +159,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.bw;
+    final statusBar = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BwBackground(
         child: Column(children: [
-          const NewsTicker(),
           Expanded(
-            // The ticker already covers the status bar, so the page below starts at the top of its own area.
+            // The banners below carry the status-bar space themselves, so the page starts at the top of its own area.
             child: MediaQuery.removePadding(
               context: context,
               removeTop: true,
@@ -186,15 +187,22 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: SizedBox(
                       height: box.maxHeight,
                       child: Column(children: [
+                        Padding(padding: EdgeInsets.fromLTRB(_kPad, statusBar + 10, _kPad, 0), child: const PromoBanners()),
                         const _Header(),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(_kPad, 6, _kPad, 0),
-                          child: Row(children: [
-                            for (final c in HomeCat.values) ...[
-                              if (c != HomeCat.values.first) const SizedBox(width: 7),
-                              Expanded(child: Reveal(index: 2 + c.index, step: 60, child: _CatTile(cat: c, selected: c == _cat, onTap: () => setState(() => _cat = c)))),
-                            ],
-                          ]),
+                        SizedBox(
+                          height: 52,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(_kPad, 6, _kPad, 6),
+                            child: Row(children: [
+                              for (final c in HomeCat.values)
+                                Padding(
+                                  padding: EdgeInsets.only(right: c == HomeCat.values.last ? 0 : 8),
+                                  child: Reveal(index: 2 + c.index, step: 60, child: _CatPill(cat: c, selected: c == _cat, onTap: () => setState(() => _cat = c))),
+                                ),
+                            ]),
+                          ),
                         ),
                         _SectionTitle(cat: _cat, count: games.length),
                         Expanded(child: _iconGrid(games, p)),
@@ -351,8 +359,9 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-class _CatTile extends StatelessWidget {
-  const _CatTile({required this.cat, required this.selected, required this.onTap});
+/// A category as a glass pill: a small 3D picture and the name. The chosen one is gold.
+class _CatPill extends StatelessWidget {
+  const _CatPill({required this.cat, required this.selected, required this.onTap});
   final HomeCat cat;
   final bool selected;
   final VoidCallback onTap;
@@ -360,20 +369,28 @@ class _CatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, icon, accent) = _catLook(context, cat);
-    return BwTap(
-      onTap: onTap,
-      child: AspectRatio(
-        aspectRatio: .86,
+    return Builder(
+      builder: (context) => BwTap(
+        onTap: () {
+          onTap();
+          Scrollable.ensureVisible(context, alignment: .5, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+        },
         child: Glass(
-          radius: 20,
+          radius: 22,
           tint: selected ? const Color(0xFFFFC21A) : Colors.white,
           strength: selected ? 2.0 : .8,
           glow: selected ? const Color(0xFFFFC21A) : null,
-          child: Center(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Floaty(amplitude: selected ? 2.6 : 1.4, phase: cat.index * .21, tilt: selected ? .05 : .02, period: const Duration(milliseconds: 2600), child: IconMedallion(icon: icon, accent: accent, size: 44, selected: selected, art: 'cat_${cat.name}')),
-              const SizedBox(height: 6),
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: selected ? const Color(0xFF2A1B00) : context.bw.text, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .2)),
+          padding: const EdgeInsets.fromLTRB(7, 0, 14, 0),
+          child: SizedBox(
+            height: 40,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              SizedBox(
+                width: 30,
+                height: 30,
+                child: Floaty(amplitude: selected ? 1.8 : 1, phase: cat.index * .21, tilt: selected ? .05 : .02, period: const Duration(milliseconds: 2600), child: IllustrationView('cat_${cat.name}', fallback: Icon(icon, size: 20, color: accent))),
+              ),
+              const SizedBox(width: 6),
+              Text(label, maxLines: 1, style: TextStyle(color: selected ? const Color(0xFF2A1B00) : context.bw.text, fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: .2)),
             ]),
           ),
         ),
