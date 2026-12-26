@@ -96,6 +96,30 @@ class _CoverPainter extends CustomPainter {
           canvas.drawCircle(const Offset(0, 4), 8, Paint()..color = col);
           canvas.restore();
         }
+      case 'marriage29':
+        for (var i = 0; i < 2; i++) {
+          canvas.save();
+          canvas.translate(-12 + i * 26.0, i == 0 ? 2 : -2);
+          canvas.rotate(-.2 + i * .4);
+          final r = RRect.fromRectAndRadius(const Rect.fromLTWH(-17, -27, 34, 54), const Radius.circular(4));
+          canvas.drawRRect(r, Paint()..color = const Color(0xFFFFFDF6));
+          canvas.drawRRect(r, Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .8
+            ..color = const Color(0xFF9A8A6A));
+          final tp = TextPainter(text: TextSpan(text: i == 0 ? 'K' : 'Q', style: const TextStyle(color: Color(0xFFD93025), fontSize: 15, fontWeight: FontWeight.w900)), textDirection: TextDirection.ltr)..layout();
+          tp.paint(canvas, const Offset(-14, -26));
+          final heart = Path()
+            ..moveTo(0, 17)
+            ..cubicTo(-17, 4, -9, -9, 0, -2)
+            ..cubicTo(9, -9, 17, 4, 0, 17)
+            ..close();
+          canvas.drawPath(heart, Paint()..color = const Color(0xFFD93025));
+          canvas.restore();
+        }
+        canvas.drawCircle(const Offset(26, 24), 15, Paint()..color = const Color(0xFFFFC21A));
+        final t29 = TextPainter(text: const TextSpan(text: '29', style: TextStyle(color: Color(0xFF3A1D00), fontSize: 17, fontWeight: FontWeight.w900)), textDirection: TextDirection.ltr)..layout();
+        t29.paint(canvas, Offset(26 - t29.width / 2, 24 - t29.height / 2));
       case 'archery':
         const cols = [Color(0xFFFFFFFF), Color(0xFF222222), Color(0xFF2F7FD8), Color(0xFFD93025), Color(0xFFFFD21A)];
         for (var i = 0; i < 5; i++) {

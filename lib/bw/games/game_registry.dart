@@ -8,6 +8,7 @@ import 'cards_game.dart';
 import 'carrom_game.dart';
 import 'chess_game.dart';
 import 'cricket_game.dart';
+import 'marriage29_game.dart';
 import 'moto_game.dart';
 import 'penalty_game.dart';
 
@@ -20,6 +21,7 @@ Widget playScreenFor(Game g) => switch (g.id) {
       'billiard' => const BilliardGameScreen(),
       'moto' => const MotoGameScreen(),
       'cards' => const CardsGameScreen(),
+      'marriage29' => const Marriage29GameScreen(),
       'archery' => const ArcheryGameScreen(),
       'bounce' => const BounceGameScreen(),
       _ => throw ArgumentError('No game screen for ${g.id}'),

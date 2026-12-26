@@ -126,7 +126,7 @@ class CardsGameState extends State<CardsGame> {
     final c = game;
     final canDraw = _myTurn && c.playable(0).isEmpty;
     return Stack(children: [
-      const Positioned.fill(child: CustomPaint(painter: _FeltPainter())),
+      const Positioned.fill(child: CustomPaint(painter: FeltPainter())),
       Column(children: [
         const SizedBox(height: 8),
         HudChip(context.tr('Computer: ${c.hands[1].length} cards', 'কম্পিউটার: ${c.hands[1].length}টি কার্ড'), key: const ValueKey('cards_ai_count')),
@@ -247,8 +247,8 @@ Matrix4 _tilt(double angle, {double depth = .0014}) => Matrix4.identity()
   ..rotateX(angle);
 
 /// The card table: green felt under a spotlight with a wooden rim, drawn in perspective.
-class _FeltPainter extends CustomPainter {
-  const _FeltPainter();
+class FeltPainter extends CustomPainter {
+  const FeltPainter();
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
@@ -279,7 +279,7 @@ class _FeltPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FeltPainter old) => false;
+  bool shouldRepaint(FeltPainter old) => false;
 }
 
 /// Face of a playing card.

@@ -36,6 +36,7 @@ const List<Game> kGames = [
   Game(id: 'billiard', name: 'Billiard', nameBn: 'বিলিয়ার্ড', colors: [Color(0xFF10B981), Color(0xFF064E3B)], tags: {GameTag.popular, GameTag.sports}),
   Game(id: 'moto', name: 'Moto GP Rush', nameBn: 'মোটো জিপি রাশ', shortName: 'Moto GP', colors: [Color(0xFFEF4444), Color(0xFF7F1D1D)], tags: {GameTag.popular, GameTag.arcade}),
   Game(id: 'cards', name: 'Crazy Eights', nameBn: 'ক্রেজি এইটস', shortName: 'Cards', colors: [Color(0xFF8B5CF6), Color(0xFF3B0764)], tags: {GameTag.board}),
+  Game(id: 'marriage29', name: 'Marriage 29', nameBn: 'ম্যারেজ ২৯', shortName: '29 Cards', colors: [Color(0xFFEC4899), Color(0xFF831843)], tags: {GameTag.popular, GameTag.board}),
   Game(id: 'archery', name: 'Archery', nameBn: 'তীরন্দাজি', colors: [Color(0xFFFACC15), Color(0xFF854D0E)], tags: {GameTag.sports}),
   Game(id: 'bounce', name: 'Bounce Ball', nameBn: 'বাউন্স বল', colors: [Color(0xFFFB7185), Color(0xFF881337)], tags: {GameTag.arcade}),
 ];

@@ -27,8 +27,8 @@ Future<void> sizePhone(WidgetTester t) async {
 void main() {
   setUp(BestScores.reset);
 
-  test('the catalogue has the nine free games and every one opens a screen', () {
-    expect(kGames.map((g) => g.id), ['carrom', 'chess', 'cricket', 'penalty', 'billiard', 'moto', 'cards', 'archery', 'bounce']);
+  test('the catalogue has the ten free games and every one opens a screen', () {
+    expect(kGames.map((g) => g.id), ['carrom', 'chess', 'cricket', 'penalty', 'billiard', 'moto', 'cards', 'marriage29', 'archery', 'bounce']);
     for (final g in kGames) {
       expect(playScreenFor(g), isA<Widget>(), reason: g.id);
     }

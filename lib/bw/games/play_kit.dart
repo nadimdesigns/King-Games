@@ -109,12 +109,15 @@ class _SoundButton extends StatelessWidget {
 
 /// Game-over / result panel laid over a game.
 class ResultCard extends StatelessWidget {
-  const ResultCard({super.key, required this.title, required this.lines, required this.onAgain, this.newBest = false, this.emoji = '🏆'});
+  const ResultCard({super.key, required this.title, required this.lines, required this.onAgain, this.newBest = false, this.emoji = '🏆', this.againLabel});
   final String title;
   final List<String> lines;
   final VoidCallback onAgain;
   final bool newBest;
   final String emoji;
+
+  /// Text of the button; "Play again" when null.
+  final String? againLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -149,7 +152,7 @@ class ResultCard extends StatelessWidget {
                 height: 46,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(23), gradient: const LinearGradient(colors: [Color(0xFFFFE27A), Color(0xFFE3A01A)])),
-                child: Text(context.tr('Play again', 'আবার খেলুন'), style: const TextStyle(color: Color(0xFF3A1D00), fontSize: 16, fontWeight: FontWeight.w900)),
+                child: Text(againLabel ?? context.tr('Play again', 'আবার খেলুন'), style: const TextStyle(color: Color(0xFF3A1D00), fontSize: 16, fontWeight: FontWeight.w900)),
               ),
             ),
           ),
