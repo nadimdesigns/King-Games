@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 
 import '../i18n.dart';
 import '../sfx.dart';
@@ -17,7 +19,7 @@ class MotoGameScreen extends StatelessWidget {
   Widget build(BuildContext context) => GameFrame(
         id: 'moto',
         title: context.tr('Moto GP Rush', 'মোটো জিপি রাশ'),
-        hint: context.tr('Tap the left or right side (or swipe) to change lane. Dodge the traffic, grab the bolts.', 'লেন বদলাতে বাঁ বা ডান দিকে ট্যাপ করুন বা সোয়াইপ করুন। ট্রাফিক এড়ান, বোল্ট নিন।'),
+        hint: context.tr('Tilt your phone left or right (or tap / swipe) to change lane. Dodge the traffic, grab the bolts.', 'ফোন বাঁ বা ডানে হেলান (বা ট্যাপ/সোয়াইপ করুন) লেন বদলাতে। ট্রাফিক এড়ান, বোল্ট নিন।'),
         child: MotoGame(seed: seed),
       );
 }
@@ -57,10 +59,49 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
 
   static const _carColors = [Color(0xFFD93025), Color(0xFF1F5FD0), Color(0xFF1E9E4A), Color(0xFFF57C00), Color(0xFF7B2FBE), Color(0xFFEEEEEE)];
 
+  // ---- tilt steering: the phone's motion sensor, read relative to how the player holds it when the run starts
+  static bool tiltOn = true;
+  StreamSubscription<AccelerometerEvent>? _tiltSub;
+  double _tiltBase = 0, _tilt = 0, _lastSteer = -9;
+  int _tiltCal = 0;
+
   @override
   void initState() {
     super.initState();
     startLoop();
+    try {
+      _tiltSub = accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval).listen((e) => onTilt(e.x), onError: (_) {}, cancelOnError: false);
+    } catch (_) {
+      // no motion sensor (desktop, web, tests): tapping and swiping still work
+    }
+  }
+
+  @override
+  void dispose() {
+    _tiltSub?.cancel();
+    super.dispose();
+  }
+
+  void _recalibrate() {
+    _tiltCal = 0;
+    _tiltBase = 0;
+    _tilt = 0;
+  }
+
+  /// One reading of the sensor's x axis (m/s²; negative when the right edge of the phone goes down).
+  @visibleForTesting
+  void onTilt(double x) {
+    final v = -x;
+    if (_tiltCal < 10) {
+      _tiltBase += (v - _tiltBase) / ++_tiltCal;
+      return;
+    }
+    _tilt += (v - _tiltBase - _tilt) * .4;
+    if (!tiltOn || over) return;
+    if (_tilt.abs() > 2.3 && time - _lastSteer > .5) {
+      _lastSteer = time;
+      _steer(_tilt > 0 ? 1 : -1);
+    }
   }
 
   void _reset() {
@@ -74,6 +115,7 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
     over = newBest = crashed = false;
     crashT = boostK = 0;
     camX = 0;
+    _recalibrate();
   }
 
   void _steer(int d) {
@@ -166,6 +208,19 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
           top: 8,
           right: 12,
           child: HudChip('⚡ $bolts', color: kGameGold),
+        ),
+        Positioned(
+          bottom: 10,
+          left: 12,
+          child: GestureDetector(
+            key: const ValueKey('moto_tilt'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() {
+              tiltOn = !tiltOn;
+              _recalibrate();
+            }),
+            child: HudChip(tiltOn ? context.tr('Tilt ON', 'টিল্ট চালু') : context.tr('Tilt OFF', 'টিল্ট বন্ধ'), color: tiltOn ? kGameGold : Colors.white54),
+          ),
         ),
         Positioned(
           top: 8,

@@ -73,6 +73,30 @@ void main() {
     });
   });
 
+  group('Moto tilt steering', () {
+    testWidgets('tilting the phone changes lane after it has been calibrated', (t) async {
+      await sizePhone(t);
+      MotoGameState.tiltOn = true;
+      await t.pumpWidget(host(const MotoGameScreen(seed: 3)));
+      final s = t.state<MotoGameState>(find.byType(MotoGame));
+      for (var i = 0; i < 10; i++) {
+        s.onTilt(0.2); // held still: this is the neutral pose
+      }
+      expect(s.lane, 1);
+      for (var i = 0; i < 6; i++) {
+        s.onTilt(-5); // right edge down
+      }
+      expect(s.lane, 2);
+      for (var i = 0; i < 25; i++) {
+        await t.pump(const Duration(milliseconds: 33)); // let the half-second pause between steers pass
+      }
+      for (var i = 0; i < 10; i++) {
+        s.onTilt(5.2); // left edge down
+      }
+      expect(s.lane, 1);
+    });
+  });
+
   group('Bounce Ball', () {
     testWidgets('the ball bounces up, can be steered, and falls when nothing catches it', (t) async {
       await sizePhone(t);
