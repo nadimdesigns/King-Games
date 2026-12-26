@@ -392,7 +392,7 @@ class _CricketPainter extends CustomPainter {
     canvas.drawLine(pt(0, .5), pt(0, .715), Paint()
       ..color = const Color(0x22000000)
       ..strokeWidth = 1);
-    final name = TextPainter(text: TextSpan(text: 'KING', style: TextStyle(color: navy, fontSize: u * .048, fontWeight: FontWeight.w900, letterSpacing: u * .006)), textDirection: TextDirection.ltr)..layout();
+    final name = TextPainter(text: TextSpan(text: 'OLYMPIC', style: TextStyle(color: navy, fontSize: u * .033, fontWeight: FontWeight.w900, letterSpacing: u * .003)), textDirection: TextDirection.ltr)..layout();
     name.paint(canvas, pt(0, .69) - Offset(name.width / 2, 0));
     final num = TextPainter(text: TextSpan(text: '29', style: TextStyle(color: navy, fontSize: u * .13, fontWeight: FontWeight.w900, height: 1)), textDirection: TextDirection.ltr)..layout();
     num.paint(canvas, pt(0, .645) - Offset(num.width / 2, 0));
@@ -463,7 +463,7 @@ class _CricketPainter extends CustomPainter {
       ..strokeWidth = 2
       ..color = kGameGold);
     final bw = (banner[1].dx - banner[0].dx), bh = (banner[0].dy - banner[3].dy);
-    final tpB = TextPainter(text: TextSpan(text: 'KING GAMES', style: TextStyle(color: kGameGold, fontSize: bh * .5, fontWeight: FontWeight.w900, letterSpacing: bw * .02)), textDirection: TextDirection.ltr)..layout();
+    final tpB = TextPainter(text: TextSpan(text: 'MY OLYMPIC', style: TextStyle(color: kGameGold, fontSize: bh * .5, fontWeight: FontWeight.w900, letterSpacing: bw * .02)), textDirection: TextDirection.ltr)..layout();
     tpB.paint(canvas, Offset(banner[0].dx + (bw - tpB.width) / 2, banner[3].dy + (bh - tpB.height) / 2));
     // hall lights
     for (var i = 0; i < 5; i++) {

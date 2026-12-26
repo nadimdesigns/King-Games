@@ -8,7 +8,7 @@ import 'state.dart';
 import 'theme/palette.dart';
 import 'theme/theme.dart';
 
-/// KING GAMES: free classic games in a light and dark navy-and-gold lobby. No accounts, no money, nothing is sent anywhere.
+/// My Olympic: free classic games in a light and dark navy-and-gold lobby. No accounts, no money, nothing is sent anywhere.
 class KingGamesApp extends StatefulWidget {
   /// [splash] = false skips the animated launch screen (tests).
   const KingGamesApp({super.key, this.splash = true});
@@ -35,7 +35,7 @@ class _KingGamesAppState extends State<KingGamesApp> {
         valueListenable: bwThemeMode,
         builder: (context, mode, _) => MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'KING GAMES',
+          title: 'My Olympic',
           themeMode: mode,
           theme: buildBwTheme(Brightness.light),
           darkTheme: buildBwTheme(Brightness.dark),

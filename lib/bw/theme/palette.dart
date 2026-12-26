@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Every colour of the KING GAMES UI, once for light mode and once for dark mode.
+/// Every colour of the My Olympic UI, once for light mode and once for dark mode.
 ///
 /// Registered as a [ThemeExtension] on both ThemeData objects, so widgets read it with `context.bw` and repaint
 /// automatically when the theme changes. Gradients are plain `List<Color>` (first = top / left).

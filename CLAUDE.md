@@ -1,11 +1,11 @@
-# KING GAMES: working rules
+# My Olympic (formerly KING GAMES): working rules
 
 This is a separate app from BetWin999 (it started as a copy of it). It has its own name, icon and package id
 (`com.kinggames.app`). Do not mix the two: never push changes of one project into the other's repository.
 
 ## Standing rules
 
-- KING GAMES is an entertainment app: free classic games (Carrom, Chess, Billiard, Moto GP, Cards, Archery, Bounce Ball,
+- My Olympic is an entertainment app: free classic games (Carrom, Chess, Billiard, Moto GP, Cards, Archery, Bounce Ball,
   Indoor Cricket, Penalty Kicks) in `lib/bw/games/`. **No casino or betting games** (no slots, roulette, poker, fishing), no real
   money, no cash-out. New games go in `lib/bw/games/`, are registered in `data/games.dart` + `games/game_registry.dart`, and get
   a code-drawn cover in `games/covers.dart` (new image assets would need a new release, so avoid them).
@@ -18,7 +18,7 @@ This is a separate app from BetWin999 (it started as a copy of it). It has its o
 
 ## Always ship a Shorebird patch (standing instruction from the owner)
 
-KING GAMES has its own Shorebird app (`shorebird.yaml`, same Shorebird account as BetWin999 but a different app id; never
+My Olympic has its own Shorebird app (`shorebird.yaml`, same Shorebird account as BetWin999 but a different app id; never
 mix the two). **The owner has given standing permission for Shorebird patches. Never ask before publishing a patch.**
 Just do it and report the patch number afterwards.
 
