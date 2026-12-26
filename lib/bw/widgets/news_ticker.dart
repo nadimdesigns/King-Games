@@ -44,7 +44,14 @@ class _NewsTickerState extends State<NewsTicker> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    const style = TextStyle(color: kNewsInk, fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.2);
+    const style = TextStyle(
+      fontFamily: 'AnekBangla',
+      fontVariations: [FontVariation('wght', 700), FontVariation('wdth', 100)], // variable font: bold, normal width
+      color: kNewsInk,
+      fontSize: 15.5,
+      fontWeight: FontWeight.w700,
+      height: 1.25,
+    );
     final text = widget.items.join('      ●      ');
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light),
@@ -61,7 +68,7 @@ class _NewsTickerState extends State<NewsTicker> with SingleTickerProviderStateM
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(color: kNewsInk, borderRadius: BorderRadius.circular(9)),
-                child: const Text('ব্রেকিং', style: TextStyle(color: kNewsYellow, fontSize: 14, fontWeight: FontWeight.w800, height: 1.2)),
+                child: const Text('ব্রেকিং', style: TextStyle(fontFamily: 'AnekBangla', fontVariations: [FontVariation('wght', 800), FontVariation('wdth', 100)], color: kNewsYellow, fontSize: 15, fontWeight: FontWeight.w800, height: 1.25)),
               ),
               const SizedBox(width: 10),
               Expanded(

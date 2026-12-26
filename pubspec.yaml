@@ -91,6 +91,10 @@ flutter:
         - asset: assets/fonts/poppins/Poppins-900i.ttf
           weight: 900
           style: italic
+    # Anek Bangla (SIL OFL), a variable font (weight and width axes). Used by the news ticker.
+    - family: AnekBangla
+      fonts:
+        - asset: assets/fonts/anek/AnekBangla.ttf
     - family: HindSiliguri
       fonts:
         - asset: assets/fonts/hind/HindSiliguri-400.ttf
