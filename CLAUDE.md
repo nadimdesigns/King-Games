@@ -2,6 +2,10 @@
 
 ## Always ship a Shorebird patch (standing instruction from the owner)
 
+**The owner has given standing permission for Shorebird patches. Never ask for permission before publishing a patch**, not
+once per change and not "should I publish?". Just do it and report the patch number afterwards. (Only a new *release* or
+a new APK build for a changed version is a separate decision; see the notes below.)
+
 After every change to the app (Dart code or assets), finish the job like this, without asking each time:
 
 1. `flutter analyze` and `flutter test` must pass.
