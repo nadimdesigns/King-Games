@@ -100,8 +100,9 @@ class BwPalette extends ThemeExtension<BwPalette> {
   static const darkTheme = BwPalette(
     dark: true,
     // The icon's own colours: deep navy with gold on top.
-    bg: [Color(0xFFA24FC8), Color(0xFF5E4AC4), Color(0xFF1F2F8E), Color(0xFF0B1550)],
-    glow: Color(0xFFFF8AD8),
+    // Very dark: near-black navy with only a hint of violet at the top; the glass cards carry the colour.
+    bg: [Color(0xFF1A1030), Color(0xFF0F1230), Color(0xFF080C24), Color(0xFF04071A)],
+    glow: Color(0xFF7A4AB8),
     surface: Color(0xFF14224A),
     surfaceAlt: Color(0xFF1B2D5A),
     border: Color(0xFF33497F),
