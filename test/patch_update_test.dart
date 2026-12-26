@@ -57,12 +57,16 @@ Future<void> _pullDown(WidgetTester tester) async {
 
 void main() {
   late PatchService original;
+  final originalClose = closeApp;
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
     original = patchService;
   });
-  tearDown(() => patchService = original);
+  tearDown(() {
+    patchService = original;
+    closeApp = originalClose;
+  });
 
   group('pull down on Home checks for a patch', () {
     testWidgets('a new patch is downloaded and the player is told to close and reopen the app', (tester) async {
@@ -70,8 +74,28 @@ void main() {
       await _pump(tester);
       await _pullDown(tester);
       expect(f.checks, 1);
-      expect(find.textContaining('New update downloaded (patch 2)'), findsOneWidget);
-      expect(find.textContaining('Close the app completely and open it again'), findsOneWidget);
+      expect(find.byKey(const ValueKey('update_dialog')), findsOneWidget);
+      expect(find.textContaining('A new update (patch 2) was downloaded'), findsOneWidget);
+    });
+
+    testWidgets('Close app button closes the app; Later keeps it open', (tester) async {
+      var closed = 0;
+      closeApp = () async => closed++;
+      patchService = _FakePatches(const PatchResult(PatchCheck.downloaded, current: 1, next: 2), patch: 1);
+      await _pump(tester);
+      await _pullDown(tester);
+      await tester.tap(find.byKey(const ValueKey('update_later')));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(closed, 0);
+      expect(find.byKey(const ValueKey('update_dialog')), findsNothing);
+      await _pullDown(tester);
+      await tester.tap(find.byKey(const ValueKey('update_close')));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(closed, 1);
     });
 
     testWidgets('already on the newest patch', (tester) async {
@@ -109,7 +133,8 @@ void main() {
       langMode.value = LangMode.bn;
       await tester.pump(const Duration(milliseconds: 200));
       await _pullDown(tester);
-      expect(find.textContaining('নতুন আপডেট ডাউনলোড হয়েছে'), findsOneWidget);
+      expect(find.text('আপডেট প্রস্তুত'), findsOneWidget);
+      expect(find.text('অ্যাপ বন্ধ করুন'), findsOneWidget);
     });
   });
 

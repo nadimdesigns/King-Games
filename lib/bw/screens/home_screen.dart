@@ -54,15 +54,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _checkForUpdate() async {
     final r = await patchService.checkAndDownload();
     if (!mounted) return;
+    if (r.check == PatchCheck.downloaded) {
+      await _showRestartDialog(r.next);
+      return;
+    }
     final String msg;
-    var long = false;
     switch (r.check) {
-      case PatchCheck.downloaded:
-        long = true;
-        msg = context.tr(
-          'New update downloaded${r.next == null ? '' : ' (patch ${r.next})'}. Close the app completely and open it again to use it.',
-          'নতুন আপডেট ডাউনলোড হয়েছে${r.next == null ? '' : ' (প্যাচ ${r.next})'}। ব্যবহার করতে অ্যাপ পুরোপুরি বন্ধ করে আবার খুলুন।',
-        );
       case PatchCheck.upToDate:
         msg = r.current == null
             ? context.tr('You have the latest version.', 'আপনার কাছে সর্বশেষ ভার্সন আছে।')
@@ -71,8 +68,39 @@ class _HomeScreenState extends State<HomeScreen> {
         msg = context.tr('Updates only work in the installed release app.', 'আপডেট শুধু ইনস্টল করা রিলিজ অ্যাপে কাজ করে।');
       case PatchCheck.failed:
         msg = context.tr('Could not check for updates. Check your internet and try again.', 'আপডেট দেখা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+      case PatchCheck.downloaded:
+        return;
     }
-    showToast(context, msg, duration: Duration(seconds: long ? 6 : 3));
+    showToast(context, msg, duration: const Duration(seconds: 3));
+  }
+
+  /// A new patch is downloaded: offer to close the app so that opening it again runs the new version.
+  Future<void> _showRestartDialog(int? patch) async {
+    final p = context.bw;
+    final close = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        key: const ValueKey('update_dialog'),
+        backgroundColor: p.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: p.border)),
+        title: Text(context.tr('Update ready', 'আপডেট প্রস্তুত'), style: TextStyle(color: p.text, fontWeight: FontWeight.w800)),
+        content: Text(
+          patch == null
+              ? context.tr('A new update was downloaded. Close the app, then open it again to use the latest version.', 'নতুন আপডেট ডাউনলোড হয়েছে। সর্বশেষ ভার্সন পেতে অ্যাপ বন্ধ করে আবার খুলুন।')
+              : context.tr('A new update (patch $patch) was downloaded. Close the app, then open it again to use the latest version.', 'নতুন আপডেট (প্যাচ $patch) ডাউনলোড হয়েছে। সর্বশেষ ভার্সন পেতে অ্যাপ বন্ধ করে আবার খুলুন।'),
+          style: TextStyle(color: p.textDim, height: 1.45),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(key: const ValueKey('update_later'), onPressed: () => Navigator.of(c).pop(false), child: Text(context.tr('Later', 'পরে'), style: TextStyle(color: p.textDim, fontWeight: FontWeight.w700))),
+          SizedBox(
+            width: 150,
+            child: GradientButton(key: const ValueKey('update_close'), label: context.tr('Close app', 'অ্যাপ বন্ধ করুন'), height: 44, fontSize: 15, onTap: () => Navigator.of(c).pop(true)),
+          ),
+        ],
+      ),
+    );
+    if (close == true) await closeApp();
   }
 
   void _allGames() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GamesScreen()));

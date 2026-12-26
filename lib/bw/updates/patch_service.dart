@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io' show exit;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shorebird_code_push/shorebird_code_push.dart';
 
 /// What a manual "check for update" found.
@@ -109,3 +111,14 @@ class ShorebirdPatchService extends PatchService {
 
 /// The one updater the app uses. Tests replace it.
 PatchService patchService = ShorebirdPatchService();
+
+/// Closes the app completely. A patch is loaded when the app process starts, so it is not enough to leave the screen: the
+/// process has to end. The player then opens the app again from the launcher. Tests replace this.
+Future<void> Function() closeApp = _closeAppForReal;
+
+Future<void> _closeAppForReal() async {
+  await SystemNavigator.pop(); // closes the screen
+  if (kIsWeb) return;
+  await Future<void>.delayed(const Duration(milliseconds: 400)); // let the close animation finish
+  exit(0); // ends the process so the next launch starts with the new patch
+}
