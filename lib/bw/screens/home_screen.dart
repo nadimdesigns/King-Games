@@ -165,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: BwBackground(
         child: Column(children: [
           Expanded(
-            // The banners below carry the status-bar space themselves, so the page starts at the top of its own area.
+            // The header below carries the status-bar space itself, so the page starts at the top of its own area.
             child: MediaQuery.removePadding(
               context: context,
               removeTop: true,
@@ -187,8 +187,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: SizedBox(
                       height: box.maxHeight,
                       child: Column(children: [
-                        Padding(padding: EdgeInsets.fromLTRB(_kPad, statusBar + 10, _kPad, 0), child: const PromoBanners()),
-                        const _Header(),
+                        Padding(padding: EdgeInsets.only(top: statusBar), child: const _Header()),
+                        const Padding(padding: EdgeInsets.symmetric(horizontal: _kPad), child: PromoBanners()),
                         SizedBox(
                           height: 52,
                           child: SingleChildScrollView(
