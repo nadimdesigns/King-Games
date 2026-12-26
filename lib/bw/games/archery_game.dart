@@ -10,6 +10,7 @@ import 'play_kit.dart';
 const _view = 300.0;
 const _targetR = 90.0; // ten rings of 9 units
 const _arrows = 10;
+const _flightTime = .34; // seconds an arrow takes to reach the target (drawing only)
 
 /// Archery: the aim wobbles. Press and hold to steady it (you only have so much breath), release to shoot. Watch the wind.
 class ArcheryGameScreen extends StatelessWidget {
@@ -41,6 +42,9 @@ class ArcheryGameState extends State<ArcheryGame> with SingleTickerProviderState
   final List<int> points = [];
   int lastPoints = -1;
   double _flash = 0;
+
+  /// Seconds since the last arrow was loosed (the flight is only a picture: the score is decided at release).
+  double since = 9;
   bool over = false, newBest = false;
   final double _ph1 = 0, _ph2 = 1.7;
 
@@ -67,6 +71,7 @@ class ArcheryGameState extends State<ArcheryGame> with SingleTickerProviderState
   void update(double dt) {
     t += dt;
     _flash = math.max(0, _flash - dt);
+    since += dt;
     if (holding) {
       breath = math.max(0, breath - dt * .33);
     } else {
@@ -87,6 +92,7 @@ class ArcheryGameState extends State<ArcheryGame> with SingleTickerProviderState
     points.add(pts);
     lastPoints = pts;
     _flash = 1.2;
+    since = 0;
     Sfx.play(pts >= 9 ? 'win_small' : 'shoot', volume: .8);
     _newWind();
     if (hits.length >= _arrows) {
@@ -122,7 +128,7 @@ class ArcheryGameState extends State<ArcheryGame> with SingleTickerProviderState
           height: 26,
           child: Center(
             child: Text(
-              _flash > 0 && lastPoints >= 0 ? (lastPoints == 10 ? context.tr('BULLSEYE! 10', 'বুলসআই! ১০') : (lastPoints == 0 ? context.tr('Missed', 'মিস') : '+$lastPoints')) : '',
+              _flash > 0 && lastPoints >= 0 && since >= _flightTime ? (lastPoints == 10 ? context.tr('BULLSEYE! 10', 'বুলসআই! ১০') : (lastPoints == 0 ? context.tr('Missed', 'মিস') : '+$lastPoints')) : '',
               key: const ValueKey('archery_last'),
               style: const TextStyle(color: kGameGold, fontWeight: FontWeight.w900, fontSize: 17),
             ),
@@ -140,7 +146,7 @@ class ArcheryGameState extends State<ArcheryGame> with SingleTickerProviderState
                   onPointerDown: (_) => holding = !over,
                   onPointerUp: (_) => _release(),
                   onPointerCancel: (_) => holding = false,
-                  child: CustomPaint(painter: _ArcheryPainter(this), size: Size.infinite),
+                  child: RepaintBoundary(child: CustomPaint(painter: _ArcheryPainter(this), size: Size.infinite)),
                 ),
               ),
             ),
@@ -183,6 +189,43 @@ class _ArcheryPainter extends CustomPainter {
     return m.storage;
   }
 
+  static Offset _proj(Float64List m, double x, double y, double z) {
+    final px = m[0] * x + m[4] * y + m[8] * z + m[12];
+    final py = m[1] * x + m[5] * y + m[9] * z + m[13];
+    final pw = m[3] * x + m[7] * y + m[11] * z + m[15];
+    return Offset(px / pw, py / pw);
+  }
+
+  /// An arrow whose point is at [hit] on the target plane and [z] in front of it, lying along the line of flight.
+  void _arrow(Canvas canvas, Float64List face, Offset hit, double z) {
+    final tip = _proj(face, hit.dx, hit.dy, z), tail = _proj(face, hit.dx, hit.dy, z + 90);
+    final len = (tail - tip).distance;
+    if (len < .5) return;
+    final dir = (tail - tip) / len;
+    final k = math.max(.6, len / 22);
+    canvas.drawLine(tip, tail, Paint()
+      ..strokeWidth = 1.9 * k
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFE6C48A));
+    canvas.drawLine(tip, tip + dir * 3.5 * k, Paint()
+      ..strokeWidth = 2.2 * k
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF8A8A8A));
+    canvas.drawLine(tail - dir * 11 * k, tail, Paint()
+      ..strokeWidth = 4.2 * k
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFD93025));
+    canvas.drawLine(tail - dir * 6 * k, tail - dir * 1 * k, Paint()
+      ..strokeWidth = 3.2 * k
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white);
+  }
+
+  static final List<(double, double, double)> _treeList = () {
+    final r = math.Random(2);
+    return [for (var i = 0; i < 14; i++) (8 + r.nextDouble() * 284, 186 + r.nextDouble() * 8, 14 + r.nextDouble() * 8)];
+  }();
+
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width / _view;
@@ -202,10 +245,7 @@ class _ArcheryPainter extends CustomPainter {
       ..lineTo(0, 220)
       ..close();
     canvas.drawPath(hills, Paint()..color = const Color(0xFF8FBF8A));
-    final trees = math.Random(2);
-    for (var i = 0; i < 14; i++) {
-      final x = 8 + trees.nextDouble() * 284, y = 186 + trees.nextDouble() * 8;
-      final h = 14 + trees.nextDouble() * 8;
+    for (final (x, y, h) in _treeList) {
       canvas.drawPath(Path()..moveTo(x - 5, y)..lineTo(x + 5, y)..lineTo(x, y - h)..close(), Paint()..color = const Color(0xFF3F7F4A));
     }
     const grassTop = 205.0;
@@ -250,23 +290,6 @@ class _ArcheryPainter extends CustomPainter {
     }
     // sheen across the face
     canvas.drawCircle(Offset.zero, _targetR, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x33FFFFFF), Color(0x00FFFFFF), Color(0x33000000)]).createShader(Rect.fromCircle(center: Offset.zero, radius: _targetR)));
-    // arrows that have landed, sticking out of the face towards the archer
-    for (final h in g.hits) {
-      final shaft = Paint()
-        ..strokeWidth = 2.2
-        ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFE6C48A);
-      canvas.drawCircle(h, 1.8, Paint()..color = Colors.black87);
-      canvas.drawLine(h, h + const Offset(12, -20), shaft);
-      canvas.drawLine(h + const Offset(10, -17), h + const Offset(15, -25), Paint()
-        ..strokeWidth = 4
-        ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFD93025));
-      canvas.drawLine(h + const Offset(13, -21), h + const Offset(19, -30), Paint()
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round
-        ..color = Colors.white);
-    }
     // sight (on the same plane, so it lines up with where the arrow will land)
     final sp = g.sight;
     final sc = g.holding ? const Color(0xFF00B84A) : Colors.black87;
@@ -277,7 +300,16 @@ class _ArcheryPainter extends CustomPainter {
     canvas.drawCircle(sp, 11, sp1);
     canvas.drawLine(sp - const Offset(17, 0), sp + const Offset(17, 0), sp1);
     canvas.drawLine(sp - const Offset(0, 17), sp + const Offset(0, 17), sp1);
+    for (var i = 0; i < g.hits.length; i++) {
+      canvas.drawCircle(g.hits[i], 1.8, Paint()..color = Colors.black87);
+    }
     canvas.restore();
+    // arrows: those in the target stick out towards the archer, the newest one may still be in the air
+    for (var i = 0; i < g.hits.length; i++) {
+      final inAir = i == g.hits.length - 1 && g.since < _flightTime;
+      final z = inAir ? 380 * (1 - g.since / _flightTime) : 0.0;
+      _arrow(canvas, face, g.hits[i], z);
+    }
 
     // wind indicator, top left
     final w = g.wind;

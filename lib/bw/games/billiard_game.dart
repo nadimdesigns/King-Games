@@ -187,7 +187,7 @@ class BilliardGameState extends State<BilliardGame> with SingleTickerProviderSta
                 onPanStart: (d) => _start(cam.unproject(d.localPosition)),
                 onPanUpdate: (d) => _move(cam.unproject(d.localPosition)),
                 onPanEnd: (_) => _end(),
-                child: CustomPaint(painter: _PoolPainter(this, cam), size: box.biggest),
+                child: RepaintBoundary(child: CustomPaint(painter: _PoolPainter(this, cam), size: box.biggest)),
               );
             }),
           ),

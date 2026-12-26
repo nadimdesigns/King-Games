@@ -145,7 +145,7 @@ class MotoGameState extends State<MotoGame> with SingleTickerProviderStateMixin,
             final vx = d.primaryVelocity ?? 0;
             if (vx.abs() > 150) _steer(vx < 0 ? -1 : 1);
           },
-          child: SizedBox.expand(child: CustomPaint(painter: _MotoPainter(this))),
+          child: SizedBox.expand(child: RepaintBoundary(child: CustomPaint(painter: _MotoPainter(this)))),
         ),
         Positioned(
           top: 8,
@@ -290,8 +290,9 @@ class _MotoPainter extends CustomPainter {
         ..lineTo(base.dx + w, y)
         ..lineTo(base.dx, y - 34 * k)
         ..close();
-      final r = path.getBounds();
-      canvas.drawPath(path, Paint()..shader = LinearGradient(colors: [Color.fromRGBO(70, 160, 80, fade), Color.fromRGBO(24, 90, 44, fade)]).createShader(r));
+      canvas.drawPath(path, Paint()..color = Color.fromRGBO(34, 110, 56, fade));
+      // the lit left half, flat colour (cheaper than a gradient per tree)
+      canvas.drawPath(Path()..moveTo(base.dx - w, y)..lineTo(base.dx, y)..lineTo(base.dx, y - 34 * k)..close(), Paint()..color = Color.fromRGBO(70, 160, 80, fade * .75));
     }
   }
 
@@ -303,7 +304,8 @@ class _MotoPainter extends CustomPainter {
     final truck = o.kind == 1;
     final w = (truck ? 54.0 : 44.0) * k, hgt = (truck ? 50.0 : 30.0) * k;
     final fade = (1 - (a - 1200) / 800).clamp(0.0, 1.0);
-    canvas.saveLayer(null, Paint()..color = Color.fromRGBO(255, 255, 255, fade));
+    final layer = fade < .999;
+    if (layer) canvas.saveLayer(null, Paint()..color = Color.fromRGBO(255, 255, 255, fade));
     canvas.drawOval(Rect.fromCenter(center: b.translate(3 * k, 1 * k), width: w * 1.25, height: 9 * k), Paint()..color = const Color(0x66000000));
     // wheels
     for (final sx in [-1, 1]) {
@@ -335,7 +337,7 @@ class _MotoPainter extends CustomPainter {
       canvas.drawRect(tl, Paint()..color = const Color(0xFFFF3B2A));
     }
     canvas.drawRect(Rect.fromLTRB(body.left, body.bottom - 3 * k, body.right, body.bottom), Paint()..color = const Color(0xFF1A1A1A));
-    canvas.restore();
+    if (layer) canvas.restore();
   }
 
   void _bolt(Canvas canvas, double x, double a) {

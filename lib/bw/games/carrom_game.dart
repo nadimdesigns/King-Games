@@ -284,7 +284,7 @@ class CarromGameState extends State<CarromGame> with SingleTickerProviderStateMi
                 onPanStart: (d) => _panStart(cam.unproject(d.localPosition)),
                 onPanUpdate: (d) => _panUpdate(cam.unproject(d.localPosition)),
                 onPanEnd: (_) => _panEnd(),
-                child: CustomPaint(painter: _CarromPainter(this, cam), size: box.biggest),
+                child: RepaintBoundary(child: CustomPaint(painter: _CarromPainter(this, cam), size: box.biggest)),
               );
             }),
           ),

@@ -185,7 +185,7 @@ class CricketGameState extends State<CricketGame> with SingleTickerProviderState
               key: const ValueKey('cricket_area'),
               behavior: HitTestBehavior.opaque,
               onTapDown: (d) => tapZone((d.localPosition.dx / box.maxWidth * 3).floor().clamp(0, 2)),
-              child: SizedBox.expand(child: CustomPaint(painter: _CricketPainter(this, cricketCamFor(box.biggest)))),
+              child: SizedBox.expand(child: RepaintBoundary(child: CustomPaint(painter: _CricketPainter(this, cricketCamFor(box.biggest))))),
             );
           }),
         ),
@@ -226,10 +226,10 @@ Cam3 cricketCamFor(Size size) => Cam3.fit(
       w: _hallW,
       h: _hallL,
       size: size,
-      fit: const [(0, 0, 9), (_hallW, 0, 9), (-1, 104, 0), (_hallW + 1, 104, 0)],
-      pitch: .5,
-      distance: 1.5,
-      pad: const EdgeInsets.fromLTRB(0, 0, 0, 40),
+      fit: const [(-2, 0, 13), (_hallW + 2, 0, 13), (-2, 106, 0), (_hallW + 2, 106, 0)],
+      pitch: .36,
+      distance: 1.35,
+      pad: const EdgeInsets.fromLTRB(0, 0, 0, 44),
     );
 
 class _CricketPainter extends CustomPainter {
@@ -310,9 +310,19 @@ class _CricketPainter extends CustomPainter {
       ..close();
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF111B33), Color(0xFF1C2B4A)]).createShader(Rect.fromLTWH(0, 0, w, h)));
     canvas.drawPath(wall, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B2A4C), Color(0xFF34507D)]).createShader(wall.getBounds()));
+    // scoreboard banner on the wall
+    final banner = [cam.project(4, 0, 9.2), cam.project(_hallW - 4, 0, 9.2), cam.project(_hallW - 4, 0, 13), cam.project(4, 0, 13)];
+    canvas.drawPath(Path()..addPolygon(banner, true), Paint()..color = const Color(0xFF0A1226));
+    canvas.drawPath(Path()..addPolygon(banner, true), Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = kGameGold);
+    final bw = (banner[1].dx - banner[0].dx), bh = (banner[0].dy - banner[3].dy);
+    final tpB = TextPainter(text: TextSpan(text: 'KING GAMES', style: TextStyle(color: kGameGold, fontSize: bh * .5, fontWeight: FontWeight.w900, letterSpacing: bw * .02)), textDirection: TextDirection.ltr)..layout();
+    tpB.paint(canvas, Offset(banner[0].dx + (bw - tpB.width) / 2, banner[3].dy + (bh - tpB.height) / 2));
     // hall lights
     for (var i = 0; i < 5; i++) {
-      final c = cam.project(i * 7.0 - 2, 0, 14);
+      final c = cam.project(i * 5.5 - 0.5, 0, 15);
       final glow = Rect.fromCircle(center: c, radius: cam.unit(15, 0) * 2.4);
       canvas.drawCircle(c, glow.width / 2, Paint()..shader = const RadialGradient(colors: [Color(0x66FFF3C8), Color(0x00FFF3C8)]).createShader(glow));
     }

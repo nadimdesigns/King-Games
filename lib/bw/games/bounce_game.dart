@@ -147,7 +147,7 @@ class BounceGameState extends State<BounceGame> with SingleTickerProviderStateMi
           onPanStart: (d) => _target = d.localPosition.dx / s,
           onPanUpdate: (d) => _target = d.localPosition.dx / s,
           onTapDown: (d) => _target = d.localPosition.dx / s,
-          child: SizedBox.expand(child: CustomPaint(painter: _BouncePainter(this))),
+          child: SizedBox.expand(child: RepaintBoundary(child: CustomPaint(painter: _BouncePainter(this)))),
         ),
         Positioned(top: 8, left: 12, child: HudChip(context.tr('Height $score', 'উচ্চতা $score'), key: const ValueKey('bounce_score'))),
         Positioned(top: 8, right: 12, child: HudChip('★ $stars', color: kGameGold)),

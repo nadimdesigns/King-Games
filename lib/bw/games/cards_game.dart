@@ -158,15 +158,15 @@ class CardsGameState extends State<CardsGame> {
                   key: const ValueKey('cards_draw'),
                   decoration: canDraw ? BoxDecoration(borderRadius: BorderRadius.circular(10), boxShadow: const [BoxShadow(color: kGameGold, blurRadius: 14)]) : null,
                   child: Stack(alignment: Alignment.center, children: [
-                    for (var i = math.min(6, (c.drawPile.length / 6).ceil()); i >= 1; i--) Transform.translate(offset: Offset(i * 1.2, i * 1.8), child: const CardBack(width: 70, height: 100, flat: true)),
-                    const CardBack(width: 70, height: 100),
+                    for (var i = math.min(6, (c.drawPile.length / 6).ceil()); i >= 1; i--) Transform.translate(offset: Offset(i * 1.2, i * 1.8), child: const CardBack(width: 84, height: 120, flat: true)),
+                    const CardBack(width: 84, height: 120),
                     Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(10)), child: Text('${c.drawPile.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
                   ]),
                 ),
               ),
               const SizedBox(width: 22),
               Column(mainAxisSize: MainAxisSize.min, children: [
-                CardFace(c.top, width: 70, height: 100, key: const ValueKey('cards_top')),
+                CardFace(c.top, width: 84, height: 120, key: const ValueKey('cards_top')),
                 const SizedBox(height: 8),
                 Container(
                   key: const ValueKey('cards_suit'),
@@ -185,7 +185,7 @@ class CardsGameState extends State<CardsGame> {
         ),
         SizedBox(height: 26, child: Text(message, key: const ValueKey('cards_msg'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5))),
         SizedBox(
-          height: 130,
+          height: 156,
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             scrollDirection: Axis.horizontal,
@@ -200,7 +200,7 @@ class CardsGameState extends State<CardsGame> {
                   key: ValueKey('hand_$i'),
                   duration: const Duration(milliseconds: 140),
                   transform: _tilt(-.22, depth: .0016)..translateByDouble(0, ok ? -10 : 0, 0, 1),
-                  child: Opacity(opacity: _myTurn && !ok ? .55 : 1, child: CardFace(card, width: 66, height: 96, glow: ok)),
+                  child: ColorFiltered(colorFilter: ColorFilter.mode(_myTurn && !ok ? const Color(0x66000A1E) : const Color(0x00000000), BlendMode.srcATop), child: CardFace(card, width: 80, height: 116, glow: ok)),
                 ),
               );
             },
@@ -265,7 +265,7 @@ class _FeltPainter extends CustomPainter {
       ..lineTo(w * 1.0, h * .98)
       ..lineTo(0, h * .98)
       ..close();
-    canvas.drawPath(felt, Paint()..shader = RadialGradient(center: const Alignment(0, .1), radius: .95, colors: const [Color(0xFF1E8A52), Color(0xFF136A3C), Color(0xFF0A3F23)], stops: const [0, .6, 1]).createShader(Rect.fromLTWH(0, 0, w, h)));
+    canvas.drawPath(felt, Paint()..shader = RadialGradient(center: const Alignment(0, .1), radius: .95, colors: const [Color(0xFF187148), Color(0xFF0F5233), Color(0xFF062A1B)], stops: const [0, .55, 1]).createShader(Rect.fromLTWH(0, 0, w, h)));
     // woven felt: fine horizontal lines that get wider apart towards the viewer
     for (var i = 1; i < 26; i++) {
       final t = i / 26;

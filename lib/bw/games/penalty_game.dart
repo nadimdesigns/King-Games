@@ -198,7 +198,7 @@ class PenaltyGameState extends State<PenaltyGame> with SingleTickerProviderState
                     }
                     _shoot(v);
                   },
-                  child: CustomPaint(painter: _PenaltyPainter(this), size: Size(box.maxWidth, box.maxHeight)),
+                  child: RepaintBoundary(child: CustomPaint(painter: _PenaltyPainter(this), size: Size(box.maxWidth, box.maxHeight))),
                 );
               }),
             ),
@@ -220,6 +220,12 @@ class PenaltyGameState extends State<PenaltyGame> with SingleTickerProviderState
 class _PenaltyPainter extends CustomPainter {
   _PenaltyPainter(this.g);
   final PenaltyGameState g;
+
+  static final List<(double, double, Color)> _crowd = () {
+    final r = math.Random(5);
+    const cols = [Color(0xFFE5483A), Color(0xFFFFC21A), Color(0xFF5BC0EB), Color(0xFFEDEDED), Color(0xFF9BD770)];
+    return [for (var i = 0; i < 160; i++) (r.nextDouble() * _w, 66 + r.nextDouble() * 70, cols[i % 5].withValues(alpha: .55))];
+  }();
 
   // ground: z 0 at the goal line (y 160) .. 1 at the bottom of the view (y 420); lines widen towards the viewer
   double _gy(double z) => 160 + 260 * z;
@@ -244,11 +250,8 @@ class _PenaltyPainter extends CustomPainter {
       ..lineTo(0, 150)
       ..close();
     canvas.drawPath(stand, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B2540), Color(0xFF0F1830)]).createShader(const Rect.fromLTWH(0, 62, _w, 88)));
-    final crowd = math.Random(5);
-    const crowdCols = [Color(0xFFE5483A), Color(0xFFFFC21A), Color(0xFF5BC0EB), Color(0xFFEDEDED), Color(0xFF9BD770)];
-    for (var i = 0; i < 160; i++) {
-      final x = crowd.nextDouble() * _w, y = 66 + crowd.nextDouble() * 70;
-      canvas.drawCircle(Offset(x, y), 1.6 + (y - 66) / 70, Paint()..color = crowdCols[i % 5].withValues(alpha: .55));
+    for (final (x, y, col) in _crowd) {
+      canvas.drawCircle(Offset(x, y), 1.6 + (y - 66) / 70, Paint()..color = col);
     }
     canvas.drawRect(const Rect.fromLTWH(0, 138, _w, 22), Paint()..color = const Color(0xFF0B1226));
     // pitch in perspective
