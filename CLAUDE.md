@@ -32,4 +32,4 @@ After every change to the app (Dart code or already-registered assets):
    - Shorebird cannot patch `AssetManifest.bin` or `FontManifest.json`: a new font family or new asset file needs a new release.
 4. Tell the owner the patch number and how to get it: pull down on Home, tap "Close app" in the dialog, open the app again.
 
-Current release: 1.0.0+1.
+Current release: 1.0.1+2 (patches for it: `--release-version=1.0.1+2`). Older release 1.0.0+1 had patches 1-3.
