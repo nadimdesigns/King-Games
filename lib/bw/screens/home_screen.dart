@@ -180,6 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Column(children: [
                         Padding(padding: EdgeInsets.only(top: statusBar), child: const _Header()),
                         const Padding(padding: EdgeInsets.symmetric(horizontal: _kPad), child: PromoBanners()),
+                        const SizedBox(height: 28), // as much room above the pills as below them
                         SizedBox(
                           height: 52,
                           child: SingleChildScrollView(
