@@ -305,39 +305,6 @@ void main() {
       expect(fake.deposits, isEmpty);
     });
 
-    Future<void> toThirdBanner(WidgetTester tester) async {
-      await tester.pumpWidget(const KingGamesApp(splash: false));
-      await _settle(tester);
-      for (var i = 0; i < 2; i++) {
-        await tester.pump(const Duration(seconds: 4));
-        await tester.pump(const Duration(milliseconds: 700));
-      }
-    }
-
-    testWidgets('the third promo banner opens Refer & Earn for a signed-in player', (tester) async {
-      GameProviderHub.debugSetReferral(_FakeReferral(_info()));
-      await _phone(tester);
-      auth.signOut();
-      await toThirdBanner(tester);
-      auth.signIn();
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('promo_2')));
-      await _settle(tester);
-      expect(find.byKey(const ValueKey('referral_code')), findsOneWidget);
-      auth.signOut();
-    });
-
-    testWidgets('the third promo banner takes a guest to Sign up instead', (tester) async {
-      GameProviderHub.debugSetReferral(_FakeReferral(_info()));
-      await _phone(tester);
-      auth.signOut();
-      await toThirdBanner(tester);
-      await tester.tap(find.byKey(const ValueKey('promo_2')));
-      await _settle(tester);
-      expect(find.byKey(const ValueKey('auth_referral')), findsOneWidget); // the sign-up form, with the referral field
-      expect(find.byKey(const ValueKey('referral_code')), findsNothing);
-    });
-
     testWidgets('the sign-up form takes an optional referral code and passes it on', (tester) async {
       final calls = <String>[];
       GameProviderHub.debugSetAuth(service: _SpyAuth(calls), store: MemoryTokenStore());

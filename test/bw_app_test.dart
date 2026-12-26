@@ -11,7 +11,6 @@ import 'package:king_games/bw/provider/mock_provider.dart';
 import 'package:king_games/bw/provider/provider_game_screen.dart';
 import 'package:king_games/bw/provider/provider_hub.dart';
 import 'package:king_games/bw/screens/guest_bar.dart';
-import 'package:king_games/bw/screens/home_screen.dart';
 import 'package:king_games/bw/widgets/bottom_nav.dart';
 import 'package:king_games/bw/state.dart';
 
@@ -63,7 +62,6 @@ void main() {
       await _pump(tester, mode: mode);
 
       // The app opens straight on the lobby as a guest: Sign in / Sign up where the bottom bar will be
-      expect(find.byType(JackpotPanel), findsOneWidget);
       expect(find.byKey(const ValueKey('guest_signin')), findsOneWidget);
       expect(find.byKey(const ValueKey('guest_signup')), findsOneWidget);
       expect(find.byType(BwBottomNav), findsNothing);
@@ -72,10 +70,8 @@ void main() {
       expect(find.byType(GuestBar), findsNothing);
 
       // Home
-      expect(find.byType(JackpotPanel), findsOneWidget);
-      expect(find.text('MINI'), findsOneWidget);
-      expect(find.text('GRAND'), findsOneWidget);
-      expect(find.text('MAJOR'), findsOneWidget);
+      expect(find.text('MINI'), findsNothing); // no jackpot panel on Home
+      expect(find.text('GRAND'), findsNothing);
       expect(find.byKey(const ValueKey('game_super_ace')), findsOneWidget); // illustrated covers carry their own titles
       await tester.scrollUntilVisible(find.byKey(const ValueKey('game_roulette')), 300, scrollable: find.byType(Scrollable).first); // the banner is taller now
       expect(find.byKey(const ValueKey('game_roulette')), findsOneWidget);
@@ -139,61 +135,10 @@ void main() {
       await _settle(tester);
       await tester.tap(find.text('লগ আউট').last);
       await _settle(tester);
-      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 4000)); // Home keeps its scroll position; the jackpot is the first thing on the page
-      await _settle(tester);
-      expect(find.byType(JackpotPanel), findsOneWidget);
       expect(find.byKey(const ValueKey('guest_signin')), findsOneWidget);
       expect(find.byType(BwBottomNav), findsNothing);
     });
   }
-
-  group('promo banner carousel', () {
-    bool dotActive(WidgetTester t, int i) => t.widget<AnimatedContainer>(find.byKey(ValueKey('promo_dot_$i'))).constraints?.maxWidth == 20;
-
-    testWidgets('three banners slide by themselves, endlessly, and the dots follow', (tester) async {
-      await _pump(tester);
-      expect(find.byKey(const ValueKey('promo_0')), findsOneWidget);
-      expect(dotActive(tester, 0), isTrue);
-      // One slide every 4 seconds: 4 s to the first move, then 3.3 s + the 0.7 s the slide takes for each next one.
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pump(const Duration(milliseconds: 700));
-      for (var i = 1; i <= 3; i++) {
-        expect(dotActive(tester, i % 3), isTrue, reason: 'slide $i');
-        if (i < 3) {
-          await tester.pump(const Duration(milliseconds: 3300));
-          await tester.pump(const Duration(milliseconds: 700));
-        }
-      }
-      expect(find.byKey(const ValueKey('promo_0')), findsOneWidget); // wrapped round to the first
-    });
-
-    testWidgets('swiping changes the banner and the timer waits while a finger is down', (tester) async {
-      await _pump(tester);
-      await tester.drag(find.byKey(const ValueKey('promo_pages')), const Offset(-300, 0));
-      await _settle(tester);
-      expect(dotActive(tester, 1), isTrue);
-      final g = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('promo_pages'))));
-      await tester.pump(const Duration(seconds: 9)); // would have moved on twice
-      await tester.pump(const Duration(milliseconds: 700));
-      expect(dotActive(tester, 1), isTrue);
-      await g.up();
-      await tester.pump();
-    });
-
-    testWidgets('a guest tapping a banner gets the Sign up form; a player goes to Promotion / Rewards', (tester) async {
-      await _pump(tester);
-      await tester.tap(find.byKey(const ValueKey('promo_0')));
-      await _settle(tester);
-      expect(find.byKey(const ValueKey('auth_submit')), findsOneWidget);
-      await tester.tapAt(const Offset(20, 40)); // close the sheet
-      await _settle(tester);
-      auth.signIn();
-      await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('promo_0')));
-      await _settle(tester);
-      expect(currentTab.value, 1);
-    });
-  });
 
   group('guest (not signed in)', () {
     tearDown(() => GameProviderHub.debugSet(null));

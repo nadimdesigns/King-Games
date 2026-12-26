@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -19,14 +18,13 @@ import '../widgets/tap.dart';
 import '../updates/patch_service.dart';
 import 'games_screen.dart';
 import 'guest_bar.dart';
-import 'referral_screen.dart';
 import 'sheets.dart';
 
 enum HomeCat { popular, favorites, slots, live, fishing }
 
 const double _kPad = 10; // the design runs nearly edge to edge
 
-/// The casino lobby: header, hero banner, jackpot, category tiles, game grid.
+/// The casino lobby: header, category tiles, game grid.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -130,8 +128,6 @@ class _HomeScreenState extends State<HomeScreen> {
               onRefresh: _checkForUpdate,
               child: CustomScrollView(slivers: [
               SliverToBoxAdapter(child: _Header(onDeposit: () => showAmountSheet(context, TxType.deposit))),
-              SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(_kPad, 4, _kPad, 0), child: Reveal(child: const PromoCarousel()))),
-              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0), child: Reveal(index: 1, child: JackpotPanel()))),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0),
@@ -310,201 +306,6 @@ class _Burger extends StatelessWidget {
           ),
         );
     return Column(mainAxisSize: MainAxisSize.min, children: [bar(), const SizedBox(height: 6), bar(), const SizedBox(height: 6), bar()]);
-  }
-}
-
-/// The hero artwork (title, phoenix, 777 reel) is one picture; only the "Play Now" button is live.
-/// The promo banners that slide on their own. [kPromoSlides] is the single place that lists them.
-/// A slide's `tab` of this value opens the Refer & Earn page instead of a tab.
-const kReferralTab = -1;
-
-const kPromoSlides = <({String asset, String en, String bn, int tab})>[
-  (asset: 'assets/bw/promo_1.jpg', en: 'Big win celebration', bn: 'বিশাল জয়ের উৎসব', tab: 1),
-  (asset: 'assets/bw/promo_2.jpg', en: 'Daily deposit offer', bn: 'দৈনিক ডিপোজিট অফার', tab: 2),
-  (asset: 'assets/bw/promo_3.jpg', en: 'Royal bonus offer: refer a friend', bn: 'রয়্যাল বোনাস অফার: রেফারেল', tab: kReferralTab),
-];
-
-/// Auto-sliding banner carousel (swipe to change; the timer pauses while a finger is down and restarts after).
-/// Tapping a banner takes a guest to Sign up, and a signed-in player to the Promotion / Rewards tab.
-class PromoCarousel extends StatefulWidget {
-  const PromoCarousel({super.key, this.interval = const Duration(seconds: 4)});
-  final Duration interval;
-  @override
-  State<PromoCarousel> createState() => _PromoCarouselState();
-}
-
-class _PromoCarouselState extends State<PromoCarousel> {
-  final _controller = PageController();
-  Timer? _timer;
-  int _page = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _start();
-  }
-
-  void _start() {
-    _timer?.cancel();
-    _timer = Timer.periodic(widget.interval, (_) {
-      if (!mounted || !_controller.hasClients) return;
-      _controller.nextPage(duration: const Duration(milliseconds: 550), curve: Curves.easeInOutCubic); // endless: after the last comes the first
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _open(int i) {
-    if (!auth.signedIn) return unawaited(showAuthSheet(context, register: true));
-    final tab = kPromoSlides[i].tab;
-    if (tab == kReferralTab) return unawaited(showReferralScreen(context));
-    currentTab.value = tab;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.bw;
-    final n = kPromoSlides.length;
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      AspectRatio(
-        aspectRatio: 1400 / 467, // wide and short: the banners are 3:1 pictures shown whole
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: Stack(children: [
-            Positioned.fill(
-              child: Listener(
-                onPointerDown: (_) => _timer?.cancel(),
-                onPointerUp: (_) => _start(),
-                onPointerCancel: (_) => _start(),
-                child: PageView.builder(
-                  key: const ValueKey('promo_pages'),
-                  controller: _controller,
-                  onPageChanged: (i) => setState(() => _page = i % n),
-                  itemBuilder: (context, i) {
-                    final slide = kPromoSlides[i % n];
-                    return BwTap(
-                      key: ValueKey('promo_${i % n}'),
-                      onTap: () => _open(i % n),
-                      child: Image.asset(slide.asset, fit: BoxFit.cover, filterQuality: FilterQuality.medium, semanticLabel: context.tr(slide.en, slide.bn)),
-                    );
-                  },
-                ),
-              ),
-            ),
-            Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: p.dark ? p.border : Colors.white.withValues(alpha: .7), width: 1.2))))),
-          ]),
-        ),
-      ),
-      // Dots sit under the picture so they never cover the lettering on the banners.
-      Padding(
-        padding: const EdgeInsets.only(top: 7),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          for (var i = 0; i < n; i++)
-            AnimatedContainer(
-              key: ValueKey('promo_dot_$i'),
-              duration: const Duration(milliseconds: 250),
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: i == _page ? 20 : 7,
-              height: 7,
-              decoration: BoxDecoration(color: i == _page ? const Color(0xFFFFC21A) : (p.dark ? Colors.white38 : p.textDim.withValues(alpha: .4)), borderRadius: BorderRadius.circular(4)),
-            ),
-        ]),
-      ),
-    ]);
-  }
-}
-
-/// Ornate JACKPOT picture with three live counters laid over it. The numbers are simulated and creep upwards.
-class JackpotPanel extends StatefulWidget {
-  const JackpotPanel({super.key});
-  @override
-  State<JackpotPanel> createState() => _JackpotPanelState();
-}
-
-class _JackpotPanelState extends State<JackpotPanel> {
-  double _mini = 326.16, _grand = 57817.45, _major = 6734.28;
-  final _rng = math.Random();
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    // Ticks four times a second. Per second this adds about 0.06 (mini), 14 (grand) and 0.9 (major), the pace of the reference
-    // recording (grand ~ +3.5 per tick, major ~ +0.22, mini ~ +0.015).
-    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (!mounted) return;
-      setState(() {
-        _mini += .008 + _rng.nextDouble() * .014;
-        _grand += 2.2 + _rng.nextDouble() * 2.6;
-        _major += .1 + _rng.nextDouble() * .24;
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 900 / 224,
-      child: LayoutBuilder(builder: (context, box) {
-        final s = box.maxWidth / 900;
-        // Boxes in the 900 x 224 picture, slightly larger than the printed ones so they fully cover the printed numbers.
-        Widget tier(String label, double value, Rect r, Color labelColor, List<Color> colors, double numSize) => Positioned(
-              left: r.left * s,
-              top: r.top * s,
-              width: r.width * s,
-              height: r.height * s,
-              child: _Tier(label: label, value: value, labelColor: labelColor, colors: colors, numSize: numSize),
-            );
-        return Stack(children: [
-          Positioned.fill(child: Shine(delay: .55, child: Image.asset('assets/bw/jackpot.png', fit: BoxFit.fill, filterQuality: FilterQuality.medium, semanticLabel: 'Jackpot'))),
-          tier('MINI', _mini, const Rect.fromLTWH(61, 105, 232, 104), const Color(0xFFD7F53A), const [Color(0xFF14B02B), Color(0xFF06681A)], 17),
-          tier('GRAND', _grand, const Rect.fromLTWH(314, 103, 284, 108), const Color(0xFFFFC21A), const [Color(0xFFE82424), Color(0xFF8A0808)], 19),
-          tier('MAJOR', _major, const Rect.fromLTWH(621, 105, 232, 104), const Color(0xFFFFD25A), const [Color(0xFF1F63F0), Color(0xFF0A2A9E)], 17),
-        ]);
-      }),
-    );
-  }
-}
-
-class _Tier extends StatelessWidget {
-  const _Tier({required this.label, required this.value, required this.labelColor, required this.colors, required this.numSize});
-  final String label;
-  final double value;
-  final Color labelColor;
-  final List<Color> colors;
-  final double numSize;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: .55), width: 1.2),
-        boxShadow: [BoxShadow(color: colors.first.withValues(alpha: .6), blurRadius: 8)],
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(label, style: TextStyle(color: labelColor, fontSize: numSize * .82, fontWeight: FontWeight.w800, height: 1.15)),
-            Text(money(value), style: TextStyle(color: Colors.white, fontSize: numSize, fontWeight: FontWeight.w600, height: 1.15, fontFeatures: const [FontFeature.tabularFigures()])),
-          ]),
-        ),
-      ),
-    );
   }
 }
 
