@@ -5,7 +5,9 @@
 /// keep working on apps that were released before this package existed.
 library;
 
+export 'src/app/game_app.dart';
 export 'src/games/ball_physics.dart';
+export 'src/games/best_store.dart';
 export 'src/games/illustrate.dart';
 export 'src/games/mesh3d.dart';
 export 'src/games/play_kit.dart';
@@ -20,4 +22,5 @@ export 'src/widgets/background.dart';
 export 'src/widgets/common.dart';
 export 'src/widgets/glass.dart';
 export 'src/widgets/motion.dart';
+export 'src/widgets/patch_label.dart';
 export 'src/widgets/tap.dart';

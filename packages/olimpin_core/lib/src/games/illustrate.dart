@@ -849,6 +849,19 @@ class Illustrations {
     return im;
   }
 
+  /// Draws picture [id] right now at [px] x [px] pixels (the app icon uses this at high resolution).
+  static Future<ui.Image> renderAt(String id, double px, {double? shadow}) {
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec, Rect.fromLTWH(0, 0, px, px));
+    if (id == 'cat_popular') {
+      _flame(c, px);
+    } else {
+      final v = _view[id] ?? (.4, .5);
+      paintIllustration(c, px, _scene(id), az: v.$1, el: v.$2, shadow: shadow ?? (id.startsWith('cat_') ? 0 : .5));
+    }
+    return rec.endRecording().toImage(px.toInt(), px.toInt());
+  }
+
   static void _next() {
     if (_busy || _queue.isEmpty) return;
     _busy = true;
@@ -856,16 +869,7 @@ class Illustrations {
     final binding = SchedulerBinding.instance;
     binding.addPostFrameCallback((_) async {
       try {
-        const px = 400.0;
-        final rec = ui.PictureRecorder();
-        final c = Canvas(rec, const Rect.fromLTWH(0, 0, px, px));
-        if (id == 'cat_popular') {
-          _flame(c, px);
-        } else {
-          final v = _view[id] ?? (.4, .5);
-          paintIllustration(c, px, _scene(id), az: v.$1, el: v.$2, shadow: id.startsWith('cat_') ? 0 : .5);
-        }
-        _done[id] = await rec.endRecording().toImage(px.toInt(), px.toInt());
+        _done[id] = await renderAt(id, 400);
         changed.value++;
       } catch (e) {
         debugPrint('illustration $id failed: $e');

@@ -26,3 +26,17 @@ On Android the bike game is a real 3D scene (three.js, WebGL) shown in a WebView
 Flutter-drawn version in `lib/bw/games/moto_game.dart` is used. The 3D source is in `moto3d/` (`npm install && npm run build`
 writes `assets/moto3d/` and `lib/bw/games/moto3d_bundle.dart`, both committed so a normal Flutter build needs no Node). The app loads the page from the Dart string, not from the asset files, so a Shorebird patch can carry changes to the 3D game. Flutter feeds it the phone's tilt and
 receives scores, sounds and "exit" over the `Moto` JavaScript channel (`lib/bw/games/moto3d_screen.dart`).
+
+## Repository layout (one app per game)
+
+```
+packages/olimpin_core    shared theme, language, sounds, widgets, game frame, 3D art helpers, update service, start screen template
+packages/olimpin_chess   the Chess game (used by the hub and by the stand-alone app)
+apps/chess               stand-alone "Olimpin Chess" (com.kinggames.chess, own Shorebird app)
+lib/                     the Olimpin hub (all games in one app, com.kinggames.app)
+tools/                   sync_assets.sh (fonts and sounds into an app), make_icons.py (launcher icon from a hero picture)
+```
+
+A new single-game app is: a package with the game, an `apps/<name>` shell (`flutter create`, package id `com.kinggames.<name>`,
+`MainActivity.kt` with the sound bridge, `shorebird init`), a `main.dart` that calls `runOlimpinGame(GameAppSpec(...))`, icons from
+`tools/make_icons.py`, and `tools/sync_assets.sh <name>` before building.

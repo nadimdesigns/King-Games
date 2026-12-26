@@ -6,7 +6,7 @@ import 'billiard_game.dart';
 import 'bounce_game.dart';
 import 'cards_game.dart';
 import 'carrom_game.dart';
-import 'chess_game.dart';
+import 'package:olimpin_chess/olimpin_chess.dart';
 import 'cricket_game.dart';
 import 'marriage29_game.dart';
 import 'moto3d_screen.dart';

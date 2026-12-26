@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:olimpin_core/olimpin_core.dart';
 
 import '../state.dart';
-import 'patch_label.dart';
 import 'sheets.dart';
 
 /// The player on this phone: name, a few numbers, settings. No account and no sign-in: everything stays on the phone.

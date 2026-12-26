@@ -52,3 +52,10 @@ node_modules/
 # a package inside this repo is resolved through the app that uses it
 packages/*/pubspec.lock
 packages/*/.dart_tool/
+
+# shared assets are copied into each app by tools/sync_assets.sh
+apps/*/assets/fonts/
+apps/*/assets/sfx/
+apps/*/build/
+apps/*/.dart_tool/
+packages/*/build/

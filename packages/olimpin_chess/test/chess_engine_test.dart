@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:king_games/bw/games/chess_engine.dart';
+import 'package:olimpin_chess/olimpin_chess.dart';
 
 void main() {
   group('move generator (perft counts from the chess programming wiki)', () {
