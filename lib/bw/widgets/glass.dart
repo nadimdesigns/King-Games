@@ -2,13 +2,13 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
-/// "Liquid glass" surface in the iOS style: the page behind it is blurred, a milky tint and a bright top highlight sit on
+/// "Liquid glass" surface in the iOS style: the page behind it is lightly blurred, a clear tint and a bright top highlight sit on
 /// top, and the edge is a thin gradient line that is bright where the light hits and fades away on the far side.
 ///
 /// Use it for every button and chip so they all share one look. [tint] colours the glass (white by default; gold for the
 /// selected state); [strength] makes it more or less milky.
 class Glass extends StatelessWidget {
-  const Glass({super.key, required this.child, this.radius = 20, this.padding = EdgeInsets.zero, this.tint = Colors.white, this.strength = 1, this.blur = 16, this.glow});
+  const Glass({super.key, required this.child, this.radius = 20, this.padding = EdgeInsets.zero, this.tint = Colors.white, this.strength = 1, this.blur = 5, this.glow});
   final Widget child;
   final double radius;
   final EdgeInsets padding;
@@ -25,7 +25,7 @@ class Glass extends StatelessWidget {
     final body = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: br,
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [tint.withValues(alpha: .34 * strength), tint.withValues(alpha: .12 * strength)]),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [tint.withValues(alpha: .20 * strength), tint.withValues(alpha: .08 * strength)]),
       ),
       child: CustomPaint(
         foregroundPainter: _GlassEdge(radius),
@@ -35,7 +35,7 @@ class Glass extends StatelessWidget {
     // blur: 0 gives the glass look without blurring what is behind it (for things drawn over a game that repaints every frame)
     Widget g = ClipRRect(borderRadius: br, child: blur > 0 ? BackdropFilter(filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: body) : body);
     if (glow != null) {
-      g = DecoratedBox(decoration: BoxDecoration(borderRadius: br, boxShadow: [BoxShadow(color: glow!.withValues(alpha: .5), blurRadius: 18, spreadRadius: -2)]), child: g);
+      g = DecoratedBox(decoration: BoxDecoration(borderRadius: br, boxShadow: [BoxShadow(color: glow!.withValues(alpha: .5), blurRadius: 14, spreadRadius: -3)]), child: g);
     }
     return g;
   }
@@ -53,8 +53,8 @@ class _GlassEdge extends CustomPainter {
     canvas.save();
     canvas.clipRRect(r);
     canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.width, size.height * .5),
-      Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x38FFFFFF), Color(0x00FFFFFF)]).createShader(Rect.fromLTWH(0, 0, size.width, size.height * .5)),
+      Rect.fromLTWH(0, 0, size.width, size.height * .35),
+      Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1CFFFFFF), Color(0x00FFFFFF)]).createShader(Rect.fromLTWH(0, 0, size.width, size.height * .35)),
     );
     canvas.restore();
     // the edge: bright top-left, dim in the middle, a faint glint bottom-right
@@ -63,7 +63,7 @@ class _GlassEdge extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.1
-        ..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xCCFFFFFF), Color(0x1FFFFFFF), Color(0x55FFFFFF)], stops: [0, .55, 1]).createShader(rect),
+        ..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x99FFFFFF), Color(0x26FFFFFF), Color(0x40FFFFFF)], stops: [0, .55, 1]).createShader(rect),
     );
   }
 
