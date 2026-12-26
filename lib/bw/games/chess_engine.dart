@@ -299,6 +299,9 @@ class ChessPos {
 
 const _value = [0, 100, 320, 330, 500, 900, 0];
 
+/// Larger than any score. (Not `1 << 30`: shifts are 32-bit unsigned in the web build, which flips the sign.)
+const _inf = 1000000000;
+
 int _evaluate(ChessPos pos) {
   var s = 0;
   for (var sq = 0; sq < 64; sq++) {
@@ -328,7 +331,7 @@ int _search(ChessPos pos, int depth, int alpha, int beta) {
   final moves = pos.legalMoves();
   if (moves.isEmpty) return pos.inCheck(pos.whiteToMove) ? -100000 - depth : 0;
   moves.sort((a, b) => _order(pos, b).compareTo(_order(pos, a)));
-  var best = -1 << 30;
+  var best = -_inf;
   for (final m in moves) {
     final v = -_search(pos.apply(m), depth - 1, -beta, -alpha);
     if (v > best) best = v;
@@ -352,9 +355,9 @@ ChessMove? chooseMove(ChessPos pos, int level, [math.Random? rng]) {
   final depth = level >= 3 ? 3 : (level == 2 ? 2 : 1);
   moves.sort((a, b) => _order(pos, b).compareTo(_order(pos, a)));
   ChessMove? best;
-  var bestV = -1 << 30;
+  var bestV = -_inf;
   for (final m in moves) {
-    final v = -_search(pos.apply(m), depth - 1, -(1 << 30), -bestV + (level <= 2 ? 0 : 0)) + (level <= 2 ? r.nextInt(14) : 0);
+    final v = -_search(pos.apply(m), depth - 1, -_inf, -bestV) + (level <= 2 ? r.nextInt(14) : 0);
     if (v > bestV) {
       bestV = v;
       best = m;

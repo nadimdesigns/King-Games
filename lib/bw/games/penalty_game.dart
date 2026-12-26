@@ -105,7 +105,7 @@ class PenaltyGameState extends State<PenaltyGame> with SingleTickerProviderState
 
   void _shoot(Offset swipe) {
     // the swipe vector decides the spot: sideways -> x, length -> height (and how hard)
-    target = Offset(_ball.dx + swipe.dx * 1.15, _ball.dy + swipe.dy * 1.3);
+    target = Offset(_ball.dx + swipe.dx * 1.6, _ball.dy + swipe.dy * 1.8);
     final inGoal = _goal.inflate(-3).contains(target);
     // the keeper guesses a side; he reads the shot correctly about half the time
     final col = target.dx < 110 ? 0 : (target.dx > 190 ? 2 : 1);
@@ -273,7 +273,7 @@ class _PenaltyPainter extends CustomPainter {
     // swipe guide
     if (g.dragStart != null && g.dragNow != null && g.phase == PenaltyPhase.aiming) {
       final v = g.dragNow! - g.dragStart!;
-      final tgt = Offset(_ball.dx + v.dx * 1.15, _ball.dy + v.dy * 1.3);
+      final tgt = Offset(_ball.dx + v.dx * 1.6, _ball.dy + v.dy * 1.8);
       final ok = _goal.inflate(-3).contains(tgt);
       canvas.drawLine(_ball, tgt, Paint()
         ..strokeWidth = 2
