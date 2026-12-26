@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../i18n.dart';
 import '../sfx.dart';
 import 'play_kit.dart';
+import 'render3d.dart';
 
 const _balls = 12, _wickets = 3, _target = 30;
 const _sweet = .86; // ball progress (0..1) at which a tap is perfectly timed
@@ -184,7 +185,7 @@ class CricketGameState extends State<CricketGame> with SingleTickerProviderState
               key: const ValueKey('cricket_area'),
               behavior: HitTestBehavior.opaque,
               onTapDown: (d) => tapZone((d.localPosition.dx / box.maxWidth * 3).floor().clamp(0, 2)),
-              child: SizedBox.expand(child: CustomPaint(painter: _CricketPainter(this))),
+              child: SizedBox.expand(child: CustomPaint(painter: _CricketPainter(this, cricketCamFor(box.biggest)))),
             );
           }),
         ),
@@ -216,81 +217,182 @@ class CricketGameState extends State<CricketGame> with SingleTickerProviderState
   }
 }
 
+// The hall in game units: x 0..30 across, gy 0 (bowler's end) .. 100 (behind the batter's stumps).
+const _hallW = 22.0, _hallL = 100.0;
+const _bowlY = 8.0, _batY = 85.0;
+
+/// The camera used for the cricket hall: low, behind the batter's stumps, looking down the pitch.
+Cam3 cricketCamFor(Size size) => Cam3.fit(
+      w: _hallW,
+      h: _hallL,
+      size: size,
+      fit: const [(0, 0, 9), (_hallW, 0, 9), (-1, 104, 0), (_hallW + 1, 104, 0)],
+      pitch: .5,
+      distance: 1.5,
+      pad: const EdgeInsets.fromLTRB(0, 0, 0, 40),
+    );
+
 class _CricketPainter extends CustomPainter {
-  _CricketPainter(this.g);
+  _CricketPainter(this.g, this.cam);
   final CricketGameState g;
+  final Cam3 cam;
+
+  double _gy(double p) => _bowlY + p * (_batY - _bowlY) / _sweet;
+  double _laneX(num l) => _hallW / 2 + (l - 1) * 2.7;
+
+  /// Ball height above the floor along the delivery: it drops, bounces, then rises to bat height.
+  double _z(double p) {
+    const r = .62, bounce = .56;
+    if (p < bounce) {
+      final k = 1 - p / bounce;
+      return r + 3.2 * k * k;
+    }
+    return r + 1.2 * math.sin(((p - bounce) / (_sweet - bounce)).clamp(0.0, 1.0) * math.pi / 2);
+  }
+
+  void _stumps(Canvas canvas, double gy, double scale) {
+    final cx = _hallW / 2;
+    for (var i = -1; i <= 1; i++) {
+      final b = cam.project(cx + i * .62 * scale, gy, 0), t = cam.project(cx + i * .62 * scale, gy, 2.3 * scale);
+      final w = cam.unit(cx, gy) * .3 * scale;
+      final rect = Rect.fromLTRB(b.dx - w / 2, t.dy, b.dx + w / 2, b.dy);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(w * .4)), Paint()..shader = const LinearGradient(colors: [Color(0xFFFFF3D0), Color(0xFFD9BE86), Color(0xFF8A7448)]).createShader(rect));
+    }
+    final l = cam.project(cx - .9 * scale, gy, 2.3 * scale), r = cam.project(cx + .9 * scale, gy, 2.3 * scale);
+    canvas.drawLine(l, r, Paint()
+      ..strokeWidth = math.max(1.5, cam.unit(cx, gy) * .18 * scale)
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFFFE6A0));
+  }
+
+  void _person(Canvas canvas, double gx, double gy, double h, {required Color shirt, required Color legs, bool helmet = false, double armUp = 0}) {
+    final base = cam.project(gx, gy, 0);
+    final u = cam.unit(gx, gy) * h; // pixels for the whole body height
+    final sw = u * .26;
+    softShadow(canvas, cam, gx, gy, h * .22, alpha: .4);
+    // legs
+    final legPaint = Paint()
+      ..strokeWidth = u * .11
+      ..strokeCap = StrokeCap.round
+      ..color = legs;
+    canvas.drawLine(base + Offset(-sw * .35, 0), base + Offset(-sw * .35, -u * .46), legPaint);
+    canvas.drawLine(base + Offset(sw * .35, 0), base + Offset(sw * .35, -u * .46), legPaint);
+    // torso
+    final torso = Rect.fromLTRB(base.dx - sw / 2, base.dy - u * .8, base.dx + sw / 2, base.dy - u * .42);
+    canvas.drawRRect(RRect.fromRectAndRadius(torso, Radius.circular(sw * .35)), Paint()..shader = LinearGradient(colors: [lighten(shirt, .25), shirt, darken(shirt, .4)]).createShader(torso));
+    // arms
+    final armPaint = Paint()
+      ..strokeWidth = u * .08
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFE9B98C);
+    canvas.drawLine(Offset(torso.right, torso.top + u * .05), Offset(torso.right + sw * .25, torso.top - armUp * u * .32 + u * .22), armPaint);
+    canvas.drawLine(Offset(torso.left, torso.top + u * .05), Offset(torso.left - sw * .15, torso.top + u * .26), armPaint);
+    // head
+    final head = Offset(base.dx, torso.top - u * .1);
+    paintSphere(canvas, head, u * .095, const Color(0xFFF2C79B), specular: false);
+    if (helmet) {
+      canvas.drawArc(Rect.fromCircle(center: head, radius: u * .105), math.pi, math.pi, true, Paint()..color = const Color(0xFF1B4F8A));
+    } else {
+      canvas.drawArc(Rect.fromCircle(center: head, radius: u * .1), math.pi, math.pi, true, Paint()..color = const Color(0xFF2A1A12));
+    }
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
     final w = size.width, h = size.height;
-    // indoor hall floor + pitch (a trapezoid: narrow at the bowler, wide at the batter)
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2B3A55), Color(0xFF3D5A80)]).createShader(Rect.fromLTWH(0, 0, w, h)));
-    final topW = w * .18, botW = w * .9;
-    double xAt(double lane, double p) {
-      final half = (topW + (botW - topW) * p) / 2;
-      return w / 2 + (lane - 1) * half * .62;
-    }
-
-    double yAt(double p) => h * .1 + (h * .78) * p;
-    final pitch = Path()
-      ..moveTo(w / 2 - topW / 2, yAt(0))
-      ..lineTo(w / 2 + topW / 2, yAt(0))
-      ..lineTo(w / 2 + botW / 2, yAt(1))
-      ..lineTo(w / 2 - botW / 2, yAt(1))
+    // back wall of the hall
+    final wall = Path()
+      ..moveTo(cam.project(-40, 0, 0).dx, cam.project(-40, 0, 0).dy)
+      ..lineTo(cam.project(_hallW + 40, 0, 0).dx, cam.project(_hallW + 40, 0, 0).dy)
+      ..lineTo(cam.project(_hallW + 40, 0, 16).dx, cam.project(_hallW + 40, 0, 16).dy)
+      ..lineTo(cam.project(-40, 0, 16).dx, cam.project(-40, 0, 16).dy)
       ..close();
-    canvas.drawPath(pitch, Paint()..color = const Color(0xFFD9B77E));
-    for (final f in [1 / 3, 2 / 3]) {
-      canvas.drawLine(Offset(w / 2 - topW / 2 + topW * f, yAt(0)), Offset(w / 2 - botW / 2 + botW * f, yAt(1)), Paint()..color = Colors.white24..strokeWidth = 1.5);
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF111B33), Color(0xFF1C2B4A)]).createShader(Rect.fromLTWH(0, 0, w, h)));
+    canvas.drawPath(wall, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B2A4C), Color(0xFF34507D)]).createShader(wall.getBounds()));
+    // hall lights
+    for (var i = 0; i < 5; i++) {
+      final c = cam.project(i * 7.0 - 2, 0, 14);
+      final glow = Rect.fromCircle(center: c, radius: cam.unit(15, 0) * 2.4);
+      canvas.drawCircle(c, glow.width / 2, Paint()..shader = const RadialGradient(colors: [Color(0x66FFF3C8), Color(0x00FFF3C8)]).createShader(glow));
     }
-    // stumps at both ends, bowler figure
-    void stumps(double p, double scale) {
-      final cx = w / 2, y = yAt(p);
-      for (var i = -1; i <= 1; i++) {
-        canvas.drawRect(Rect.fromCenter(center: Offset(cx + i * 8 * scale, y - 12 * scale), width: 3 * scale, height: 26 * scale), Paint()..color = const Color(0xFFF3E6C8));
+    // floor
+    final floor = cam.quad(-40, 0, _hallW + 40, _hallL + 8);
+    canvas.drawPath(floor, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3B5B88), Color(0xFF2B4468)]).createShader(floor.getBounds()));
+    for (var i = 0; i <= 10; i++) {
+      final y = i * 10.0;
+      canvas.drawLine(cam.project(-40, y), cam.project(_hallW + 40, y), Paint()..color = const Color(0x14FFFFFF)..strokeWidth = 1);
+    }
+    // side nets
+    for (final x in const [0.0, _hallW]) {
+      final net = Path()
+        ..moveTo(cam.project(x, 0, 0).dx, cam.project(x, 0, 0).dy)
+        ..lineTo(cam.project(x, _hallL, 0).dx, cam.project(x, _hallL, 0).dy)
+        ..lineTo(cam.project(x, _hallL, 8).dx, cam.project(x, _hallL, 8).dy)
+        ..lineTo(cam.project(x, 0, 8).dx, cam.project(x, 0, 8).dy)
+        ..close();
+      canvas.drawPath(net, Paint()..color = const Color(0x1AAEC8FF));
+      for (var i = 0; i <= 20; i++) {
+        canvas.drawLine(cam.project(x, i * 5.0, 0), cam.project(x, i * 5.0, 8), Paint()..color = const Color(0x22FFFFFF)..strokeWidth = .7);
+      }
+      for (var z = 2.0; z <= 8; z += 2) {
+        canvas.drawLine(cam.project(x, 0, z), cam.project(x, _hallL, z), Paint()..color = const Color(0x22FFFFFF)..strokeWidth = .7);
       }
     }
-
-    stumps(0.0, .6);
-    final bowler = Offset(w / 2, yAt(0) - 8);
-    canvas.drawCircle(bowler - const Offset(0, 14), 6, Paint()..color = const Color(0xFFF2C79B));
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: bowler + const Offset(0, 2), width: 14, height: 22), const Radius.circular(5)), Paint()..color = const Color(0xFF2F7FD8));
-    // hit zone ring
-    final zoneY = yAt(_sweet);
+    // the pitch: a mat laid on the floor
+    boardShadow(canvas, cam, _hallW / 2 - 5.2, 2, _hallW / 2 + 5.2, 98, spread: 1.2);
+    cam.box(canvas, _hallW / 2 - 5, 3, _hallW / 2 + 5, 97, 0, .22, top: const Color(0xFFCFA86A), side: const Color(0xFF8A6A3A), sideDark: const Color(0xFF6E5230));
+    final line = Paint()
+      ..color = Colors.white70
+      ..strokeWidth = 1.4;
+    for (final y in const [_bowlY + 4, _batY + 1]) {
+      canvas.drawLine(cam.project(_hallW / 2 - 5, y, .23), cam.project(_hallW / 2 + 5, y, .23), line);
+    }
+    for (final f in [1 / 3, 2 / 3]) {
+      final x = _hallW / 2 - 5 + 10 * f;
+      canvas.drawLine(cam.project(x, 3, .23), cam.project(x, 97, .23), Paint()..color = Colors.white24..strokeWidth = 1);
+    }
+    // hit zone rings, where the ball is when the bat meets it
     for (var l = 0; l < 3; l++) {
-      final c = Offset(xAt(l.toDouble(), _sweet), zoneY);
       final active = g.phase == CricketPhase.bowling && g.lane == l;
-      canvas.drawOval(Rect.fromCenter(center: c, width: 74, height: 26), Paint()
+      final e = cam.ellipse(_laneX(l), _gy(_sweet), 1.9, .23);
+      if (active) canvas.drawOval(e.inflate(2), Paint()..color = const Color(0x33FFC21A));
+      canvas.drawOval(e, Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = active ? 3 : 1.5
-        ..color = active ? kGameGold : Colors.white30);
+        ..color = active ? kGameGold : Colors.white38);
     }
+    _stumps(canvas, _bowlY - 2, .8);
+    // bowler
+    _person(canvas, _hallW / 2, _bowlY - 4, 6.5, shirt: const Color(0xFF2F7FD8), legs: const Color(0xFF16305A), armUp: g.phase == CricketPhase.bowling && g.t < .12 ? 1.2 : .5);
     // the ball
     if (g.phase == CricketPhase.bowling || (g.phase == CricketPhase.result && g.t < 1.0)) {
       final p = g.t.clamp(0.0, 1.02);
-      final bounce = (math.sin(((p - .55) / .45).clamp(0.0, 1.0) * math.pi)).abs() * 0; // flat bounce, kept simple
-      final lift = math.max(0, math.sin(p * math.pi * 1.0)) * h * .04 + bounce;
-      final c = Offset(xAt(g.lane.toDouble(), p), yAt(p) - lift);
-      final r = 5 + 13 * p;
-      canvas.drawOval(Rect.fromCenter(center: Offset(c.dx, yAt(p) + 2), width: r * 1.6, height: r * .6), Paint()..color = Colors.black26);
-      canvas.drawCircle(c, r, Paint()..shader = const RadialGradient(center: Alignment(-.4, -.4), colors: [Color(0xFFFF8A7A), Color(0xFFD22B20), Color(0xFF7A100A)]).createShader(Rect.fromCircle(center: c, radius: r)));
-      canvas.drawArc(Rect.fromCircle(center: c, radius: r * .75), .5, 2.2, false, Paint()
+      final x = _laneX(g.lane), gy = _gy(p), z = _z(p);
+      final shadowA = (.5 - z * .07).clamp(.15, .5);
+      softShadow(canvas, cam, x, gy, .6, alpha: shadowA, shift: Offset.zero);
+      final c = cam.project(x, gy, z);
+      final r = cam.unit(x, gy, z) * .62;
+      paintSphere(canvas, c, r, const Color(0xFFD22B20));
+      canvas.drawArc(Rect.fromCircle(center: c, radius: r * .78), .6, 2.0, false, Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = r * .08
+        ..strokeWidth = math.max(.8, r * .09)
         ..color = Colors.white70);
     }
-    // the batter: stands at the bottom; the bat swings to the tapped side
-    final bx = w / 2, by = yAt(1) - 6;
+    // batter, seen from behind, in front of his stumps
     final side = g.swing < 0 ? 0.0 : (g.swing - 1) * 1.0;
-    stumps(1.0, 1.2);
-    canvas.drawCircle(Offset(bx - 18, by - 62), 10, Paint()..color = const Color(0xFFF2C79B));
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(bx - 18, by - 32), width: 26, height: 44), const Radius.circular(8)), Paint()..color = const Color(0xFFEFEFEF));
+    _stumps(canvas, _batY + 8, 1.0);
+    _person(canvas, _hallW / 2 - .6, _batY + 1, 8.4, shirt: const Color(0xFFEFEFEF), legs: const Color(0xFFD8D8D8), helmet: true);
+    final hand = cam.project(_hallW / 2 + 1.0, _batY + 1, 3.0);
+    final u = cam.unit(_hallW / 2, _batY + 1) * 8.4;
     canvas.save();
-    canvas.translate(bx - 6, by - 34);
-    canvas.rotate(g.swingTime > 0 ? side * .9 * (g.swingTime / .22) : -.15);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-5, -8, 10, 56), const Radius.circular(4)), Paint()..color = const Color(0xFFE2B470));
-    canvas.drawRect(const Rect.fromLTWH(-3, -22, 6, 16), Paint()..color = const Color(0xFF5A3A1E));
+    canvas.translate(hand.dx, hand.dy);
+    canvas.rotate(g.swingTime > 0 ? side * .9 * (g.swingTime / .22) : -.18);
+    final bat = Rect.fromLTWH(-u * .045, -u * .1, u * .09, u * .55);
+    canvas.drawRRect(RRect.fromRectAndRadius(bat, Radius.circular(u * .03)), Paint()..shader = const LinearGradient(colors: [Color(0xFFF2CE92), Color(0xFFD9A860), Color(0xFF9A6E34)]).createShader(bat));
+    canvas.drawRect(Rect.fromLTWH(-u * .026, -u * .26, u * .052, u * .17), Paint()..color = const Color(0xFF3A2414));
     canvas.restore();
-    // tap zone labels
+    // tap zone arrows
     final labels = ['◀', '●', '▶'];
     for (var i = 0; i < 3; i++) {
       final tp = TextPainter(text: TextSpan(text: labels[i], style: const TextStyle(color: Colors.white38, fontSize: 18, fontWeight: FontWeight.w800)), textDirection: TextDirection.ltr)..layout();

@@ -126,6 +126,7 @@ class CardsGameState extends State<CardsGame> {
     final c = game;
     final canDraw = _myTurn && c.playable(0).isEmpty;
     return Stack(children: [
+      const Positioned.fill(child: CustomPaint(painter: _FeltPainter())),
       Column(children: [
         const SizedBox(height: 8),
         HudChip(context.tr('Computer: ${c.hands[1].length} cards', 'কম্পিউটার: ${c.hands[1].length}টি কার্ড'), key: const ValueKey('cards_ai_count')),
@@ -135,21 +136,29 @@ class CardsGameState extends State<CardsGame> {
             child: SizedBox(
               width: math.min(c.hands[1].length, 10) * 16.0 + 40,
               height: 64,
-              child: Stack(children: [
-                for (var i = 0; i < math.min(c.hands[1].length, 10); i++) Positioned(left: i * 16.0, top: 0, child: const CardBack(width: 40, height: 60)),
-              ]),
+              child: Transform(
+                alignment: Alignment.bottomCenter,
+                transform: _tilt(.5),
+                child: Stack(children: [
+                  for (var i = 0; i < math.min(c.hands[1].length, 10); i++) Positioned(left: i * 16.0, top: 0, child: const CardBack(width: 40, height: 60)),
+                ]),
+              ),
             ),
           ),
         ),
         Expanded(
           child: Center(
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
+            child: Transform(
+              alignment: Alignment.center,
+              transform: _tilt(.72, depth: .0018),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
               BwTap(
                 onTap: _drawTap,
                 child: Container(
                   key: const ValueKey('cards_draw'),
                   decoration: canDraw ? BoxDecoration(borderRadius: BorderRadius.circular(10), boxShadow: const [BoxShadow(color: kGameGold, blurRadius: 14)]) : null,
                   child: Stack(alignment: Alignment.center, children: [
+                    for (var i = math.min(6, (c.drawPile.length / 6).ceil()); i >= 1; i--) Transform.translate(offset: Offset(i * 1.2, i * 1.8), child: const CardBack(width: 70, height: 100, flat: true)),
                     const CardBack(width: 70, height: 100),
                     Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(10)), child: Text('${c.drawPile.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
                   ]),
@@ -171,6 +180,7 @@ class CardsGameState extends State<CardsGame> {
                 ),
               ]),
             ]),
+            ),
           ),
         ),
         SizedBox(height: 26, child: Text(message, key: const ValueKey('cards_msg'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5))),
@@ -189,7 +199,7 @@ class CardsGameState extends State<CardsGame> {
                 child: AnimatedContainer(
                   key: ValueKey('hand_$i'),
                   duration: const Duration(milliseconds: 140),
-                  transform: Matrix4.translationValues(0, ok ? -8 : 0, 0),
+                  transform: _tilt(-.22, depth: .0016)..translateByDouble(0, ok ? -10 : 0, 0, 1),
                   child: Opacity(opacity: _myTurn && !ok ? .55 : 1, child: CardFace(card, width: 66, height: 96, glow: ok)),
                 ),
               );
@@ -232,6 +242,46 @@ class CardsGameState extends State<CardsGame> {
   }
 }
 
+Matrix4 _tilt(double angle, {double depth = .0014}) => Matrix4.identity()
+  ..setEntry(3, 2, depth)
+  ..rotateX(angle);
+
+/// The card table: green felt under a spotlight with a wooden rim, drawn in perspective.
+class _FeltPainter extends CustomPainter {
+  const _FeltPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final rim = Path()
+      ..moveTo(w * .02, h * .06)
+      ..lineTo(w * .98, h * .06)
+      ..lineTo(w * 1.04, h * .98)
+      ..lineTo(w * -.04, h * .98)
+      ..close();
+    canvas.drawPath(rim, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4A2A14), Color(0xFF2B170A)]).createShader(Rect.fromLTWH(0, 0, w, h)));
+    final felt = Path()
+      ..moveTo(w * .05, h * .075)
+      ..lineTo(w * .95, h * .075)
+      ..lineTo(w * 1.0, h * .98)
+      ..lineTo(0, h * .98)
+      ..close();
+    canvas.drawPath(felt, Paint()..shader = RadialGradient(center: const Alignment(0, .1), radius: .95, colors: const [Color(0xFF1E8A52), Color(0xFF136A3C), Color(0xFF0A3F23)], stops: const [0, .6, 1]).createShader(Rect.fromLTWH(0, 0, w, h)));
+    // woven felt: fine horizontal lines that get wider apart towards the viewer
+    for (var i = 1; i < 26; i++) {
+      final t = i / 26;
+      final y = h * (.075 + .9 * t * t);
+      canvas.drawLine(Offset(0, y), Offset(w, y), Paint()..color = const Color(0x0DFFFFFF)..strokeWidth = .8);
+    }
+    canvas.drawPath(felt, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = const Color(0x55F5D58A));
+  }
+
+  @override
+  bool shouldRepaint(_FeltPainter old) => false;
+}
+
 /// Face of a playing card.
 class CardFace extends StatelessWidget {
   const CardFace(this.card, {super.key, required this.width, required this.height, this.glow = false});
@@ -245,10 +295,13 @@ class CardFace extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFDF6),
         borderRadius: BorderRadius.circular(9),
         border: Border.all(color: glow ? kGameGold : const Color(0xFFB9A989), width: glow ? 2 : 1),
-        boxShadow: [BoxShadow(color: glow ? kGameGold.withValues(alpha: .5) : Colors.black38, blurRadius: glow ? 10 : 4, offset: const Offset(0, 2))],
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFFFFF), Color(0xFFFFFDF6), Color(0xFFEDE4CC)]),
+        boxShadow: [
+          const BoxShadow(color: Color(0xFFCFC3A5), offset: Offset(0, 2.5)), // the card's edge
+          BoxShadow(color: glow ? kGameGold.withValues(alpha: .55) : Colors.black54, blurRadius: glow ? 12 : 7, offset: const Offset(0, 5)),
+        ],
       ),
       child: Stack(children: [
         Positioned(left: 6, top: 4, child: Column(children: [Text(card.rankLabel, style: TextStyle(color: col, fontSize: width * .27, fontWeight: FontWeight.w900, height: 1)), SuitIcon(card.suit, width * .2, color: col)])),
@@ -259,8 +312,11 @@ class CardFace extends StatelessWidget {
 }
 
 class CardBack extends StatelessWidget {
-  const CardBack({super.key, required this.width, required this.height});
+  const CardBack({super.key, required this.width, required this.height, this.flat = false});
   final double width, height;
+
+  /// A card of the pile under the top one: no soft shadow, just its edge.
+  final bool flat;
   @override
   Widget build(BuildContext context) => Container(
         width: width,
@@ -269,7 +325,7 @@ class CardBack extends StatelessWidget {
           gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1F3A7A), Color(0xFF0D172D)]),
           borderRadius: BorderRadius.circular(9),
           border: Border.all(color: kGameGold, width: 1.4),
-          boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 2))],
+          boxShadow: flat ? const [BoxShadow(color: Color(0xFF0A1226), offset: Offset(0, 1))] : const [BoxShadow(color: Color(0xFF09102A), offset: Offset(0, 2.5)), BoxShadow(color: Colors.black54, blurRadius: 7, offset: Offset(0, 5))],
         ),
         child: Center(child: Icon(Icons.star_rounded, color: kGameGold.withValues(alpha: .8), size: width * .42)),
       );

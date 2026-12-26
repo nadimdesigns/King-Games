@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -172,46 +173,113 @@ class _ArcheryPainter extends CustomPainter {
   _ArcheryPainter(this.g);
   final ArcheryGameState g;
 
+  /// Maps the flat target plane (centre = 0,0) into the slightly turned, perspective view of the target.
+  static Float64List _plane(Offset c) {
+    final m = Matrix4.identity()
+      ..setEntry(3, 2, -.0016)
+      ..translateByDouble(c.dx, c.dy, 0, 1)
+      ..rotateY(-.42)
+      ..rotateX(.1);
+    return m.storage;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width / _view;
     canvas.save();
     canvas.scale(s);
-    final c = const Offset(_view / 2, _view / 2);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, _view, _view), const Radius.circular(14)), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8EC9F0), Color(0xFFCDE8C4)]).createShader(const Rect.fromLTWH(0, 0, _view, _view)));
-    canvas.drawRect(const Rect.fromLTWH(0, 250, _view, 50), Paint()..color = const Color(0xFF4C9A52));
-    // straw boss + rings
-    canvas.drawCircle(c, _targetR + 8, Paint()..color = const Color(0xFFC9A66B));
+    const c = Offset(_view / 2 + 8, _view / 2 - 10);
+    const rect = Rect.fromLTWH(0, 0, _view, _view);
+    canvas.clipRRect(RRect.fromRectAndRadius(rect, const Radius.circular(14)));
+    // sky, hills, field
+    canvas.drawRect(rect, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF6FB6EA), Color(0xFFCDE8F5)], stops: [0, .6]).createShader(rect));
+    canvas.drawCircle(const Offset(240, 46), 18, Paint()..shader = const RadialGradient(colors: [Color(0xFFFFF8D0), Color(0x00FFF8D0)]).createShader(Rect.fromCircle(center: Offset(240, 46), radius: 40)));
+    final hills = Path()
+      ..moveTo(0, 190)
+      ..quadraticBezierTo(60, 150, 120, 182)
+      ..quadraticBezierTo(190, 140, 300, 186)
+      ..lineTo(300, 220)
+      ..lineTo(0, 220)
+      ..close();
+    canvas.drawPath(hills, Paint()..color = const Color(0xFF8FBF8A));
+    final trees = math.Random(2);
+    for (var i = 0; i < 14; i++) {
+      final x = 8 + trees.nextDouble() * 284, y = 186 + trees.nextDouble() * 8;
+      final h = 14 + trees.nextDouble() * 8;
+      canvas.drawPath(Path()..moveTo(x - 5, y)..lineTo(x + 5, y)..lineTo(x, y - h)..close(), Paint()..color = const Color(0xFF3F7F4A));
+    }
+    const grassTop = 205.0;
+    final field = Rect.fromLTWH(0, grassTop, _view, _view - grassTop);
+    canvas.drawRect(field, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5BA55C), Color(0xFF2E7A3E)]).createShader(field));
+    // mown lanes converging to the target
+    for (var i = -4; i <= 4; i++) {
+      final x0 = 150 + i * 14.0, x1 = 150 + i * 70.0;
+      if (i.isOdd) canvas.drawPath(Path()..moveTo(x0, grassTop)..lineTo(x0 + 14, grassTop)..lineTo(x1 + 70, _view)..lineTo(x1, _view)..close(), Paint()..color = const Color(0x14FFFFFF));
+    }
+    // the stand: two legs and a back strut, behind the straw boss
+    final wood = Paint()
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF6B4423);
+    canvas.drawLine(c.translate(-6, 62), Offset(c.dx - 60, 262), wood);
+    canvas.drawLine(c.translate(10, 62), Offset(c.dx + 48, 262), wood);
+    canvas.drawLine(c.translate(16, 50), Offset(c.dx + 6, 232), Paint()
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF4A2E15));
+    canvas.drawOval(Rect.fromCenter(center: Offset(c.dx - 4, 262), width: 150, height: 12), Paint()..color = const Color(0x44000000));
+
+    // the boss has real thickness: stack layers behind the face
+    final face = _plane(c);
+    for (var z = -16.0; z < 0; z += 2) {
+      canvas.save();
+      canvas.transform((Matrix4.fromFloat64List(face)..translateByDouble(0, 0, z, 1)).storage);
+      canvas.drawCircle(Offset.zero, _targetR + 8, Paint()..color = Color.lerp(const Color(0xFF6E5530), const Color(0xFF9B7C48), (z + 16) / 16)!);
+      canvas.restore();
+    }
+    canvas.save();
+    canvas.transform(face);
+    canvas.drawCircle(Offset.zero, _targetR + 8, Paint()..shader = const RadialGradient(center: Alignment(-.3, -.3), colors: [Color(0xFFDDBE82), Color(0xFFBB9A5E)]).createShader(Rect.fromCircle(center: Offset.zero, radius: _targetR + 8)));
     const cols = [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFF222222), Color(0xFF222222), Color(0xFF2F7FD8), Color(0xFF2F7FD8), Color(0xFFD93025), Color(0xFFD93025), Color(0xFFFFD21A), Color(0xFFFFD21A)];
     for (var i = 0; i < 10; i++) {
-      canvas.drawCircle(c, _targetR - i * (_targetR / 10), Paint()..color = cols[i]);
-      canvas.drawCircle(c, _targetR - i * (_targetR / 10), Paint()
+      canvas.drawCircle(Offset.zero, _targetR - i * (_targetR / 10), Paint()..color = cols[i]);
+      canvas.drawCircle(Offset.zero, _targetR - i * (_targetR / 10), Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = .5
         ..color = Colors.black38);
     }
-    // arrows that have landed
+    // sheen across the face
+    canvas.drawCircle(Offset.zero, _targetR, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x33FFFFFF), Color(0x00FFFFFF), Color(0x33000000)]).createShader(Rect.fromCircle(center: Offset.zero, radius: _targetR)));
+    // arrows that have landed, sticking out of the face towards the archer
     for (final h in g.hits) {
-      final p = c + h;
-      canvas.drawLine(p, p + const Offset(14, -22), Paint()
-        ..strokeWidth = 1.6
-        ..color = const Color(0xFF5A3A1E));
-      canvas.drawLine(p + const Offset(14, -22), p + const Offset(18, -29), Paint()
-        ..strokeWidth = 3
+      final shaft = Paint()
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFFE6C48A);
+      canvas.drawCircle(h, 1.8, Paint()..color = Colors.black87);
+      canvas.drawLine(h, h + const Offset(12, -20), shaft);
+      canvas.drawLine(h + const Offset(10, -17), h + const Offset(15, -25), Paint()
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round
         ..color = const Color(0xFFD93025));
-      canvas.drawCircle(p, 1.6, Paint()..color = Colors.black87);
+      canvas.drawLine(h + const Offset(13, -21), h + const Offset(19, -30), Paint()
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white);
     }
-    // sight
-    final sp = c + g.sight;
+    // sight (on the same plane, so it lines up with where the arrow will land)
+    final sp = g.sight;
     final sc = g.holding ? const Color(0xFF00B84A) : Colors.black87;
     final sp1 = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
+      ..strokeWidth = 1.6
       ..color = sc;
     canvas.drawCircle(sp, 11, sp1);
     canvas.drawLine(sp - const Offset(17, 0), sp + const Offset(17, 0), sp1);
     canvas.drawLine(sp - const Offset(0, 17), sp + const Offset(0, 17), sp1);
-    // wind flag, top left
+    canvas.restore();
+
+    // wind indicator, top left
     final w = g.wind;
     canvas.save();
     canvas.translate(34, 30);
@@ -232,6 +300,17 @@ class _ArcheryPainter extends CustomPainter {
     canvas.restore();
     final tp = TextPainter(text: TextSpan(text: '${(w.distance / 4).toStringAsFixed(1)} m/s', style: const TextStyle(color: Colors.black54, fontSize: 11, fontWeight: FontWeight.w700)), textDirection: TextDirection.ltr)..layout();
     tp.paint(canvas, const Offset(12, 56));
+    // the bow's limb in the foreground, so you shoot from behind it
+    final limb = Path()
+      ..moveTo(-6, 300)
+      ..cubicTo(10, 250, 26, 200, 18, 150)
+      ..lineTo(30, 150)
+      ..cubicTo(38, 205, 24, 258, 12, 300)
+      ..close();
+    canvas.drawPath(limb, Paint()..shader = const LinearGradient(colors: [Color(0xFF3A2312), Color(0xFF8A5A2B), Color(0xFF3A2312)]).createShader(limb.getBounds()));
+    canvas.drawLine(const Offset(24, 150), Offset(g.holding ? 84 : 40, 224), Paint()
+      ..strokeWidth = 1.4
+      ..color = const Color(0xCCFFFFFF));
     canvas.restore();
   }
 

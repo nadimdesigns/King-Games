@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../i18n.dart';
 import '../sfx.dart';
 import 'play_kit.dart';
+import 'render3d.dart';
 
 const _w = 300.0, _h = 420.0;
 const _goal = Rect.fromLTRB(50, 70, 250, 160);
@@ -220,81 +221,188 @@ class _PenaltyPainter extends CustomPainter {
   _PenaltyPainter(this.g);
   final PenaltyGameState g;
 
+  // ground: z 0 at the goal line (y 160) .. 1 at the bottom of the view (y 420); lines widen towards the viewer
+  double _gy(double z) => 160 + 260 * z;
+  double _gx(double x, double z) => 150 + (x - 150) * (1 + 1.2 * z);
+
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width / _w;
     canvas.save();
     canvas.scale(s);
-    canvas.drawRect(const Rect.fromLTWH(0, 0, _w, _h), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B3B2A), Color(0xFF2F7A46)]).createShader(const Rect.fromLTWH(0, 0, _w, _h)));
-    for (var i = 0; i < 6; i++) {
-      canvas.drawRect(Rect.fromLTWH(0, 160 + i * 52.0, _w, 26), Paint()..color = Colors.white.withValues(alpha: .04));
+    const full = Rect.fromLTWH(0, 0, _w, _h);
+    // night sky and stands behind the goal
+    canvas.drawRect(full, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF070D1E), Color(0xFF18284A)], stops: [0, .4]).createShader(full));
+    for (final x in const [30.0, 150.0, 270.0]) {
+      const r = 90.0;
+      canvas.drawCircle(Offset(x, 6), r, Paint()..shader = const RadialGradient(colors: [Color(0x55FFF6D0), Color(0x00FFF6D0)]).createShader(Rect.fromCircle(center: Offset(x, 6), radius: r)));
     }
-    // penalty box + spot
+    final stand = Path()
+      ..moveTo(0, 62)
+      ..lineTo(_w, 62)
+      ..lineTo(_w, 150)
+      ..lineTo(0, 150)
+      ..close();
+    canvas.drawPath(stand, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B2540), Color(0xFF0F1830)]).createShader(const Rect.fromLTWH(0, 62, _w, 88)));
+    final crowd = math.Random(5);
+    const crowdCols = [Color(0xFFE5483A), Color(0xFFFFC21A), Color(0xFF5BC0EB), Color(0xFFEDEDED), Color(0xFF9BD770)];
+    for (var i = 0; i < 160; i++) {
+      final x = crowd.nextDouble() * _w, y = 66 + crowd.nextDouble() * 70;
+      canvas.drawCircle(Offset(x, y), 1.6 + (y - 66) / 70, Paint()..color = crowdCols[i % 5].withValues(alpha: .55));
+    }
+    canvas.drawRect(const Rect.fromLTWH(0, 138, _w, 22), Paint()..color = const Color(0xFF0B1226));
+    // pitch in perspective
+    final pitchTop = _gy(0);
+    final pitchRect = Rect.fromLTWH(0, pitchTop, _w, _h - pitchTop);
+    canvas.drawRect(pitchRect, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C5A33), Color(0xFF2E8A4C)]).createShader(pitchRect));
+    for (var i = 0; i < 9; i++) {
+      final z0 = math.pow(i / 9, 1.5).toDouble(), z1 = math.pow((i + 1) / 9, 1.5).toDouble();
+      if (i.isOdd) canvas.drawRect(Rect.fromLTRB(0, _gy(z0), _w, _gy(z1)), Paint()..color = const Color(0x16FFFFFF));
+    }
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
-      ..color = Colors.white54;
-    canvas.drawRect(const Rect.fromLTWH(20, 160, 260, 150), line);
-    canvas.drawRect(const Rect.fromLTWH(80, 160, 140, 55), line);
-    canvas.drawCircle(const Offset(150, 350), 3, Paint()..color = Colors.white54);
-    // goal: net, posts
-    final net = Paint()
-      ..color = Colors.white24
+      ..color = Colors.white70;
+    canvas.drawLine(Offset(0, _gy(0)), Offset(_w, _gy(0)), line);
+    canvas.drawLine(Offset(0, _gy(.3)), Offset(_w, _gy(.3)), line);
+    // six-yard box sides run towards the viewer
+    canvas.drawLine(Offset(_gx(-20, 0), _gy(0)), Offset(_gx(-20, .3), _gy(.3)), line);
+    canvas.drawLine(Offset(_gx(320, 0), _gy(0)), Offset(_gx(320, .3), _gy(.3)), line);
+    final spot = Rect.fromCenter(center: const Offset(150, 350), width: 16, height: 6);
+    canvas.drawOval(spot, Paint()..color = Colors.white70);
+
+    // ----- goal (it has depth: the back is smaller and higher than the front)
+    const depthX = 14.0, depthUp = 12.0, depthDown = 16.0;
+    final fl = _goal.left, fr = _goal.right, ft = _goal.top, fb = _goal.bottom;
+    final bl = fl + depthX, br = fr - depthX, bt = ft + depthUp, bb = fb - depthDown;
+    final netLine = Paint()
+      ..color = const Color(0x55FFFFFF)
       ..strokeWidth = .8;
-    for (var x = _goal.left; x <= _goal.right; x += 10) {
-      canvas.drawLine(Offset(x, _goal.top), Offset(x, _goal.bottom), net);
+    // back net
+    canvas.drawRect(Rect.fromLTRB(bl, bt, br, bb), Paint()..color = const Color(0x22FFFFFF));
+    for (var i = 0; i <= 14; i++) {
+      final f = i / 14;
+      canvas.drawLine(Offset(bl + (br - bl) * f, bt), Offset(bl + (br - bl) * f, bb), netLine);
     }
-    for (var y = _goal.top; y <= _goal.bottom; y += 10) {
-      canvas.drawLine(Offset(_goal.left, y), Offset(_goal.right, y), net);
+    for (var i = 0; i <= 6; i++) {
+      final f = i / 6;
+      canvas.drawLine(Offset(bl, bt + (bb - bt) * f), Offset(br, bt + (bb - bt) * f), netLine);
     }
-    canvas.drawRect(_goal, Paint()
+    // side nets and roof net
+    for (final left in [true, false]) {
+      final x0 = left ? fl : fr, x1 = left ? bl : br;
+      canvas.drawPath(Path()..moveTo(x0, ft)..lineTo(x1, bt)..lineTo(x1, bb)..lineTo(x0, fb)..close(), Paint()..color = const Color(0x18FFFFFF));
+      for (var i = 0; i <= 6; i++) {
+        final f = i / 6;
+        canvas.drawLine(Offset(x0, ft + (fb - ft) * f), Offset(x1, bt + (bb - bt) * f), netLine);
+      }
+    }
+    canvas.drawPath(Path()..moveTo(fl, ft)..lineTo(fr, ft)..lineTo(br, bt)..lineTo(bl, bt)..close(), Paint()..color = const Color(0x22FFFFFF));
+    for (var i = 0; i <= 10; i++) {
+      final f = i / 10;
+      canvas.drawLine(Offset(fl + (fr - fl) * f, ft), Offset(bl + (br - bl) * f, bt), netLine);
+    }
+    final frameBack = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..color = Colors.white);
-    // keeper
+      ..strokeWidth = 2
+      ..color = const Color(0xAAE0E0E0);
+    canvas.drawRect(Rect.fromLTRB(bl, bt, br, bb), frameBack);
+
+    // keeper (between the back of the net and the posts)
     final kx = g.keeperX, ky = g.keeperY;
     final dive = (kx - 150) / 60;
+    canvas.drawOval(Rect.fromCenter(center: Offset(kx, 158 - 2), width: 44 + dive.abs() * 20, height: 9), Paint()..color = const Color(0x55000000));
     canvas.save();
     canvas.translate(kx, ky);
     canvas.rotate(dive * .7);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-10, -22, 20, 40), const Radius.circular(8)), Paint()..color = const Color(0xFFFFB300));
-    canvas.drawCircle(const Offset(0, -29), 8, Paint()..color = const Color(0xFFF2C79B));
-    canvas.drawLine(const Offset(-10, -14), Offset(-26 - dive.abs() * 6, -34), Paint()
-      ..strokeWidth = 5
+    final arm = Paint()
+      ..strokeWidth = 6
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFFFFB300));
-    canvas.drawLine(const Offset(10, -14), Offset(26 + dive.abs() * 6, -34), Paint()
-      ..strokeWidth = 5
+      ..color = const Color(0xFFE59A00);
+    // legs
+    final leg = Paint()
+      ..strokeWidth = 7
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFFFFB300));
-    canvas.drawCircle(Offset(-27 - dive.abs() * 6, -35), 5, Paint()..color = Colors.white);
-    canvas.drawCircle(Offset(27 + dive.abs() * 6, -35), 5, Paint()..color = Colors.white);
+      ..color = const Color(0xFF1B2A4A);
+    canvas.drawLine(const Offset(-5, 12), const Offset(-7, 30), leg);
+    canvas.drawLine(const Offset(5, 12), const Offset(7, 30), leg);
+    canvas.drawLine(Offset(-10, -14), Offset(-26 - dive.abs() * 6, -34), arm);
+    canvas.drawLine(Offset(10, -14), Offset(26 + dive.abs() * 6, -34), arm);
+    const body = Rect.fromLTWH(-11, -22, 22, 38);
+    canvas.drawRRect(RRect.fromRectAndRadius(body, const Radius.circular(9)), Paint()..shader = const LinearGradient(colors: [Color(0xFFFFE066), Color(0xFFFFB300), Color(0xFFB87400)]).createShader(body));
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-11, 8, 22, 10), const Radius.circular(4)), Paint()..color = const Color(0xFF1B2A4A));
+    paintSphere(canvas, const Offset(0, -29), 8.5, const Color(0xFFF2C79B), specular: false);
+    canvas.drawArc(Rect.fromCircle(center: const Offset(0, -30), radius: 8.8), math.pi, math.pi, true, Paint()..color = const Color(0xFF2A1A12));
+    paintSphere(canvas, Offset(-27 - dive.abs() * 6, -35), 5.5, Colors.white);
+    paintSphere(canvas, Offset(27 + dive.abs() * 6, -35), 5.5, Colors.white);
     canvas.restore();
+
+    // front frame: round posts and crossbar with a lit side
+    void post(Offset a, Offset b) {
+      canvas.drawLine(a, b, Paint()
+        ..strokeWidth = 7
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFF9A9A9A));
+      canvas.drawLine(a, b, Paint()
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFFF2F2F2));
+      canvas.drawLine(a + const Offset(-1, 0), b + const Offset(-1, 0), Paint()
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white);
+    }
+    post(Offset(fl, fb + 1), Offset(fl, ft));
+    post(Offset(fr, fb + 1), Offset(fr, ft));
+    post(Offset(fl, ft), Offset(fr, ft));
+    for (final x in [fl, fr]) {
+      canvas.drawOval(Rect.fromCenter(center: Offset(x + 3, fb + 2), width: 14, height: 5), Paint()..color = const Color(0x55000000));
+    }
+
     // swipe guide
     if (g.dragStart != null && g.dragNow != null && g.phase == PenaltyPhase.aiming) {
       final v = g.dragNow! - g.dragStart!;
       final tgt = Offset(_ball.dx + v.dx * 1.6, _ball.dy + v.dy * 1.8);
       final ok = _goal.inflate(-3).contains(tgt);
-      canvas.drawLine(_ball, tgt, Paint()
-        ..strokeWidth = 2
-        ..color = ok ? const Color(0xFFFFE27A) : const Color(0xFFFF8A80));
-      canvas.drawCircle(tgt, 8, Paint()
+      final col = ok ? const Color(0xFFFFE27A) : const Color(0xFFFF8A80);
+      final dir = tgt - _ball;
+      for (var d = 22.0; d < dir.distance - 6; d += 12) {
+        canvas.drawCircle(_ball + dir / dir.distance * d, 2.2, Paint()..color = col);
+      }
+      canvas.drawOval(Rect.fromCenter(center: tgt, width: 22, height: 22), Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
-        ..color = ok ? const Color(0xFFFFE27A) : const Color(0xFFFF8A80));
+        ..color = col);
+      canvas.drawCircle(tgt, 2.5, Paint()..color = col);
     }
-    // ball (shrinks as it flies away)
-    final shrink = g.phase == PenaltyPhase.aiming ? 1.0 : 1 - .45 * Curves.easeOut.transform(g.flight);
+    // ball: shadow on the grass, then a lit sphere with spinning panels (it gets smaller as it flies away)
+    final e = Curves.easeOut.transform(g.flight);
+    final shrink = g.phase == PenaltyPhase.aiming ? 1.0 : 1 - .45 * e;
     final r = 13 * shrink;
-    canvas.drawCircle(g.ball + const Offset(0, 4), r, Paint()..color = Colors.black26);
-    canvas.drawCircle(g.ball, r, Paint()..color = Colors.white);
-    final pent = Path();
-    for (var i = 0; i < 5; i++) {
-      final a = -math.pi / 2 + i * 2 * math.pi / 5 + g.flight * 6;
-      final p = g.ball + Offset(math.cos(a), math.sin(a)) * r * .45;
-      i == 0 ? pent.moveTo(p.dx, p.dy) : pent.lineTo(p.dx, p.dy);
+    final shadowY = g.phase == PenaltyPhase.aiming ? _ball.dy + 12 : (_ball.dy + 12) + ((_goal.bottom + 4) - (_ball.dy + 12)) * e;
+    canvas.drawOval(Rect.fromCenter(center: Offset(g.ball.dx + 3, shadowY), width: r * 2.2, height: r * .8), Paint()..color = const Color(0x66000000));
+    final c = g.ball;
+    final rect = Rect.fromCircle(center: c, radius: r);
+    canvas.save();
+    canvas.clipPath(Path()..addOval(rect));
+    canvas.drawCircle(c, r, Paint()..color = const Color(0xFFF7F7F4));
+    final spin = g.flight * 7;
+    for (var i = 0; i < 6; i++) {
+      final a = spin + i * math.pi / 3;
+      final dist = i == 0 ? 0.0 : r * .66;
+      final pc = c + Offset(math.cos(a) * dist, math.sin(a) * dist * .8);
+      final facing = i == 0 ? 1.0 : (.4 + .6 * math.cos(a + 1));
+      final pent = Path();
+      for (var k = 0; k < 5; k++) {
+        final ang = -math.pi / 2 + k * 2 * math.pi / 5 + a;
+        final q = pc + Offset(math.cos(ang), math.sin(ang)) * r * .3 * facing;
+        k == 0 ? pent.moveTo(q.dx, q.dy) : pent.lineTo(q.dx, q.dy);
+      }
+      canvas.drawPath(pent..close(), Paint()..color = const Color(0xFF222222));
     }
-    canvas.drawPath(pent..close(), Paint()..color = Colors.black87);
+    canvas.drawCircle(c, r, Paint()..shader = const RadialGradient(center: Alignment(-.4, -.45), radius: 1.1, colors: [Color(0x66FFFFFF), Color(0x00000000), Color(0xAA000000)], stops: [0, .45, 1]).createShader(rect));
+    canvas.restore();
+    paintSpecular(canvas, c, r);
     canvas.restore();
   }
 
