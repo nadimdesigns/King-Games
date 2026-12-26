@@ -6,9 +6,15 @@ import '../state.dart';
 import '../widgets/app_icon_tile.dart';
 import '../games/game_registry.dart';
 
-/// Opens [g] above the bottom bar.
+/// Opens [g] above the bottom bar: first its splash window (as in the single-game apps), then the game.
 void openGame(BuildContext context, Game g) {
-  Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => playScreenFor(g)));
+  Navigator.of(context, rootNavigator: true).push(gameLaunchRoute(
+    heroId: 'i_${g.id}',
+    title: g.name,
+    titleBn: g.nameBn,
+    accent: g.colors.first,
+    builder: (_) => playScreenFor(g),
+  ));
 }
 
 enum GamesFilter { all, board, sports, arcade }

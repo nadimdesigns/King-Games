@@ -90,7 +90,15 @@ void main() {
   testWidgets('tapping a game opens it', (tester) async {
     await _pump(tester);
     await tester.tap(find.byKey(const ValueKey('game_chess')));
+    await tester.pump(const Duration(milliseconds: 300)); // the tile's press animation ends and the route is pushed
+    await tester.pump(const Duration(milliseconds: 400));
+    // first the game's splash window, like the single-game app ...
+    expect(find.byKey(const ValueKey('game_splash')), findsOneWidget);
+    expect(find.byType(GameFrame), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1500));
     await _settle(tester);
+    // ... then the game itself
+    expect(find.byKey(const ValueKey('game_splash')), findsNothing);
     expect(find.byType(GameFrame), findsOneWidget);
     expect(find.byKey(const ValueKey('chess_board')), findsOneWidget);
   });

@@ -20,6 +20,7 @@ export 'src/theme/theme.dart';
 export 'src/updates/patch_service.dart';
 export 'src/widgets/background.dart';
 export 'src/widgets/common.dart';
+export 'src/widgets/game_splash.dart';
 export 'src/widgets/glass.dart';
 export 'src/widgets/motion.dart';
 export 'src/widgets/patch_label.dart';
