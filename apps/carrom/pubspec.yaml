@@ -1,0 +1,64 @@
+name: olimpin_carrom_app
+description: "Olimpin Carrom - free, offline."
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  olimpin_core:
+    path: ../../packages/olimpin_core
+  olimpin_carrom:
+    path: ../../packages/olimpin_carrom
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/sfx/
+    - shorebird.yaml
+  fonts:
+    - family: Comfortaa
+      fonts:
+        - asset: assets/fonts/Comfortaa.ttf
+    # Olimpin UI: Poppins for Latin, Hind Siliguri for Bengali and the taka sign (both SIL OFL).
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/poppins/Poppins-400.ttf
+          weight: 400
+        - asset: assets/fonts/poppins/Poppins-500.ttf
+          weight: 500
+        - asset: assets/fonts/poppins/Poppins-600.ttf
+          weight: 600
+        - asset: assets/fonts/poppins/Poppins-700.ttf
+          weight: 700
+        - asset: assets/fonts/poppins/Poppins-800.ttf
+          weight: 800
+        - asset: assets/fonts/poppins/Poppins-800i.ttf
+          weight: 800
+          style: italic
+        - asset: assets/fonts/poppins/Poppins-900i.ttf
+          weight: 900
+          style: italic
+    # Anek Bangla (SIL OFL), a variable font (weight and width axes). Used for Bangla headings.
+    - family: AnekBangla
+      fonts:
+        - asset: assets/fonts/anek/AnekBangla.ttf
+    - family: HindSiliguri
+      fonts:
+        - asset: assets/fonts/hind/HindSiliguri-400.ttf
+          weight: 400
+        - asset: assets/fonts/hind/HindSiliguri-500.ttf
+          weight: 500
+        - asset: assets/fonts/hind/HindSiliguri-600.ttf
+          weight: 600
+        - asset: assets/fonts/hind/HindSiliguri-700.ttf
+          weight: 700

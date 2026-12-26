@@ -40,3 +40,6 @@ tools/                   sync_assets.sh (fonts and sounds into an app), make_ico
 A new single-game app is: a package with the game, an `apps/<name>` shell (`flutter create`, package id `com.kinggames.<name>`,
 `MainActivity.kt` with the sound bridge, `shorebird init`), a `main.dart` that calls `runOlimpinGame(GameAppSpec(...))`, icons from
 `tools/make_icons.py`, and `tools/sync_assets.sh <name>` before building.
+
+`tools/new_game_app.py` does all of that for one game (package, app shell, icons, Shorebird app). Mind the Shorebird plan: it allows 5
+active apps in total, so a sixth `shorebird init` fails until an app is archived or the plan is upgraded.

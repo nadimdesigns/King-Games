@@ -1,0 +1,19 @@
+name: olimpin_penalty
+description: The Penalty Kicks game of Olimpin. Used by the Olimpin hub and by the stand-alone Penalty Kicks app.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  olimpin_core:
+    path: ../olimpin_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

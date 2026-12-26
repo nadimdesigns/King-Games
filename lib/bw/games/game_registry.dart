@@ -2,15 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/games.dart';
 import 'archery_game.dart';
-import 'billiard_game.dart';
+import 'package:olimpin_billiard/olimpin_billiard.dart';
 import 'bounce_game.dart';
 import 'cards_game.dart';
-import 'carrom_game.dart';
+import 'package:olimpin_carrom/olimpin_carrom.dart';
 import 'package:olimpin_chess/olimpin_chess.dart';
 import 'cricket_game.dart';
 import 'marriage29_game.dart';
 import 'moto3d_screen.dart';
-import 'penalty_game.dart';
+import 'package:olimpin_penalty/olimpin_penalty.dart';
 
 /// The playable screen behind each catalogue entry.
 Widget playScreenFor(Game g) => switch (g.id) {

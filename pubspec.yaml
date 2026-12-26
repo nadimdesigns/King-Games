@@ -35,6 +35,12 @@ dependencies:
     path: packages/olimpin_core
   olimpin_chess:
     path: packages/olimpin_chess
+  olimpin_penalty:
+    path: packages/olimpin_penalty
+  olimpin_billiard:
+    path: packages/olimpin_billiard
+  olimpin_carrom:
+    path: packages/olimpin_carrom
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
