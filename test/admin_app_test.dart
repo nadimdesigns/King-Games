@@ -5,13 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:schoolzee_flutter/bw/admin/admin_api.dart';
-import 'package:schoolzee_flutter/bw/admin/admin_models.dart';
-import 'package:schoolzee_flutter/bw/admin/admin_screens.dart';
-import 'package:schoolzee_flutter/bw/app.dart';
-import 'package:schoolzee_flutter/bw/i18n.dart';
-import 'package:schoolzee_flutter/bw/state.dart';
-import 'package:schoolzee_flutter/bw/theme/theme.dart';
+import 'package:king_games/bw/admin/admin_api.dart';
+import 'package:king_games/bw/admin/admin_models.dart';
+import 'package:king_games/bw/admin/admin_screens.dart';
+import 'package:king_games/bw/app.dart';
+import 'package:king_games/bw/i18n.dart';
+import 'package:king_games/bw/state.dart';
+import 'package:king_games/bw/theme/theme.dart';
 
 Future<void> _settle(WidgetTester tester, [int frames = 12]) async {
   for (var i = 0; i < frames; i++) {
@@ -362,7 +362,7 @@ void main() {
       await _phone(tester);
       langMode.value = LangMode.en;
       auth.signOut();
-      await tester.pumpWidget(const BetWin999App(splash: false));
+      await tester.pumpWidget(const KingGamesApp(splash: false));
       await _settle(tester);
       final link = find.byKey(const ValueKey('staff_login'));
       await tester.ensureVisible(link);

@@ -1,5 +1,5 @@
 'use strict';
-// BetWin999 admin panel. No dependencies. Everything that came from the server is inserted with textContent, never as HTML.
+// KING GAMES admin panel. No dependencies. Everything that came from the server is inserted with textContent, never as HTML.
 (() => {
   const app = document.getElementById('app');
   const KEY = 'king_admin_token';
@@ -71,7 +71,7 @@
       } catch (e) { err.textContent = e.message; }
     };
     app.replaceChildren(h('div', { class: 'login' }, h('form', { class: 'card', onsubmit: go },
-      h('div', { class: 'brand' }, 'BetWin', h('span', null, '999'), ' · Admin'),
+      h('div', { class: 'brand' }, 'KING ', h('span', null, 'GAMES'), ' · Admin'),
       h('label', null, 'Username', u), h('label', null, 'Password', p), err,
       h('button', { class: 'btn', type: 'submit' }, 'Sign in'),
       themeButton('btn ghost'))));
@@ -83,7 +83,7 @@
   let content;
   function renderShell() {
     content = h('main', { class: 'main' });
-    const side = h('aside', { class: 'side' }, h('div', { class: 'brand' }, 'BetWin', h('span', null, '999')),
+    const side = h('aside', { class: 'side' }, h('div', { class: 'brand' }, 'KING ', h('span', null, 'GAMES')),
       NAV.map(([id, label]) => h('button', { class: 'nav' + (id === view ? ' on' : ''), 'data-view': id, onclick: () => { view = id; renderShell(); } }, label)),
       h('div', { class: 'spacer' }),
       themeButton('nav'),

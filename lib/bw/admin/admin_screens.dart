@@ -285,7 +285,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             const SizedBox(height: 10),
             Text(context.tr('Staff sign in', 'স্টাফ সাইন ইন'), textAlign: TextAlign.center, style: TextStyle(color: p.text, fontSize: 26, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            Text(context.tr('Admin panel for BetWin999 staff', 'BetWin999 স্টাফদের অ্যাডমিন প্যানেল'), textAlign: TextAlign.center, style: TextStyle(color: p.textDim, fontSize: 13.5)),
+            Text(context.tr('Admin panel for KING GAMES staff', 'KING GAMES স্টাফদের অ্যাডমিন প্যানেল'), textAlign: TextAlign.center, style: TextStyle(color: p.textDim, fontSize: 13.5)),
             if (widget.expired) ...[
               const SizedBox(height: 14),
               Text(context.tr('Your staff session ended. Please sign in again.', 'আপনার স্টাফ সেশন শেষ হয়েছে। আবার সাইন ইন করুন।'), key: const ValueKey('admin_notice'), textAlign: TextAlign.center, style: TextStyle(color: p.danger, fontWeight: FontWeight.w600)),

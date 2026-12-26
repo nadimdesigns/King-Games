@@ -2,18 +2,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:schoolzee_flutter/bw/app.dart';
-import 'package:schoolzee_flutter/bw/format.dart';
-import 'package:schoolzee_flutter/bw/i18n.dart';
-import 'package:schoolzee_flutter/bw/play/play_scaffold.dart';
-import 'package:schoolzee_flutter/bw/play/play_wallet.dart';
-import 'package:schoolzee_flutter/bw/provider/mock_provider.dart';
-import 'package:schoolzee_flutter/bw/provider/provider_game_screen.dart';
-import 'package:schoolzee_flutter/bw/provider/provider_hub.dart';
-import 'package:schoolzee_flutter/bw/screens/guest_bar.dart';
-import 'package:schoolzee_flutter/bw/screens/home_screen.dart';
-import 'package:schoolzee_flutter/bw/widgets/bottom_nav.dart';
-import 'package:schoolzee_flutter/bw/state.dart';
+import 'package:king_games/bw/app.dart';
+import 'package:king_games/bw/format.dart';
+import 'package:king_games/bw/i18n.dart';
+import 'package:king_games/bw/play/play_scaffold.dart';
+import 'package:king_games/bw/play/play_wallet.dart';
+import 'package:king_games/bw/provider/mock_provider.dart';
+import 'package:king_games/bw/provider/provider_game_screen.dart';
+import 'package:king_games/bw/provider/provider_hub.dart';
+import 'package:king_games/bw/screens/guest_bar.dart';
+import 'package:king_games/bw/screens/home_screen.dart';
+import 'package:king_games/bw/widgets/bottom_nav.dart';
+import 'package:king_games/bw/state.dart';
 
 /// Phone-sized surface (the default 800x600 test window is a landscape tablet).
 Future<void> _pump(WidgetTester tester, {ThemeMode mode = ThemeMode.light}) async {
@@ -24,7 +24,7 @@ Future<void> _pump(WidgetTester tester, {ThemeMode mode = ThemeMode.light}) asyn
   langMode.value = LangMode.design;
   auth.signOut();
   wallet.reset();
-  await tester.pumpWidget(const BetWin999App(splash: false));
+  await tester.pumpWidget(const KingGamesApp(splash: false));
   await _settle(tester);
 }
 
@@ -150,16 +150,16 @@ void main() {
   group('promo banner carousel', () {
     bool dotActive(WidgetTester t, int i) => t.widget<AnimatedContainer>(find.byKey(ValueKey('promo_dot_$i'))).constraints?.maxWidth == 20;
 
-    testWidgets('five banners slide by themselves, endlessly, and the dots follow', (tester) async {
+    testWidgets('three banners slide by themselves, endlessly, and the dots follow', (tester) async {
       await _pump(tester);
       expect(find.byKey(const ValueKey('promo_0')), findsOneWidget);
       expect(dotActive(tester, 0), isTrue);
       // One slide every 4 seconds: 4 s to the first move, then 3.3 s + the 0.7 s the slide takes for each next one.
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 700));
-      for (var i = 1; i <= 5; i++) {
-        expect(dotActive(tester, i % 5), isTrue, reason: 'slide $i');
-        if (i < 5) {
+      for (var i = 1; i <= 3; i++) {
+        expect(dotActive(tester, i % 3), isTrue, reason: 'slide $i');
+        if (i < 3) {
           await tester.pump(const Duration(milliseconds: 3300));
           await tester.pump(const Duration(milliseconds: 700));
         }

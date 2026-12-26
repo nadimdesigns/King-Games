@@ -146,7 +146,7 @@ class _CodeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.bw;
-    final message = context.tr('Join me on BetWin999! Sign up with my referral code ${info.code} and get ${_coins(info.refereeBonus)} bonus coins.', 'BetWin999-এ আমার সাথে যোগ দিন! আমার রেফারেল কোড ${info.code} দিয়ে সাইন আপ করে ${_coins(info.refereeBonus)} বোনাস কয়েন পান।');
+    final message = context.tr('Join me on KING GAMES! Sign up with my referral code ${info.code} and get ${_coins(info.refereeBonus)} bonus coins.', 'KING GAMES-এ আমার সাথে যোগ দিন! আমার রেফারেল কোড ${info.code} দিয়ে সাইন আপ করে ${_coins(info.refereeBonus)} বোনাস কয়েন পান।');
     return BwCard(
       child: Column(children: [
         Text(context.tr('Your referral code', 'আপনার রেফারেল কোড'), style: TextStyle(color: p.textDim, fontSize: 12.5, fontWeight: FontWeight.w600)),

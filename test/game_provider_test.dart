@@ -5,14 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:schoolzee_flutter/bw/data/games.dart';
-import 'package:schoolzee_flutter/bw/play/super_ace_game.dart';
-import 'package:schoolzee_flutter/bw/provider/game_provider.dart';
-import 'package:schoolzee_flutter/bw/provider/http_provider.dart';
-import 'package:schoolzee_flutter/bw/provider/mock_provider.dart';
-import 'package:schoolzee_flutter/bw/provider/models.dart';
-import 'package:schoolzee_flutter/bw/provider/provider_game_screen.dart';
-import 'package:schoolzee_flutter/bw/provider/provider_hub.dart';
+import 'package:king_games/bw/data/games.dart';
+import 'package:king_games/bw/play/super_ace_game.dart';
+import 'package:king_games/bw/provider/game_provider.dart';
+import 'package:king_games/bw/provider/http_provider.dart';
+import 'package:king_games/bw/provider/mock_provider.dart';
+import 'package:king_games/bw/provider/models.dart';
+import 'package:king_games/bw/provider/provider_game_screen.dart';
+import 'package:king_games/bw/provider/provider_hub.dart';
 
 HttpGameProvider _http(MockClient c, {String? token = 'tok'}) => HttpGameProvider(baseUrl: 'https://api.example.com/v1/', tokenProvider: () => token, client: c);
 

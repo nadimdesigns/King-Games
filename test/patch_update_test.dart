@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:schoolzee_flutter/bw/app.dart';
-import 'package:schoolzee_flutter/bw/i18n.dart';
-import 'package:schoolzee_flutter/bw/state.dart';
-import 'package:schoolzee_flutter/bw/updates/patch_service.dart';
+import 'package:king_games/bw/app.dart';
+import 'package:king_games/bw/i18n.dart';
+import 'package:king_games/bw/state.dart';
+import 'package:king_games/bw/updates/patch_service.dart';
 
 /// Stands in for Shorebird: returns what the test says and counts the checks.
 class _FakePatches extends PatchService {
@@ -41,7 +41,7 @@ Future<void> _pump(WidgetTester tester) async {
   bwThemeMode.value = ThemeMode.dark;
   langMode.value = LangMode.design;
   auth.signOut();
-  await tester.pumpWidget(const BetWin999App(splash: false));
+  await tester.pumpWidget(const KingGamesApp(splash: false));
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }

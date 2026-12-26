@@ -5,20 +5,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:schoolzee_flutter/bw/admin/admin_api.dart';
-import 'package:schoolzee_flutter/bw/admin/admin_models.dart';
-import 'package:schoolzee_flutter/bw/admin/admin_screens.dart';
-import 'package:schoolzee_flutter/bw/app.dart';
-import 'package:schoolzee_flutter/bw/coin_rate.dart';
-import 'package:schoolzee_flutter/bw/play/play_scaffold.dart';
-import 'package:schoolzee_flutter/bw/play/play_wallet.dart';
-import 'package:schoolzee_flutter/bw/i18n.dart';
-import 'package:schoolzee_flutter/bw/provider/auth_service.dart';
-import 'package:schoolzee_flutter/bw/provider/provider_hub.dart';
-import 'package:schoolzee_flutter/bw/referral/referral_service.dart';
-import 'package:schoolzee_flutter/bw/screens/referral_screen.dart';
-import 'package:schoolzee_flutter/bw/state.dart';
-import 'package:schoolzee_flutter/bw/theme/theme.dart';
+import 'package:king_games/bw/admin/admin_api.dart';
+import 'package:king_games/bw/admin/admin_models.dart';
+import 'package:king_games/bw/admin/admin_screens.dart';
+import 'package:king_games/bw/app.dart';
+import 'package:king_games/bw/coin_rate.dart';
+import 'package:king_games/bw/play/play_scaffold.dart';
+import 'package:king_games/bw/play/play_wallet.dart';
+import 'package:king_games/bw/i18n.dart';
+import 'package:king_games/bw/provider/auth_service.dart';
+import 'package:king_games/bw/provider/provider_hub.dart';
+import 'package:king_games/bw/referral/referral_service.dart';
+import 'package:king_games/bw/screens/referral_screen.dart';
+import 'package:king_games/bw/state.dart';
+import 'package:king_games/bw/theme/theme.dart';
 
 Future<void> _settle(WidgetTester tester, [int frames = 12]) async {
   for (var i = 0; i < frames; i++) {
@@ -256,7 +256,7 @@ void main() {
       bwThemeMode.value = ThemeMode.light;
       auth.signOut();
       wallet.reset();
-      await tester.pumpWidget(const BetWin999App(splash: false));
+      await tester.pumpWidget(const KingGamesApp(splash: false));
       await _settle(tester);
       await tester.tap(find.byKey(const ValueKey('guest_signin')));
       await _settle(tester);
@@ -306,7 +306,7 @@ void main() {
     });
 
     Future<void> toThirdBanner(WidgetTester tester) async {
-      await tester.pumpWidget(const BetWin999App(splash: false));
+      await tester.pumpWidget(const KingGamesApp(splash: false));
       await _settle(tester);
       for (var i = 0; i < 2; i++) {
         await tester.pump(const Duration(seconds: 4));
@@ -344,7 +344,7 @@ void main() {
       addTearDown(() => GameProviderHub.debugSetAuth());
       await _phone(tester);
       auth.signOut();
-      await tester.pumpWidget(const BetWin999App(splash: false));
+      await tester.pumpWidget(const KingGamesApp(splash: false));
       await _settle(tester);
       await tester.tap(find.byKey(const ValueKey('guest_signup')));
       await _settle(tester);
@@ -363,7 +363,7 @@ void main() {
       addTearDown(() => GameProviderHub.debugSetAuth());
       await _phone(tester);
       auth.signOut();
-      await tester.pumpWidget(const BetWin999App(splash: false));
+      await tester.pumpWidget(const KingGamesApp(splash: false));
       await _settle(tester);
       await tester.tap(find.byKey(const ValueKey('guest_signup')));
       await _settle(tester);

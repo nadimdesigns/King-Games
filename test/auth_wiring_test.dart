@@ -5,13 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:schoolzee_flutter/bw/app.dart';
-import 'package:schoolzee_flutter/bw/i18n.dart';
-import 'package:schoolzee_flutter/bw/provider/auth_service.dart';
-import 'package:schoolzee_flutter/bw/provider/http_provider.dart';
-import 'package:schoolzee_flutter/bw/provider/models.dart';
-import 'package:schoolzee_flutter/bw/provider/provider_hub.dart';
-import 'package:schoolzee_flutter/bw/state.dart';
+import 'package:king_games/bw/app.dart';
+import 'package:king_games/bw/i18n.dart';
+import 'package:king_games/bw/provider/auth_service.dart';
+import 'package:king_games/bw/provider/http_provider.dart';
+import 'package:king_games/bw/provider/models.dart';
+import 'package:king_games/bw/provider/provider_hub.dart';
+import 'package:king_games/bw/state.dart';
 
 class _FakeAuth implements AuthService {
   AuthSession? session = const AuthSession(token: 'T1', name: 'Rahim', id: 'player-9');
@@ -205,7 +205,7 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       langMode.value = LangMode.en;
-      await tester.pumpWidget(const BetWin999App(splash: false));
+      await tester.pumpWidget(const KingGamesApp(splash: false));
       await _settle(tester);
     }
 

@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:schoolzee_flutter/bw/play/super_ace_engine.dart';
+import 'package:king_games/bw/play/super_ace_engine.dart';
 
 void main() {
   test('simulation: what a bought bonus is worth', () {

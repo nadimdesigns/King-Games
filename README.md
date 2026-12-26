@@ -1,4 +1,4 @@
-# BetWin999: gaming app UI (Flutter)
+# KING GAMES: gaming app UI (Flutter)
 
 A UI-only Flutter app for a gaming / casino lobby, in **light and dark mode**. Everything runs on sample data: no backend, no accounts,
 **no real payments**. Sign-in accepts any details and Deposit / Withdraw only change an in-memory demo balance.
@@ -15,30 +15,12 @@ A UI-only Flutter app for a gaming / casino lobby, in **light and dark mode**. E
   They use a separate **play-coin** balance (10,000 to start; tap the balance to top up). Coins have no cash value and nothing connects to a real-money
   provider. Payout maths is plain Dart (`slotPayout`, `rouletteMultiplier`, `evaluatePoker`, `fishCatchChance`) and unit-tested in `test/play_games_test.dart`.
 - Launch: native splash (`drawable/launch_background.xml`, Android 12 splash theme in `values-v31`) followed by an animated Flutter splash (`screens/splash_screen.dart`).
-  The app icon is an adaptive icon (full-bleed art, no white plate) with a legacy fallback in `mipmap-*`. The transparent logo is `assets/bw/logo.png`.
+  The app icon is an adaptive icon (full-bleed art, no white plate) with a legacy fallback in `mipmap-*`. The app icon is the KING GAMES lion emblem (`assets/app_icon.png`); the in-app logo is `assets/bw/logo.png`.
 - Artwork (logo, hero banner, jackpot panel, category icons, the 8 game covers, nav icons) is cut from the supplied design and lives in `assets/bw/`.
-  Replace those PNGs with higher-resolution exports for crisper results. The 4 games not in the design (Money Coming, Golden Empire, Mega Ace, Fishing Panda)
+  Replace those PNGs with higher-resolution exports for crisper results. Package id `com.kinggames.app`, app name **KING GAMES**. The 4 games not in the design (Money Coming, Golden Empire, Mega Ace, Fishing Panda)
   use placeholder art drawn in code (`lib/bw/widgets/art.dart`); set `Game.asset` in `lib/bw/data/games.dart` to give them covers.
 - Code lives in `lib/bw/` (`theme/palette.dart` holds every colour for both modes). Fonts: Poppins + Hind Siliguri (SIL OFL).
 - Run: `flutter pub get && flutter run`. Tests: `flutter test`.
-
-The original ShikkhaLoy school preview is still in the repo (`lib/school_app.dart` and the rest of `lib/`), it is just no longer the entry point.
-
----
-
-# SchoolZee Flutter (UI preview)
-
-A fresh, **UI-only** Flutter app to judge iOS-level smoothness against the React/Capacitor SchoolZee app.
-No database, no network, no accounts: every screen runs on sample data (`lib/data.dart`).
-
-- iOS-style page slide + swipe-back (Cupertino transitions on Android), bouncing scroll, finger-down press feedback + haptics.
-- Screens: Home (icon grid), Classes, Students (240 rows + search), Attendance, Notifications, Settings (dark mode, English / বাংলা).
-- Run: `flutter pub get && flutter run`. Android APK is built by `.github/workflows/android.yml` (release `flutter-latest`).
-
-## ShikkhaLoy backend (optional)
-App name **ShikkhaLoy**, package `com.shikkhaloy`, font Comfortaa. Without a backend the app runs on in-memory sample data.
-To use Supabase: run `supabase/shikkhaloy.sql` in the project's SQL editor (creates table `"ShikkhaLoy"` + bucket `shikkhaloy-avatars`), then build with
-`--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...` (the CI reads the repo secrets `SUPABASE_URL` / `SUPABASE_ANON_KEY` when set).
 
 ## Game provider layer
 

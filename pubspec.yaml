@@ -1,5 +1,5 @@
-name: schoolzee_flutter
-description: "BetWin999"
+name: king_games
+description: "KING GAMES"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.1+2
+version: 1.0.0+1
 
 environment:
   sdk: ^3.14.2
@@ -67,12 +67,11 @@ flutter:
     - assets/app_icon.png
     - assets/bw/
     - assets/sfx/
-    - shorebird.yaml
   fonts:
     - family: Comfortaa
       fonts:
         - asset: assets/fonts/Comfortaa.ttf
-    # BetWin999 UI: Poppins for Latin, Hind Siliguri for Bengali and the taka sign (both SIL OFL).
+    # KING GAMES UI: Poppins for Latin, Hind Siliguri for Bengali and the taka sign (both SIL OFL).
     - family: Poppins
       fonts:
         - asset: assets/fonts/poppins/Poppins-400.ttf

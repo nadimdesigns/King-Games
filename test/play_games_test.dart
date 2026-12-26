@@ -4,21 +4,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:schoolzee_flutter/bw/data/games.dart';
-import 'package:schoolzee_flutter/bw/app.dart';
-import 'package:schoolzee_flutter/bw/i18n.dart';
-import 'package:schoolzee_flutter/bw/play/win_celebration.dart';
-import 'package:schoolzee_flutter/bw/screens/splash_screen.dart';
-import 'package:schoolzee_flutter/bw/state.dart';
-import 'package:schoolzee_flutter/bw/play/fishing_game.dart';
-import 'package:schoolzee_flutter/bw/play/play_registry.dart';
-import 'package:schoolzee_flutter/bw/play/play_wallet.dart';
-import 'package:schoolzee_flutter/bw/play/roulette_game.dart';
-import 'package:schoolzee_flutter/bw/play/slot_game.dart';
-import 'package:schoolzee_flutter/bw/play/super_ace_engine.dart';
-import 'package:schoolzee_flutter/bw/play/super_ace_game.dart';
-import 'package:schoolzee_flutter/bw/play/video_poker.dart';
-import 'package:schoolzee_flutter/bw/theme/theme.dart';
+import 'package:king_games/bw/data/games.dart';
+import 'package:king_games/bw/app.dart';
+import 'package:king_games/bw/i18n.dart';
+import 'package:king_games/bw/play/win_celebration.dart';
+import 'package:king_games/bw/screens/splash_screen.dart';
+import 'package:king_games/bw/state.dart';
+import 'package:king_games/bw/play/fishing_game.dart';
+import 'package:king_games/bw/play/play_registry.dart';
+import 'package:king_games/bw/play/play_wallet.dart';
+import 'package:king_games/bw/play/roulette_game.dart';
+import 'package:king_games/bw/play/slot_game.dart';
+import 'package:king_games/bw/play/super_ace_engine.dart';
+import 'package:king_games/bw/play/super_ace_game.dart';
+import 'package:king_games/bw/play/video_poker.dart';
+import 'package:king_games/bw/theme/theme.dart';
 
 // card helper: suit 0..3, rank 0 = deuce … 12 = ace
 int _c(int rank, int suit) => suit * 13 + rank;
@@ -300,7 +300,7 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       auth.signOut();
-      await tester.pumpWidget(const BetWin999App());
+      await tester.pumpWidget(const KingGamesApp());
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(SplashScreen), findsOneWidget);
       expect(find.text('PLAY · ENJOY · WIN'), findsOneWidget);

@@ -319,11 +319,9 @@ class _Burger extends StatelessWidget {
 const kReferralTab = -1;
 
 const kPromoSlides = <({String asset, String en, String bn, int tab})>[
-  (asset: 'assets/bw/promo_1.jpg', en: '100% bonus on registration', bn: 'রেজিস্ট্রেশনে ১০০% বোনাস', tab: 1),
-  (asset: 'assets/bw/promo_2.jpg', en: 'Daily login and deposit rewards', bn: 'দৈনিক লগইন ও ডিপোজিট পুরস্কার', tab: 3),
+  (asset: 'assets/bw/promo_1.jpg', en: 'Big win celebration', bn: 'বিশাল জয়ের উৎসব', tab: 1),
+  (asset: 'assets/bw/promo_2.jpg', en: 'Daily deposit offer', bn: 'দৈনিক ডিপোজিট অফার', tab: 2),
   (asset: 'assets/bw/promo_3.jpg', en: 'Royal bonus offer: refer a friend', bn: 'রয়্যাল বোনাস অফার: রেফারেল', tab: kReferralTab),
-  (asset: 'assets/bw/promo_4.jpg', en: 'Daily deposit offer', bn: 'দৈনিক ডিপোজিট অফার', tab: 2),
-  (asset: 'assets/bw/promo_5.jpg', en: 'Big win celebration', bn: 'বিশাল জয়ের উৎসব', tab: 1),
 ];
 
 /// Auto-sliding banner carousel (swipe to change; the timer pauses while a finger is down and restarts after).
