@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
@@ -185,5 +186,36 @@ void boardShadow(Canvas canvas, Cam3 cam, double x0, double y0, double x1, doubl
   for (var i = 9; i >= 1; i--) {
     final e = spread * i / 9;
     canvas.drawPath(cam.quad(x0 - e, y0 - e + spread * .5, x1 + e, y1 + e + spread * .8), Paint()..color = const Color(0x0E000000));
+  }
+}
+
+/// A tapered limb (a capsule wider at [a] than at [b], or the other way round) with soft cylindrical shading, for people and machines
+/// drawn in code.
+void limb(Canvas canvas, Offset a, Offset b, double wa, double wb, Color color, {double outline = 0, double shade = .3}) {
+  final d = b - a;
+  final len = d.distance;
+  if (len < .01) return;
+  final dir = d / len;
+  final n = Offset(-dir.dy, dir.dx);
+  final poly = Path()
+    ..moveTo(a.dx + n.dx * wa / 2, a.dy + n.dy * wa / 2)
+    ..lineTo(b.dx + n.dx * wb / 2, b.dy + n.dy * wb / 2)
+    ..lineTo(b.dx - n.dx * wb / 2, b.dy - n.dy * wb / 2)
+    ..lineTo(a.dx - n.dx * wa / 2, a.dy - n.dy * wa / 2)
+    ..close();
+  final capA = Path()..addOval(Rect.fromCircle(center: a, radius: wa / 2));
+  final capB = Path()..addOval(Rect.fromCircle(center: b, radius: wb / 2));
+  final path = Path.combine(PathOperation.union, Path.combine(PathOperation.union, poly, capA), capB);
+  final mid = (a + b) / 2;
+  final wm = (wa + wb) / 2;
+  canvas.drawPath(
+    path,
+    Paint()..shader = ui.Gradient.linear(mid - n * wm / 2, mid + n * wm / 2, [lighten(color, shade * .7), color, darken(color, shade * 1.4)], const [0, .45, 1]),
+  );
+  if (outline > 0) {
+    canvas.drawPath(path, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = outline
+      ..color = darken(color, .6).withValues(alpha: .55));
   }
 }

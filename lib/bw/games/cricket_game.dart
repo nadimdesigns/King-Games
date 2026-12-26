@@ -265,36 +265,181 @@ class _CricketPainter extends CustomPainter {
       ..color = const Color(0xFFFFE6A0));
   }
 
-  void _person(Canvas canvas, double gx, double gy, double h, {required Color shirt, required Color legs, bool helmet = false, double armUp = 0}) {
+  static const _skin = Color(0xFFE0A877);
+  static const _skinDark = Color(0xFFB57B4E);
+
+  /// The bowler, facing the batter: blue kit, a cap, white shoes. [arm] is 0 (down) to 1 (straight up: the release).
+  void _bowler(Canvas canvas, double gx, double gy, double h, double arm) {
     final base = cam.project(gx, gy, 0);
-    final u = cam.unit(gx, gy) * h; // pixels for the whole body height
-    final sw = u * .26;
-    softShadow(canvas, cam, gx, gy, h * .22, alpha: .4);
-    // legs
-    final legPaint = Paint()
-      ..strokeWidth = u * .11
-      ..strokeCap = StrokeCap.round
-      ..color = legs;
-    canvas.drawLine(base + Offset(-sw * .35, 0), base + Offset(-sw * .35, -u * .46), legPaint);
-    canvas.drawLine(base + Offset(sw * .35, 0), base + Offset(sw * .35, -u * .46), legPaint);
-    // torso
-    final torso = Rect.fromLTRB(base.dx - sw / 2, base.dy - u * .8, base.dx + sw / 2, base.dy - u * .42);
-    canvas.drawRRect(RRect.fromRectAndRadius(torso, Radius.circular(sw * .35)), Paint()..shader = LinearGradient(colors: [lighten(shirt, .25), shirt, darken(shirt, .4)]).createShader(torso));
-    // arms
-    final armPaint = Paint()
-      ..strokeWidth = u * .08
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFFE9B98C);
-    canvas.drawLine(Offset(torso.right, torso.top + u * .05), Offset(torso.right + sw * .25, torso.top - armUp * u * .32 + u * .22), armPaint);
-    canvas.drawLine(Offset(torso.left, torso.top + u * .05), Offset(torso.left - sw * .15, torso.top + u * .26), armPaint);
-    // head
-    final head = Offset(base.dx, torso.top - u * .1);
-    paintSphere(canvas, head, u * .095, const Color(0xFFF2C79B), specular: false);
-    if (helmet) {
-      canvas.drawArc(Rect.fromCircle(center: head, radius: u * .105), math.pi, math.pi, true, Paint()..color = const Color(0xFF1B4F8A));
-    } else {
-      canvas.drawArc(Rect.fromCircle(center: head, radius: u * .1), math.pi, math.pi, true, Paint()..color = const Color(0xFF2A1A12));
+    final u = cam.unit(gx, gy) * h; // pixels for the whole body
+    Offset pt(double dx, double dy) => Offset(base.dx + dx * u, base.dy - dy * u);
+    // limb widths are given as fractions of the body height
+    void lm(Offset a, Offset b, double wa, double wb, Color c, {double outline = 0, double shade = .3}) => limb(canvas, a, b, wa * u, wb * u, c, outline: outline, shade: shade);
+    softShadow(canvas, cam, gx, gy, h * .2, alpha: .45);
+    const trousers = Color(0xFFF1F1EC), shirt = Color(0xFF2F7FD8), shoe = Color(0xFFF7F7F7);
+    // legs: the front foot is planted, the back foot a little behind
+    lm(pt(-.06, .5), pt(-.085, .27), .15, .12, trousers, outline: 1);
+    lm(pt(-.085, .27), pt(-.095, .05), .115, .085, trousers, outline: 1);
+    lm(pt(.06, .5), pt(.1, .26), .15, .12, trousers, outline: 1);
+    lm(pt(.1, .26), pt(.12, .045), .115, .085, trousers, outline: 1);
+    for (final x in const [-.098, .125]) {
+      canvas.drawOval(Rect.fromCenter(center: pt(x, .022), width: u * .11, height: u * .05), Paint()..color = shoe);
+      canvas.drawOval(Rect.fromCenter(center: pt(x, .008), width: u * .11, height: u * .02), Paint()..color = const Color(0xFF8A8A8A));
     }
+    // bowling arm (our right) and the other arm, drawn behind the shirt where it hangs
+    final shL = pt(-.115, .77), shR = pt(.115, .77);
+    final ang = arm.clamp(0.0, 1.0) * math.pi * .96; // 0 = hanging, pi = straight up
+    final hand = shR + Offset(math.sin(ang) * u * .34 + u * .02, math.cos(ang) * u * .34);
+    final elbow = shR + Offset(math.sin(ang) * u * .17 + u * .02, math.cos(ang) * u * .17);
+    lm(shL, pt(-.165, .55), .075, .06, _skin, outline: .8);
+    canvas.drawCircle(pt(-.165, .53), u * .033, Paint()..color = _skinDark);
+    // torso
+    final torso = Path()
+      ..moveTo(pt(-.125, .785).dx, pt(-.125, .785).dy)
+      ..quadraticBezierTo(pt(0, .825).dx, pt(0, .825).dy, pt(.125, .785).dx, pt(.125, .785).dy)
+      ..lineTo(pt(.1, .47).dx, pt(.1, .47).dy)
+      ..lineTo(pt(-.1, .47).dx, pt(-.1, .47).dy)
+      ..close();
+    final tb = torso.getBounds();
+    canvas.drawPath(torso, Paint()..shader = LinearGradient(colors: [lighten(shirt, .22), shirt, darken(shirt, .42)]).createShader(tb));
+    canvas.drawPath(torso, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = darken(shirt, .6).withValues(alpha: .5));
+    // collar, a stripe across the chest and a badge
+    canvas.drawPath(Path()..moveTo(pt(-.05, .8).dx, pt(-.05, .8).dy)..lineTo(pt(0, .72).dx, pt(0, .72).dy)..lineTo(pt(.05, .8).dx, pt(.05, .8).dy), Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.4, u * .018)
+      ..color = Colors.white);
+    canvas.drawRect(Rect.fromLTRB(pt(-.115, .66).dx, pt(0, .66).dy, pt(.115, .66).dx, pt(0, .635).dy), Paint()..color = const Color(0xCCFFFFFF));
+    canvas.drawCircle(pt(.06, .7), u * .017, Paint()..color = kGameGold);
+    // belt
+    canvas.drawRect(Rect.fromLTRB(pt(-.1, .5).dx, pt(0, .5).dy, pt(.1, .5).dx, pt(0, .475).dy), Paint()..color = const Color(0xFF16305A));
+    // sleeves and the bowling arm
+    lm(shR, elbow, .095, .078, shirt, outline: .8);
+    lm(elbow, hand, .068, .055, _skin, outline: .8);
+    canvas.drawCircle(hand, u * .033, Paint()..color = _skin);
+    lm(shL, pt(-.14, .67), .095, .08, shirt, outline: .8);
+    // neck and head
+    lm(pt(0, .79), pt(0, .85), .055, .05, _skinDark);
+    final head = pt(0, .9);
+    paintSphere(canvas, head, u * .075, _skin, specular: false);
+    // hair under a cap
+    final cap = Path()..addArc(Rect.fromCircle(center: head, radius: u * .072), math.pi * 1.02, math.pi * .96)..close();
+    canvas.drawPath(cap, Paint()..color = const Color(0xFF1B4F8A));
+    canvas.drawRect(Rect.fromLTRB(head.dx - u * .075, head.dy - u * .018, head.dx + u * .075, head.dy - u * .004), Paint()..color = const Color(0xFF123A66));
+    canvas.drawOval(Rect.fromCenter(center: head + Offset(0, -u * .006), width: u * .15, height: u * .03), Paint()..color = const Color(0xFF123A66));
+    // face
+    final eye = Paint()..color = const Color(0xFF2A1A12);
+    canvas.drawCircle(head + Offset(-u * .027, u * .012), math.max(.8, u * .008), eye);
+    canvas.drawCircle(head + Offset(u * .027, u * .012), math.max(.8, u * .008), eye);
+    canvas.drawLine(head + Offset(0, u * .02), head + Offset(0, u * .036), Paint()
+      ..color = _skinDark
+      ..strokeWidth = math.max(.8, u * .007));
+    canvas.drawLine(head + Offset(-u * .018, u * .05), head + Offset(u * .018, u * .05), Paint()
+      ..color = const Color(0xFF8A4A3A)
+      ..strokeWidth = math.max(.8, u * .007));
+  }
+
+  /// The batter, seen from behind: helmet with a neck guard, white shirt with the team colours, pads and gloves.
+  void _batter(Canvas canvas, double gx, double gy, double h) {
+    final base = cam.project(gx, gy, 0);
+    final u = cam.unit(gx, gy) * h;
+    Offset pt(double dx, double dy) => Offset(base.dx + dx * u, base.dy - dy * u);
+    // limb widths are given as fractions of the body height
+    void lm(Offset a, Offset b, double wa, double wb, Color c, {double outline = 0, double shade = .3}) => limb(canvas, a, b, wa * u, wb * u, c, outline: outline, shade: shade);
+    softShadow(canvas, cam, gx, gy, h * .2, alpha: .5);
+    const shirt = Color(0xFFF4F4F0), navy = Color(0xFF16305A), pad = Color(0xFFFBFAF3), trousers = Color(0xFFEDEDE6);
+    // shoes and pads (the back of the pads, with their straps)
+    for (final s in const [-1.0, 1.0]) {
+      canvas.drawOval(Rect.fromCenter(center: pt(s * .085, .02), width: u * .13, height: u * .05), Paint()..color = Colors.white);
+      canvas.drawOval(Rect.fromCenter(center: pt(s * .085, .006), width: u * .13, height: u * .022), Paint()..color = const Color(0xFF6A6A6A));
+      lm(pt(s * .085, .045), pt(s * .095, .3), .125, .15, pad, outline: 1, shade: .2);
+      final strap = Paint()
+        ..color = const Color(0xFFB0A88E)
+        ..strokeWidth = math.max(1, u * .012);
+      for (final y in const [.1, .17, .24]) {
+        canvas.drawLine(pt(s * .085 - .06, y), pt(s * .095 + .06, y), strap);
+        canvas.drawRect(Rect.fromCenter(center: pt(s * .09, y), width: u * .022, height: u * .02), Paint()..color = const Color(0xFF8A8268));
+      }
+      // thigh in trousers
+      lm(pt(s * .095, .3), pt(s * .065, .53), .165, .175, trousers, outline: 1);
+    }
+    // seat of the trousers
+    final seat = Rect.fromLTRB(pt(-.15, .55).dx, pt(0, .55).dy, pt(.15, .55).dx, pt(0, .43).dy);
+    canvas.drawRRect(RRect.fromRectAndRadius(seat, Radius.circular(u * .05)), Paint()..shader = LinearGradient(colors: [lighten(trousers, .2), trousers, darken(trousers, .22)]).createShader(seat));
+    // torso, leaning forward a little: the shoulders sit lower and narrower than they would standing straight
+    final torso = Path()
+      ..moveTo(pt(-.1, .5).dx, pt(0, .5).dy)
+      ..lineTo(pt(-.135, .73).dx, pt(0, .73).dy)
+      ..quadraticBezierTo(pt(0, .78).dx, pt(0, .78).dy, pt(.135, .73).dx, pt(0, .73).dy)
+      ..lineTo(pt(.1, .5).dx, pt(0, .5).dy)
+      ..close();
+    final tb = torso.getBounds();
+    canvas.drawPath(torso, Paint()..shader = LinearGradient(colors: [darken(shirt, .08), lighten(shirt, .12), darken(shirt, .3)]).createShader(tb));
+    canvas.drawPath(torso, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = darken(shirt, .6).withValues(alpha: .4));
+    // yoke in team colours, a seam down the back, name and number
+    final yoke = Path()
+      ..moveTo(pt(-.135, .73).dx, pt(0, .73).dy)
+      ..quadraticBezierTo(pt(0, .78).dx, pt(0, .78).dy, pt(.135, .73).dx, pt(0, .73).dy)
+      ..lineTo(pt(.132, .7).dx, pt(0, .7).dy)
+      ..quadraticBezierTo(pt(0, .745).dx, pt(0, .745).dy, pt(-.132, .7).dx, pt(0, .7).dy)
+      ..close();
+    canvas.drawPath(yoke, Paint()..color = navy);
+    canvas.drawLine(pt(0, .5), pt(0, .715), Paint()
+      ..color = const Color(0x22000000)
+      ..strokeWidth = 1);
+    final name = TextPainter(text: TextSpan(text: 'KING', style: TextStyle(color: navy, fontSize: u * .048, fontWeight: FontWeight.w900, letterSpacing: u * .006)), textDirection: TextDirection.ltr)..layout();
+    name.paint(canvas, pt(0, .69) - Offset(name.width / 2, 0));
+    final num = TextPainter(text: TextSpan(text: '29', style: TextStyle(color: navy, fontSize: u * .13, fontWeight: FontWeight.w900, height: 1)), textDirection: TextDirection.ltr)..layout();
+    num.paint(canvas, pt(0, .645) - Offset(num.width / 2, 0));
+    // belt
+    canvas.drawRect(Rect.fromLTRB(pt(-.1, .515).dx, pt(0, .515).dy, pt(.1, .515).dx, pt(0, .5).dy), Paint()..color = navy);
+    // arms: short sleeves, bare forearms, gloves
+    for (final s in const [-1.0, 1.0]) {
+      lm(pt(s * .135, .72), pt(s * .17, .6), .095, .085, shirt, outline: .8, shade: .15);
+      canvas.drawRect(Rect.fromCenter(center: pt(s * .165, .625), width: u * .09, height: u * .012), Paint()..color = navy);
+      lm(pt(s * .17, .6), pt(s * .13, .5), .068, .07, _skin, outline: .8);
+      canvas.drawOval(Rect.fromCenter(center: pt(s * .125, .49), width: u * .095, height: u * .085), Paint()..color = const Color(0xFFEFEFEF));
+      canvas.drawOval(Rect.fromCenter(center: pt(s * .125, .49), width: u * .095, height: u * .085), Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = const Color(0xFF9A9A9A));
+    }
+    // neck and helmet
+    lm(pt(0, .75), pt(0, .81), .065, .06, _skinDark);
+    final head = pt(0, .865);
+    final hr = u * .075;
+    canvas.drawOval(Rect.fromCenter(center: head + Offset(0, hr * .95), width: hr * 1.35, height: hr * .75), Paint()..color = const Color(0xFF0F2447)); // neck guard
+    paintSphere(canvas, head, hr, const Color(0xFF1B4F8A), specular: false);
+    canvas.drawLine(head + Offset(0, -hr), head + Offset(0, hr * .85), Paint()
+      ..color = Colors.white70
+      ..strokeWidth = math.max(1, hr * .13));
+    for (var i = -2; i <= 2; i++) {
+      if (i == 0) continue;
+      canvas.drawLine(head + Offset(i * hr * .24, -hr * .55), head + Offset(i * hr * .3, hr * .25), Paint()
+        ..color = const Color(0x55000000)
+        ..strokeWidth = math.max(.8, hr * .06));
+    }
+    paintSpecular(canvas, head, hr);
+    // the bat, held low in front of him; it swings to the side he tapped and comes back
+    final hand = pt(.125, .5);
+    final side = g.swing < 0 ? 0.0 : (g.swing - 1) * 1.0;
+    final swing = g.swingTime > 0 ? -side * .95 * (g.swingTime / .22) : -.12;
+    canvas.save();
+    canvas.translate(hand.dx, hand.dy);
+    canvas.rotate(swing);
+    final blade = Rect.fromLTRB(-u * .055, u * .04, u * .055, u * .5);
+    canvas.drawRRect(RRect.fromRectAndRadius(blade, Radius.circular(u * .025)), Paint()..shader = const LinearGradient(colors: [Color(0xFFF6D8A0), Color(0xFFDDAE66), Color(0xFF9A6E34)]).createShader(blade));
+    canvas.drawLine(Offset(0, u * .08), Offset(0, u * .48), Paint()
+      ..color = const Color(0x33000000)
+      ..strokeWidth = math.max(1, u * .012));
+    canvas.drawRect(Rect.fromLTRB(-u * .026, -u * .12, u * .026, u * .05), Paint()..color = const Color(0xFF1B1B1B)); // rubber grip
+    canvas.restore();
+    canvas.drawOval(Rect.fromCenter(center: hand, width: u * .085, height: u * .075), Paint()..color = const Color(0xFFEFEFEF));
   }
 
   @override
@@ -374,7 +519,7 @@ class _CricketPainter extends CustomPainter {
     }
     _stumps(canvas, _bowlY - 2, .8);
     // bowler
-    _person(canvas, _hallW / 2, _bowlY - 4, 6.5, shirt: const Color(0xFF2F7FD8), legs: const Color(0xFF16305A), armUp: g.phase == CricketPhase.bowling && g.t < .12 ? 1.2 : .5);
+    _bowler(canvas, _hallW / 2, _bowlY - 4, 7.2, g.phase == CricketPhase.bowling && g.t < .12 ? 1.0 : .45);
     // the ball
     if (g.phase == CricketPhase.bowling || (g.phase == CricketPhase.result && g.t < 1.0)) {
       final p = g.t.clamp(0.0, 1.02);
@@ -390,18 +535,8 @@ class _CricketPainter extends CustomPainter {
         ..color = Colors.white70);
     }
     // batter, seen from behind, in front of his stumps
-    final side = g.swing < 0 ? 0.0 : (g.swing - 1) * 1.0;
     _stumps(canvas, _batY + 8, 1.0);
-    _person(canvas, _hallW / 2 - .6, _batY + 1, 8.4, shirt: const Color(0xFFEFEFEF), legs: const Color(0xFFD8D8D8), helmet: true);
-    final hand = cam.project(_hallW / 2 + 1.0, _batY + 1, 3.0);
-    final u = cam.unit(_hallW / 2, _batY + 1) * 8.4;
-    canvas.save();
-    canvas.translate(hand.dx, hand.dy);
-    canvas.rotate(g.swingTime > 0 ? side * .9 * (g.swingTime / .22) : -.18);
-    final bat = Rect.fromLTWH(-u * .045, -u * .1, u * .09, u * .55);
-    canvas.drawRRect(RRect.fromRectAndRadius(bat, Radius.circular(u * .03)), Paint()..shader = const LinearGradient(colors: [Color(0xFFF2CE92), Color(0xFFD9A860), Color(0xFF9A6E34)]).createShader(bat));
-    canvas.drawRect(Rect.fromLTWH(-u * .026, -u * .26, u * .052, u * .17), Paint()..color = const Color(0xFF3A2414));
-    canvas.restore();
+    _batter(canvas, _hallW / 2 - .6, _batY + 1, 9.2);
     // tap zone arrows
     final labels = ['◀', '●', '▶'];
     for (var i = 0; i < 3; i++) {
