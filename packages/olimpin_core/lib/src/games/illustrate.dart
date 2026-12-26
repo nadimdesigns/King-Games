@@ -57,7 +57,7 @@ class _Group {
 }
 
 final Map<String, TextPainter> _tps = {};
-TextPainter _tp(String text, Color color) => _tps.putIfAbsent('$text${color.toARGB32()}', () => TextPainter(text: TextSpan(text: text, style: TextStyle(color: color, fontSize: 100, fontWeight: FontWeight.w900, height: 1)), textDirection: TextDirection.ltr)..layout());
+TextPainter _tp(String text, Color color) => _tps.putIfAbsent('$text${color.toARGB32()}', () => TextPainter(text: TextSpan(text: text, style: TextStyle(color: color, fontFamily: 'Poppins', fontSize: 100, fontWeight: FontWeight.w800, height: 1)), textDirection: TextDirection.ltr)..layout());
 
 /// Draws [items] seen from the direction ([az], [el]) so that the whole picture fills the square [size], leaving [pad].
 void paintIllustration(Canvas canvas, double size, List<Item> items, {double az = .5, double el = .5, double dist = 26, double pad = .07, double shadow = .55, V3? aim}) {
@@ -459,7 +459,7 @@ List<Item> _scene(String id) {
     case 'i_penalty':
       return [Item(ballMesh(1), tr: const Tr(yaw: .6))];
     case 'i_billiard':
-      return [Item(_eightBall(), tr: const Tr(yaw: -.25, pitch: .1))];
+      return [Item(_stripedBall(), tr: const Tr(yaw: -.2, pitch: .08))];
     case 'i_moto':
       return [Item(bikeMesh(), tr: const Tr(yaw: .5, s: 1.4))];
     case 'i_archery':
@@ -548,12 +548,39 @@ List<Item> _carromIcon() {
   ];
 }
 
-Mesh _eightBall() {
-  final m = Mesh()..sphere(const V3(0, 0, 0), 1, const Color(0xFF15161B), seg: 44, rings: 28, gloss: 1);
-  // the white spot is a round decal laid on the sphere, with the number on top of it
-  final spot = <V3>[for (var k = 0; k < 48; k++) V3(math.sin(.52) * math.cos(k * math.pi / 24), math.sin(.52) * math.sin(k * math.pi / 24), math.cos(.52)) * 1.004];
-  m.decal(spot, _white, const V3(0, 0, .5));
-  m.decal([const V3(-.26, -.26, 1.01), const V3(.26, -.26, 1.01), const V3(.26, .26, 1.01), const V3(-.26, .26, 1.01)], const Color(0xFF15161B), const V3(0, 0, .5), text: '8', textColor: const Color(0xFF15161B));
+/// A striped pool ball (the yellow 9): white, with a coloured band around it, and a white disc with the number on the band.
+/// Built from finely cut rings that follow the band, so its edges are crisp and the surface smooth, whatever the picture size.
+Mesh _stripedBall({Color stripe = const Color(0xFFF4B400), String number = '9'}) {
+  const seg = 220, rings = 148, halfBand = .62, tilt = .5;
+  const white = Color(0xFFFAF8F2);
+  final ct = math.cos(tilt), st = math.sin(tilt);
+  // the band's axis leans over, so the stripe runs across the ball at a slant (rotate about z)
+  V3 at(int i, int j) {
+    final th = math.pi * j / rings, ph = 2 * math.pi * i / seg;
+    final x = math.sin(th) * math.cos(ph), y = math.cos(th), z = math.sin(th) * math.sin(ph);
+    return V3(x * ct + y * st, -x * st + y * ct, z);
+  }
+
+  final m = Mesh();
+  const c = V3(0, 0, 0);
+  for (var j = 0; j < rings; j++) {
+    final lat = math.pi / 2 - math.pi * (j + .5) / rings; // the ring's latitude about the band's axis
+    final col = lat.abs() < halfBand ? stripe : white;
+    for (var i = 0; i < seg; i++) {
+      final q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+      if (j == 0) {
+        m.poly([q[0], q[2], q[3]], col, c, gloss: 1);
+      } else if (j == rings - 1) {
+        m.poly([q[0], q[1], q[2]], col, c, gloss: 1);
+      } else {
+        m.poly(q, col, c, gloss: 1);
+      }
+    }
+  }
+  // the number sits in a white disc, on the middle of the band, facing the viewer (the picture looks at the ball from the -z side)
+  final disc = <V3>[for (var k = 0; k < 64; k++) V3(math.sin(.42) * math.cos(k * math.pi / 32), math.sin(.42) * math.sin(k * math.pi / 32), -math.cos(.42)) * 1.003];
+  m.decal(disc, white, const V3(0, 0, -.5));
+  m.decal([const V3(-.22, -.22, -1.008), const V3(.22, -.22, -1.008), const V3(.22, .22, -1.008), const V3(-.22, .22, -1.008)], white, const V3(0, 0, -.5), text: number, textColor: const Color(0xFF15161B));
   return m;
 }
 
