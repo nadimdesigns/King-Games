@@ -4,7 +4,8 @@ import '../data/games.dart';
 import '../i18n.dart';
 import '../state.dart';
 import '../theme/palette.dart';
-import '../widgets/art.dart';
+import '../widgets/app_icon_tile.dart';
+import '../widgets/glass.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
 import '../games/game_registry.dart';
@@ -91,7 +92,7 @@ class _GamesScreenState extends State<GamesScreen> {
                 : BwPageHeader(
                     title: context.tr('Games', 'গেমস'),
                     onBack: () => Navigator.of(context).maybePop(),
-                    trailing: BwTap(onTap: () => setState(() => _searching = true), child: SizedBox(height: 48, child: Icon(Icons.search_rounded, color: p.text, size: 28))),
+                    trailing: BwTap(onTap: () => setState(() => _searching = true), child: SizedBox(width: 40, height: 40, child: Icon(Icons.search_rounded, color: p.text, size: 22))),
                   ),
             SizedBox(
               height: 44,
@@ -132,9 +133,9 @@ class _GamesScreenState extends State<GamesScreen> {
 
   Widget _grid(List<Game> games) {
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       sliver: SliverGrid(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.3),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 16, crossAxisSpacing: 14, childAspectRatio: .78),
         delegate: SliverChildBuilderDelegate(
           (context, i) {
             final g = games[i];
@@ -145,10 +146,8 @@ class _GamesScreenState extends State<GamesScreen> {
                 toggleFavorite(g.id);
                 showToast(context, favorites.value.contains(g.id) ? context.tr('Added to Favorites', 'ফেভারিটে যোগ হয়েছে') : context.tr('Removed from Favorites', 'ফেভারিট থেকে সরানো হয়েছে'));
               },
-              child: DecoratedBox(
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: context.bw.shadow, blurRadius: 14, offset: const Offset(0, 6))]),
-                child: GameArt(game: g, radius: 18, titleSize: 13, heart: true, premium: true, shinePhase: (i * .23) % 1),
-              ),
+              scale: .9,
+              child: AppIconTile(game: g, short: false, labelSize: 12),
             );
           },
           childCount: games.length,
@@ -168,17 +167,13 @@ class _FilterChip extends StatelessWidget {
     final p = context.bw;
     return BwTap(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        alignment: Alignment.center,
+      child: Glass(
+        radius: 20,
+        tint: selected ? const Color(0xFFFFD25A) : Colors.white,
+        strength: selected ? 2.3 : .8,
+        glow: selected ? const Color(0xFFFFC21A) : null,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        decoration: BoxDecoration(
-          gradient: selected ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: p.chipActive) : null,
-          color: selected ? null : p.chipIdle,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? (p.dark ? p.gold : Colors.white.withValues(alpha: .35)) : p.border),
-        ),
-        child: Text(label, style: TextStyle(color: selected ? p.onPrimary : p.chipIdleText, fontSize: 14, fontWeight: FontWeight.w600)),
+        child: Center(child: Text(label, style: TextStyle(color: selected ? const Color(0xFF2A1B00) : p.text, fontSize: 14, fontWeight: FontWeight.w700))),
       ),
     );
   }

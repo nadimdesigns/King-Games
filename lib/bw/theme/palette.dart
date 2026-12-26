@@ -68,7 +68,7 @@ class BwPalette extends ThemeExtension<BwPalette> {
   static const light = BwPalette(
     dark: false,
     // Cool white-blue page, navy (the icon's colour) for text and actions, gold for accents.
-    bg: [Color(0xFFD7E2F6), Color(0xFFE8EEF9), Color(0xFFF5F8FD)],
+    bg: [Color(0xFFF2B9EE), Color(0xFFC6CCF7), Color(0xFF9BB1F1), Color(0xFF7894EA)],
     glow: Color(0xFFFFFFFF),
     surface: Color(0xFFFFFFFF),
     surfaceAlt: Color(0xFFEAF0FA),
@@ -100,8 +100,8 @@ class BwPalette extends ThemeExtension<BwPalette> {
   static const darkTheme = BwPalette(
     dark: true,
     // The icon's own colours: deep navy with gold on top.
-    bg: [Color(0xFF16264A), Color(0xFF0D172D), Color(0xFF080F20)],
-    glow: Color(0xFF5B7CC9),
+    bg: [Color(0xFFA24FC8), Color(0xFF5E4AC4), Color(0xFF1F2F8E), Color(0xFF0B1550)],
+    glow: Color(0xFFFF8AD8),
     surface: Color(0xFF14224A),
     surfaceAlt: Color(0xFF1B2D5A),
     border: Color(0xFF33497F),

@@ -81,7 +81,7 @@ class ProfileScreen extends StatelessWidget {
                 BwPageHeader(
                   title: context.tr('My Profile', 'আমার প্রোফাইল'),
                   onBack: () => currentTab.value = 0,
-                  trailing: BwTap(onTap: () => showSettingsSheet(context), child: SizedBox(height: 48, child: Icon(Icons.settings_rounded, color: p.text, size: 26))),
+                  trailing: BwTap(onTap: () => showSettingsSheet(context), child: SizedBox(width: 40, height: 40, child: Icon(Icons.settings_rounded, color: p.text, size: 22))),
                 ),
                 const SizedBox(height: 8),
                 Row(children: [

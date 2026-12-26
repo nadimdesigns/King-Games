@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/palette.dart';
+import 'glass.dart';
 import 'tap.dart';
 
 /// Rounded surface with the theme's border and soft shadow.
@@ -16,7 +17,7 @@ class BwCard extends StatelessWidget {
     final p = context.bw;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: color ?? p.surface,
+        color: color ?? p.surface.withValues(alpha: .66),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: p.border),
         boxShadow: [BoxShadow(color: p.shadow, blurRadius: 18, offset: const Offset(0, 6))],
@@ -50,8 +51,12 @@ class GradientButton extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cs),
           borderRadius: BorderRadius.circular(height / 2),
-          border: Border.all(color: Colors.white.withValues(alpha: .28)),
+          border: Border.all(color: Colors.white.withValues(alpha: .5), width: 1.1),
           boxShadow: [BoxShadow(color: cs.last.withValues(alpha: .45), blurRadius: 16, offset: const Offset(0, 6))],
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(height / 2),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.center, colors: [Color(0x55FFFFFF), Color(0x00FFFFFF)]), // glass highlight across the top half
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, color: fg, size: fontSize + 4), const SizedBox(width: 8)],
@@ -81,10 +86,10 @@ class BwPageHeader extends StatelessWidget {
             width: 48,
             child: onBack == null
                 ? null
-                : BwTap(onTap: onBack, child: SizedBox(height: 48, child: Icon(Icons.arrow_back_rounded, color: p.text, size: 26))),
+                : BwTap(onTap: onBack, child: Center(child: Glass(radius: 20, child: SizedBox(width: 40, height: 40, child: Icon(Icons.arrow_back_rounded, color: p.text, size: 22))))),
           ),
           Expanded(child: Text(title, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.text, fontSize: 20, fontWeight: FontWeight.w700))),
-          SizedBox(width: 48, child: trailing),
+          SizedBox(width: 48, child: trailing == null ? null : Center(child: Glass(radius: 20, child: SizedBox(width: 40, height: 40, child: Center(child: trailing))))),
         ]),
       ),
     );

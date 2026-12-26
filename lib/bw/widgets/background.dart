@@ -15,16 +15,19 @@ class BwBackground extends StatelessWidget {
     final p = context.bw;
     return Stack(fit: StackFit.expand, children: [
       DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: p.bg))),
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(center: const Alignment(0, -1.05), radius: 1.0, colors: [p.glow.withValues(alpha: p.dark ? .16 : .75), p.glow.withValues(alpha: 0)]),
-        ),
-      ),
+      // soft out-of-focus colour blobs, like a phone wallpaper
+      _blob(const Alignment(.95, -.75), .75, p.glow.withValues(alpha: p.dark ? .38 : .55)),
+      _blob(const Alignment(-1.05, .05), .85, (p.dark ? const Color(0xFF38C8F5) : const Color(0xFFFFFFFF)).withValues(alpha: p.dark ? .26 : .45)),
+      _blob(const Alignment(.55, 1.1), .9, (p.dark ? const Color(0xFF3B6BFF) : const Color(0xFF6C8CFF)).withValues(alpha: p.dark ? .42 : .4)),
       if (rays) CustomPaint(painter: _RaysPainter(p.dark ? const Color(0x14FFFFFF) : const Color(0x40FFFFFF))),
       child,
     ]);
   }
 }
+
+Widget _blob(Alignment c, double r, Color color) => DecoratedBox(
+      decoration: BoxDecoration(gradient: RadialGradient(center: c, radius: r, colors: [color, color.withValues(alpha: 0)])),
+    );
 
 class _RaysPainter extends CustomPainter {
   const _RaysPainter(this.color);

@@ -6,7 +6,8 @@ import '../data/games.dart';
 import '../i18n.dart';
 import '../state.dart';
 import '../theme/palette.dart';
-import '../widgets/art.dart';
+import '../widgets/app_icon_tile.dart';
+import '../widgets/glass.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
@@ -151,9 +152,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(_kPad, 8, _kPad, 0),
+                  padding: const EdgeInsets.fromLTRB(_kPad + 10, 14, _kPad + 10, 0),
                   sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 220 / 226),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 16, crossAxisSpacing: 14, childAspectRatio: .8),
                     delegate: SliverChildBuilderDelegate(
                       (context, i) {
                         final g = games[i];
@@ -163,12 +164,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           step: 80,
                           child: BwTap(
                             key: ValueKey('game_${g.id}'),
+                            scale: .9,
                             onTap: () => openGame(context, g),
                             onLongPress: () {
                               toggleFavorite(g.id);
                               showToast(context, favorites.value.contains(g.id) ? context.tr('Added to Favorites', 'ফেভারিটে যোগ হয়েছে') : context.tr('Removed from Favorites', 'ফেভারিট থেকে সরানো হয়েছে'));
                             },
-                            child: GameArt(game: g, short: true, heart: true, radius: 16, titleSize: 12.5, premium: true, shinePhase: (i * .17) % 1),
+                            child: AppIconTile(game: g),
                           ),
                         );
                       },
@@ -181,30 +183,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.fromLTRB(_kPad, 16, _kPad, 24),
                   child: BwTap(
                     onTap: _allGames,
-                    child: SizedBox(
-                      height: 50,
-                      child: Stack(children: [
-                        Positioned.fill(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(25),
-                              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF22366A), Color(0xFF0E1A3A)]),
-                              boxShadow: [BoxShadow(color: p.gold.withValues(alpha: .25), blurRadius: 14, offset: const Offset(0, 4))],
-                            ),
-                          ),
-                        ),
-                        const Positioned.fill(child: CustomPaint(painter: GoldRim(radius: 25, width: 1.4))),
-                        Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(25), child: const ShineSweep(phase: .5))),
-                        Center(
+                    child: Glass(
+                      radius: 26,
+                      strength: 1.1,
+                      child: SizedBox(
+                        height: 52,
+                        child: Center(
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.apps_rounded, color: p.gold, size: 20),
+                            Icon(Icons.apps_rounded, color: p.dark ? const Color(0xFFFFD25A) : p.goldText, size: 20),
                             const SizedBox(width: 8),
-                            Text(context.tr('View all games', 'সব গেম দেখুন'), style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: .3)),
+                            Text(context.tr('View all games', 'সব গেম দেখুন'), style: TextStyle(color: p.text, fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: .2)),
                             const SizedBox(width: 6),
-                            Icon(Icons.chevron_right_rounded, color: p.gold, size: 22),
+                            Icon(Icons.chevron_right_rounded, color: p.text.withValues(alpha: .8), size: 22),
                           ]),
                         ),
-                      ]),
+                      ),
                     ),
                   ),
                 ),
@@ -230,52 +223,29 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.bw;
     final top = MediaQuery.paddingOf(context).top;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: p.dark ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0A1226), Color(0xFF1B2D5A)]),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
-      ),
-      child: Padding(
-        padding: EdgeInsets.only(top: top),
-        child: SizedBox(
-          height: 74, // was 84: the gap above the menu / player pill / trophy is 10 px smaller, the space below is unchanged
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-            child: Row(children: [
-              BwTap(onTap: () => showSettingsSheet(context), child: const SizedBox(width: 36, height: 48, child: Center(child: _Burger()))),
-              const SizedBox(width: 4),
-              const SizedBox(width: 8),
-              const Expanded(child: Align(alignment: Alignment.centerLeft, child: _PlayerPill())),
-              const SizedBox(width: 8),
-              Container(width: 1, height: 42, color: Colors.white.withValues(alpha: .18)),
-              BwTap(
-                key: const ValueKey('home_profile'),
-                onTap: () => currentTab.value = 2,
-                child: SizedBox(
-                  width: 46,
-                  height: 48,
-                  child: Center(
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C4486), Color(0xFF0E1A3A)]),
-                        border: Border.all(color: const Color(0xFFE3B04B), width: 1.5),
-                        boxShadow: [BoxShadow(color: const Color(0xFFFFC21A).withValues(alpha: .3), blurRadius: 8)],
-                      ),
-                      child: const Icon(Icons.person_rounded, color: Color(0xFFFFE08A), size: 21),
-                    ),
-                  ),
-                ),
-              ),
-              BwTap(
-                key: const ValueKey('home_scores'),
-                onTap: () => currentTab.value = 1,
-                child: const SizedBox(width: 44, height: 48, child: Icon(Icons.emoji_events_rounded, color: Color(0xFFFFC21A), size: 32)),
-              ),
-            ]),
-          ),
+    return Padding(
+      padding: EdgeInsets.only(top: top),
+      child: SizedBox(
+        height: 74,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+          child: Row(children: [
+            BwTap(onTap: () => showSettingsSheet(context), child: const Glass(radius: 21, child: SizedBox(width: 42, height: 42, child: Center(child: _Burger())))),
+            const SizedBox(width: 10),
+            const Expanded(child: Align(alignment: Alignment.centerLeft, child: _PlayerPill())),
+            const SizedBox(width: 8),
+            BwTap(
+              key: const ValueKey('home_profile'),
+              onTap: () => currentTab.value = 2,
+              child: Glass(radius: 21, child: SizedBox(width: 42, height: 42, child: Icon(Icons.person_rounded, color: p.text, size: 23))),
+            ),
+            const SizedBox(width: 8),
+            BwTap(
+              key: const ValueKey('home_scores'),
+              onTap: () => currentTab.value = 1,
+              child: const Glass(radius: 21, tint: Color(0xFFFFD25A), strength: 1.1, child: SizedBox(width: 42, height: 42, child: Icon(Icons.emoji_events_rounded, color: Color(0xFFFFE27A), size: 24))),
+            ),
+          ]),
         ),
       ),
     );
@@ -292,16 +262,20 @@ class _PlayerPill extends StatelessWidget {
       builder: (context, _) => BwTap(
         key: const ValueKey('player_pill'),
         onTap: () => currentTab.value = 2,
-        child: Container(
-          height: 36,
+        child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 190),
-          padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
-          decoration: BoxDecoration(color: const Color(0xFF0A1226), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3B04B), width: 1.4)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.sports_esports_rounded, color: Color(0xFFFFC21A), size: 20),
-            const SizedBox(width: 6),
-            Flexible(child: Text(profile.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600))),
-          ]),
+          child: Glass(
+            radius: 21,
+            padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
+            child: SizedBox(
+              height: 42,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.sports_esports_rounded, color: Color(0xFFFFD25A), size: 20),
+                const SizedBox(width: 7),
+                Flexible(child: Text(profile.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.bw.text, fontSize: 14, fontWeight: FontWeight.w700))),
+              ]),
+            ),
+          ),
         ),
       ),
     );
@@ -313,15 +287,15 @@ class _Burger extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget bar() => Container(
-          width: 28,
-          height: 4,
+          width: 20,
+          height: 3,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF04D), Color(0xFFFFB800)]),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFFFF), Color(0xFFFFE27A)]),
             borderRadius: BorderRadius.circular(2),
             boxShadow: const [BoxShadow(color: Color(0x66FFC800), blurRadius: 4)],
           ),
         );
-    return Column(mainAxisSize: MainAxisSize.min, children: [bar(), const SizedBox(height: 6), bar(), const SizedBox(height: 6), bar()]);
+    return Column(mainAxisSize: MainAxisSize.min, children: [bar(), const SizedBox(height: 4.5), bar(), const SizedBox(height: 4.5), bar()]);
   }
 }
 
@@ -369,27 +343,16 @@ class _CatTile extends StatelessWidget {
       onTap: onTap,
       child: AspectRatio(
         aspectRatio: .86,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: selected ? const [Color(0xFF2C4486), Color(0xFF101D45)] : const [Color(0xFF1A2A58), Color(0xFF0A1330)]),
-            boxShadow: [
-              if (selected) BoxShadow(color: const Color(0xFFFFC21A).withValues(alpha: .55), blurRadius: 18) else BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 8, offset: const Offset(0, 3)),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Stack(fit: StackFit.expand, children: [
-              if (selected) DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(0, -.5), radius: .9, colors: [accent.withValues(alpha: .28), accent.withValues(alpha: 0)]))),
-              CustomPaint(painter: GlossPainter(strength: selected ? .2 : .12, reach: .5)),
-              Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Floaty(amplitude: selected ? 2.6 : 1.4, phase: cat.index * .21, tilt: selected ? .05 : .02, period: const Duration(milliseconds: 2600), child: IconMedallion(icon: icon, accent: accent, size: 44, selected: selected, art: 'cat_${cat.name}')),
-                const SizedBox(height: 6),
-                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: selected ? const Color(0xFFFFE08A) : Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .2)),
-              ]),
-              if (selected) Positioned(left: 14, right: 14, bottom: 0, height: 3, child: DecoratedBox(decoration: BoxDecoration(borderRadius: const BorderRadius.vertical(top: Radius.circular(3)), gradient: const LinearGradient(colors: [Color(0x00FFC21A), Color(0xFFFFE08A), Color(0x00FFC21A)])))),
-              IgnorePointer(child: CustomPaint(painter: GoldRim(radius: 18, width: selected ? 2 : 1.2, opacity: selected ? 1 : .55, inner: selected))),
+        child: Glass(
+          radius: 20,
+          tint: selected ? const Color(0xFFFFD25A) : Colors.white,
+          strength: selected ? 2.3 : .8,
+          glow: selected ? const Color(0xFFFFC21A) : null,
+          child: Center(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Floaty(amplitude: selected ? 2.6 : 1.4, phase: cat.index * .21, tilt: selected ? .05 : .02, period: const Duration(milliseconds: 2600), child: IconMedallion(icon: icon, accent: accent, size: 44, selected: selected, art: 'cat_${cat.name}')),
+              const SizedBox(height: 6),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: selected ? const Color(0xFF2A1B00) : context.bw.text, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .2)),
             ]),
           ),
         ),
