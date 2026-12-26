@@ -14,6 +14,7 @@ import '../widgets/art.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import '../widgets/news_ticker.dart';
 import '../widgets/tap.dart';
 import '../updates/patch_service.dart';
 import 'games_screen.dart';
@@ -111,7 +112,14 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BwBackground(
-        child: ValueListenableBuilder<Set<String>>(
+        child: Column(children: [
+          const NewsTicker(),
+          Expanded(
+            // The ticker already covers the status bar, so the page below starts at the top of its own area.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: ValueListenableBuilder<Set<String>>(
           valueListenable: favorites,
           builder: (context, favs, _) {
             final games = _games(favs);
@@ -197,6 +205,9 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           },
         ),
+            ),
+          ),
+        ]),
       ),
     );
   }

@@ -152,4 +152,18 @@ void main() {
       expect(find.byKey(const ValueKey('patch_note')), findsNothing);
     });
   });
+
+  group('news ticker', () {
+    testWidgets('yellow strip with the Bangla tag and scrolling text on Home', (tester) async {
+      patchService = _FakePatches(const PatchResult(PatchCheck.unavailable), isAvailable: false);
+      await _pump(tester);
+      expect(find.byKey(const ValueKey('news_ticker')), findsOneWidget);
+      expect(find.text('ব্রেকিং'), findsOneWidget);
+      final first = tester.getTopLeft(find.textContaining('নতুন আপডেট এসেছে').first).dx;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 200));
+      final later = tester.getTopLeft(find.textContaining('নতুন আপডেট এসেছে').first).dx;
+      expect(later, lessThan(first));
+    });
+  });
 }
