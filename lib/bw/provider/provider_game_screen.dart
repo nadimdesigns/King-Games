@@ -4,7 +4,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../data/games.dart';
 import '../i18n.dart';
-import '../play/play_registry.dart';
+import '../games/game_registry.dart';
 import 'game_provider.dart';
 import 'models.dart';
 import 'provider_hub.dart';

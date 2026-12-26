@@ -5,9 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:king_games/bw/app.dart';
 import 'package:king_games/bw/format.dart';
 import 'package:king_games/bw/i18n.dart';
-import 'package:king_games/bw/play/play_scaffold.dart';
-import 'package:king_games/bw/play/play_wallet.dart';
 import 'package:king_games/bw/provider/mock_provider.dart';
+import 'package:king_games/bw/games/play_kit.dart';
 import 'package:king_games/bw/provider/provider_game_screen.dart';
 import 'package:king_games/bw/provider/provider_hub.dart';
 import 'package:king_games/bw/screens/guest_bar.dart';
@@ -72,9 +71,8 @@ void main() {
       // Home
       expect(find.text('MINI'), findsNothing); // no jackpot panel on Home
       expect(find.text('GRAND'), findsNothing);
-      expect(find.byKey(const ValueKey('game_super_ace')), findsOneWidget); // illustrated covers carry their own titles
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('game_roulette')), 300, scrollable: find.byType(Scrollable).first); // the banner is taller now
-      expect(find.byKey(const ValueKey('game_roulette')), findsOneWidget);
+      expect(find.byKey(const ValueKey('game_carrom')), findsOneWidget);
+      expect(find.byKey(const ValueKey('game_chess')), findsOneWidget);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
       await _settle(tester);
       expect(find.textContaining('5,000.00'), findsWidgets);
@@ -85,12 +83,15 @@ void main() {
       await tester.tap(find.text('View all games'));
       await _settle(tester);
       expect(find.text('Games'), findsOneWidget);
-      expect(find.text('Fishing Games'), findsOneWidget);
-      expect(find.byKey(const ValueKey('game_fortune_gems')), findsOneWidget);
+      expect(find.byKey(const ValueKey('game_archery')), findsOneWidget);
+      expect(find.byKey(const ValueKey('game_bounce')), findsOneWidget);
       expect(find.text('Wallet'), findsOneWidget); // bottom bar still there
-      await tester.tap(find.text('Sports'));
+      await tester.drag(find.byKey(const ValueKey('filter_chips')), const Offset(-300, 0)); // the chip row scrolls sideways
       await _settle(tester);
-      expect(find.text('Coming soon'), findsOneWidget);
+      await tester.tap(find.text('Arcade'));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('game_bounce')), findsOneWidget);
+      expect(find.byKey(const ValueKey('game_chess')), findsNothing);
       await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await _settle(tester);
       expect(find.text('Games'), findsNothing);
@@ -143,12 +144,12 @@ void main() {
   group('guest (not signed in)', () {
     tearDown(() => GameProviderHub.debugSet(null));
 
-    testWidgets('the lobby shows play coins with a DEMO tag, not the wallet; Sign up opens the register form', (tester) async {
+    testWidgets('the lobby shows a Free play tag, not the wallet; Sign up opens the register form', (tester) async {
       await _pump(tester);
       langMode.value = LangMode.en;
       await _settle(tester);
       expect(find.byKey(const ValueKey('demo_pill')), findsOneWidget);
-      expect(find.text('DEMO'), findsWidgets);
+      expect(find.text('Free play'), findsWidgets);
       expect(find.textContaining('5,000.00'), findsNothing); // the ৳ wallet is not shown
       expect(find.byKey(const ValueKey('demo_hint')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('guest_signup')));
@@ -157,43 +158,32 @@ void main() {
       expect(find.byType(TextField), findsNWidgets(4)); // name, phone, password, referral code (optional)
     });
 
-    testWidgets('tapping any game opens a free DEMO version that only uses play coins', (tester) async {
+    testWidgets('tapping a game opens it for a guest, with no account money involved', (tester) async {
       await _pump(tester);
-      playWallet.refill();
       final before = wallet.balance;
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('game_roulette')), 300, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.byKey(const ValueKey('game_chess')));
       await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('game_roulette')));
-      await _settle(tester);
-      expect(find.byType(PlayScaffold), findsOneWidget);
-      expect(find.byKey(const ValueKey('demo_badge')), findsOneWidget);
-      expect(find.textContaining('Demo mode'), findsOneWidget);
-      expect(wallet.balance, before); // no account money involved
+      expect(find.byType(GameFrame), findsOneWidget);
+      expect(find.byKey(const ValueKey('chess_board')), findsOneWidget);
+      expect(wallet.balance, before);
     });
 
-    testWidgets('even with a game provider configured, a guest gets the demo, never the real-money launch', (tester) async {
+    testWidgets('even with a game provider configured, a guest gets the built-in game, never the provider launch', (tester) async {
       GameProviderHub.debugSet(MockGameProvider(latency: Duration.zero));
       await _pump(tester);
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('game_roulette')), 300, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.byKey(const ValueKey('game_chess')));
       await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('game_roulette')));
-      await _settle(tester);
-      expect(find.byType(PlayScaffold), findsOneWidget);
+      expect(find.byType(GameFrame), findsOneWidget);
       expect(find.byType(ProviderGameScreen), findsNothing);
     });
 
-    testWidgets('signing in swaps the bar for the full navigation; the DEMO tag goes away', (tester) async {
+    testWidgets('signing in swaps the bar for the full navigation; the Free play tag goes away', (tester) async {
       await _pump(tester);
       auth.signIn();
       await _settle(tester);
       expect(find.byType(BwBottomNav), findsOneWidget);
       expect(find.byKey(const ValueKey('guest_signin')), findsNothing);
       expect(find.byKey(const ValueKey('demo_pill')), findsNothing);
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('game_roulette')), 300, scrollable: find.byType(Scrollable).first);
-      await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('game_roulette')));
-      await _settle(tester);
-      expect(find.byKey(const ValueKey('demo_badge')), findsNothing);
     });
   });
 
@@ -217,21 +207,21 @@ void main() {
     favorites.value = {};
     auth.signIn();
     await _settle(tester);
-    await tester.tap(find.text('Fishing'));
+    await tester.tap(find.text('Arcade'));
     await _settle(tester);
-    expect(find.byKey(const ValueKey('game_fishing_world')), findsOneWidget);
-    expect(find.byKey(const ValueKey('game_super_ace')), findsNothing);
+    expect(find.byKey(const ValueKey('game_bounce')), findsOneWidget);
+    expect(find.byKey(const ValueKey('game_chess')), findsNothing);
     await tester.tap(find.text('Favorites'));
     await _settle(tester);
     expect(find.textContaining('No favourites yet'), findsOneWidget);
     await tester.tap(find.text('Popular'));
     await _settle(tester);
-    await tester.longPress(find.byKey(const ValueKey('game_super_ace')));
+    await tester.longPress(find.byKey(const ValueKey('game_chess')));
     await _settle(tester);
-    expect(favorites.value, contains('super_ace'));
+    expect(favorites.value, contains('chess'));
     await tester.tap(find.text('Favorites'));
     await _settle(tester);
-    expect(find.byKey(const ValueKey('game_super_ace')), findsOneWidget);
-    expect(find.byKey(const ValueKey('game_roulette')), findsNothing);
+    expect(find.byKey(const ValueKey('game_chess')), findsOneWidget);
+    expect(find.byKey(const ValueKey('game_carrom')), findsNothing);
   });
 }

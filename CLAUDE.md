@@ -5,8 +5,10 @@ This is a separate app from BetWin999 (it started as a copy of it). It has its o
 
 ## Standing rules
 
-- Built-in games are free-to-play with play coins only. No real money, no cash-out; the coin rate (`lib/bw/coin_rate.dart`)
-  is display only. Guests are demo only.
+- KING GAMES is an entertainment app: free classic games (Carrom, Chess, Billiard, Moto GP, Cards, Archery, Bounce Ball,
+  Indoor Cricket, Penalty Kicks) in `lib/bw/games/`. **No casino or betting games** (no slots, roulette, poker, fishing), no real
+  money, no cash-out. New games go in `lib/bw/games/`, are registered in `data/games.dart` + `games/game_registry.dart`, and get
+  a code-drawn cover in `games/covers.dart` (new image assets would need a new release, so avoid them).
 - Do not commit APKs (`*.apk` is git-ignored).
 - Do not run `dart format` on all of `lib`.
 - Secrets: never print or commit a token or API key. Never put personal e-mail addresses in the repo.

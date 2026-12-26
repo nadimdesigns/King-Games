@@ -3,9 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/games.dart';
-import '../coin_rate.dart';
-import '../format.dart';
-import '../play/play_wallet.dart';
 import '../i18n.dart';
 import '../state.dart';
 import '../theme/palette.dart';
@@ -20,7 +17,7 @@ import 'games_screen.dart';
 import 'guest_bar.dart';
 import 'sheets.dart';
 
-enum HomeCat { popular, favorites, slots, live, fishing }
+enum HomeCat { popular, favorites, board, sports, arcade }
 
 const double _kPad = 10; // the design runs nearly edge to edge
 
@@ -40,12 +37,12 @@ class _HomeScreenState extends State<HomeScreen> {
             return g.tags.contains(GameTag.popular);
           case HomeCat.favorites:
             return favs.contains(g.id);
-          case HomeCat.slots:
-            return g.tags.contains(GameTag.slots);
-          case HomeCat.live:
-            return g.tags.contains(GameTag.live);
-          case HomeCat.fishing:
-            return g.tags.contains(GameTag.fishing);
+          case HomeCat.board:
+            return g.tags.contains(GameTag.board);
+          case HomeCat.sports:
+            return g.tags.contains(GameTag.sports);
+          case HomeCat.arcade:
+            return g.tags.contains(GameTag.arcade);
         }
       }).toList();
 
@@ -265,28 +262,23 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// What a guest sees where a player's wallet would be: the free play coins and a DEMO tag.
+/// What a guest sees where a player's wallet would be: a FREE PLAY tag (all the games are free).
 class _DemoPill extends StatelessWidget {
   const _DemoPill();
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: playWallet,
-      builder: (context, _) => BwTap(
-        key: const ValueKey('demo_pill'),
-        onTap: () => showToast(context, context.tr('Demo mode: play coins are free and have no real value (${coinRate(context)}, reference only). Sign in to open your account.', 'ডেমো মোড: প্লে কয়েন ফ্রি, আসল মূল্য নেই (${coinRate(context)}, শুধু দেখানোর জন্য)। নিজের অ্যাকাউন্টে ঢুকতে সাইন ইন করুন।')),
-        child: Container(
-          height: 36,
-          padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
-          decoration: BoxDecoration(color: const Color(0xFF1A0B0D), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3B04B), width: 1.4)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Coin(size: 24),
-            const SizedBox(width: 6),
-            Text(groupInt(playWallet.coins), style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
-            const SizedBox(width: 8),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFFFC21A), borderRadius: BorderRadius.circular(6)), child: const Text('DEMO', style: TextStyle(color: Color(0xFF1A1200), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .4))),
-          ]),
-        ),
+    return BwTap(
+      key: const ValueKey('demo_pill'),
+      onTap: () => showToast(context, context.tr('Every game is free to play. Sign in to save your account.', 'সব গেম ফ্রি খেলা যায়। অ্যাকাউন্ট সেভ করতে সাইন ইন করুন।')),
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+        decoration: BoxDecoration(color: const Color(0xFF1A0B0D), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3B04B), width: 1.4)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.sports_esports_rounded, color: Color(0xFFFFC21A), size: 20),
+          const SizedBox(width: 6),
+          Text(context.tr('Free play', 'ফ্রি প্লে'), style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
+        ]),
       ),
     );
   }
@@ -318,12 +310,12 @@ class _CatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.bw;
-    final (label, asset) = switch (cat) {
-      HomeCat.popular => (context.tr('Popular', 'জনপ্রিয়'), 'popular'),
-      HomeCat.favorites => (context.tr('Favorites', 'ফেভারিট'), 'favorites'),
-      HomeCat.slots => (context.tr('Slots', 'স্লটস'), 'slots'),
-      HomeCat.live => (context.tr('Live', 'লাইভ'), 'live'),
-      HomeCat.fishing => (context.tr('Fishing', 'ফিশিং'), 'fishing'),
+    final (label, icon) = switch (cat) {
+      HomeCat.popular => (context.tr('Popular', 'জনপ্রিয়'), Icons.local_fire_department_rounded),
+      HomeCat.favorites => (context.tr('Favorites', 'ফেভারিট'), Icons.favorite_rounded),
+      HomeCat.board => (context.tr('Board', 'বোর্ড'), Icons.grid_view_rounded),
+      HomeCat.sports => (context.tr('Sports', 'স্পোর্টস'), Icons.sports_soccer_rounded),
+      HomeCat.arcade => (context.tr('Arcade', 'আর্কেড'), Icons.speed_rounded),
     };
     return BwTap(
       onTap: onTap,
@@ -340,7 +332,7 @@ class _CatTile extends StatelessWidget {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             SizedBox(
               height: 40,
-              child: Floaty(amplitude: selected ? 3.2 : 2, phase: cat.index * .21, tilt: selected ? .06 : .03, period: const Duration(milliseconds: 2600), child: Image.asset('assets/bw/cat_$asset.png', fit: BoxFit.contain, excludeFromSemantics: true)),
+              child: Floaty(amplitude: selected ? 3.2 : 2, phase: cat.index * .21, tilt: selected ? .06 : .03, period: const Duration(milliseconds: 2600), child: Icon(icon, color: selected ? const Color(0xFFFFC21A) : Colors.white, size: 34)),
             ),
             const SizedBox(height: 2),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),

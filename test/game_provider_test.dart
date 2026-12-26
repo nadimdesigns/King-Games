@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:king_games/bw/data/games.dart';
-import 'package:king_games/bw/play/super_ace_game.dart';
+import 'package:king_games/bw/games/chess_game.dart';
 import 'package:king_games/bw/provider/game_provider.dart';
 import 'package:king_games/bw/provider/http_provider.dart';
 import 'package:king_games/bw/provider/mock_provider.dart';
@@ -136,9 +136,9 @@ void main() {
     test('lists the catalogue and launches the built-in game', () async {
       final p = MockGameProvider(latency: Duration.zero);
       expect((await p.listGames()).length, kGames.length);
-      final r = await p.launch('super_ace');
+      final r = await p.launch('chess');
       expect(r.kind, LaunchKind.internal);
-      expect(r.internalGameId, 'super_ace');
+      expect(r.internalGameId, 'chess');
       await expectLater(p.launch('nope'), throwsA(isA<ProviderException>().having((x) => x.error, 'e', ProviderError.notFound)));
     });
   });
@@ -147,15 +147,15 @@ void main() {
     tearDown(() => GameProviderHub.debugSet(null));
     test('is off by default and serves only the listed ids', () {
       expect(GameProviderHub.enabled, isFalse);
-      expect(GameProviderHub.serves('super_ace'), isFalse);
-      GameProviderHub.debugSet(MockGameProvider(latency: Duration.zero), ids: {'roulette'});
-      expect(GameProviderHub.serves('roulette'), isTrue);
-      expect(GameProviderHub.serves('super_ace'), isFalse);
+      expect(GameProviderHub.serves('chess'), isFalse);
+      GameProviderHub.debugSet(MockGameProvider(latency: Duration.zero), ids: {'carrom'});
+      expect(GameProviderHub.serves('carrom'), isTrue);
+      expect(GameProviderHub.serves('chess'), isFalse);
       GameProviderHub.debugSet(MockGameProvider(latency: Duration.zero));
-      expect(GameProviderHub.serves('super_ace'), isTrue);
+      expect(GameProviderHub.serves('chess'), isTrue);
     });
     test('refreshBalance stores the provider balance', () async {
-      GameProviderHub.debugSet(_Fake(LaunchResult.internal('super_ace')));
+      GameProviderHub.debugSet(_Fake(LaunchResult.internal('chess')));
       await GameProviderHub.refreshBalance();
       expect(GameProviderHub.balance.value!.amount, 5);
     });
@@ -171,11 +171,11 @@ void main() {
 
     testWidgets('launches, shows the web view after loading, and closes from the page', (tester) async {
       final fake = _Fake(LaunchResult.web(url: Uri.parse('https://games.example.com/play'), sessionId: 's'));
-      await tester.pumpWidget(host(Builder(builder: (c) => TextButton(key: const ValueKey('open'), onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => ProviderGameScreen(game: gameById('roulette'), provider: fake, lang: 'bn', webViewBuilder: fakeWeb))), child: const Text('open')))));
+      await tester.pumpWidget(host(Builder(builder: (c) => TextButton(key: const ValueKey('open'), onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => ProviderGameScreen(game: gameById('carrom'), provider: fake, lang: 'bn', webViewBuilder: fakeWeb))), child: const Text('open')))));
       await tester.tap(find.byKey(const ValueKey('open')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(fake.lastGame, 'roulette');
+      expect(fake.lastGame, 'carrom');
       expect(fake.lastLang, 'bn');
       expect(fake.lastReturn, kCloseUrl);
       expect(find.text('web:games.example.com'), findsOneWidget);
@@ -192,7 +192,7 @@ void main() {
 
     testWidgets('a launch error shows a message and Try again retries', (tester) async {
       final fake = _Fake(const ProviderException(ProviderError.maintenance));
-      await tester.pumpWidget(host(ProviderGameScreen(game: gameById('roulette'), provider: fake, webViewBuilder: fakeWeb)));
+      await tester.pumpWidget(host(ProviderGameScreen(game: gameById('carrom'), provider: fake, webViewBuilder: fakeWeb)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const ValueKey('provider_error')), findsOneWidget);
@@ -208,7 +208,7 @@ void main() {
 
     testWidgets('a page error after launch also shows Try again', (tester) async {
       final fake = _Fake(LaunchResult.web(url: Uri.parse('https://games.example.com/p')));
-      await tester.pumpWidget(host(ProviderGameScreen(game: gameById('roulette'), provider: fake, webViewBuilder: fakeWeb)));
+      await tester.pumpWidget(host(ProviderGameScreen(game: gameById('carrom'), provider: fake, webViewBuilder: fakeWeb)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       page.onError('boom');
@@ -217,10 +217,10 @@ void main() {
     });
 
     testWidgets('the mock provider opens the built-in game', (tester) async {
-      await tester.pumpWidget(host(ProviderGameScreen(game: gameById('super_ace'), provider: MockGameProvider(latency: Duration.zero), webViewBuilder: fakeWeb)));
+      await tester.pumpWidget(host(ProviderGameScreen(game: gameById('chess'), provider: MockGameProvider(latency: Duration.zero), webViewBuilder: fakeWeb)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byType(SuperAceScreen), findsOneWidget);
+      expect(find.byType(ChessGameScreen), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   });

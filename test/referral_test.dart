@@ -10,8 +10,6 @@ import 'package:king_games/bw/admin/admin_models.dart';
 import 'package:king_games/bw/admin/admin_screens.dart';
 import 'package:king_games/bw/app.dart';
 import 'package:king_games/bw/coin_rate.dart';
-import 'package:king_games/bw/play/play_scaffold.dart';
-import 'package:king_games/bw/play/play_wallet.dart';
 import 'package:king_games/bw/i18n.dart';
 import 'package:king_games/bw/provider/auth_service.dart';
 import 'package:king_games/bw/provider/provider_hub.dart';
@@ -547,15 +545,6 @@ void coinRateTests() {
       expect(coinsToTaka(100), 10);
       expect(coinsInTaka(10000), '≈ ৳1,000');
       expect(coinsInTaka(5), '≈ ৳0.50');
-    });
-
-    testWidgets('game header shows coins and their taka value, footer shows the rate', (t) async {
-      playWallet.coins = 10000;
-      await t.pumpWidget(MaterialApp(theme: buildBwTheme(Brightness.dark), home: const PlayScaffold(title: 'Test', child: SizedBox())));
-      await t.pump();
-      expect(find.byKey(const ValueKey('coins_taka')), findsOneWidget);
-      expect(find.text('≈ ৳1,000'), findsOneWidget);
-      expect(find.textContaining('10 coins ≈ ৳1'), findsOneWidget);
     });
   });
 }

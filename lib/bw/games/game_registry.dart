@@ -1,0 +1,26 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/games.dart';
+import 'archery_game.dart';
+import 'billiard_game.dart';
+import 'bounce_game.dart';
+import 'cards_game.dart';
+import 'carrom_game.dart';
+import 'chess_game.dart';
+import 'cricket_game.dart';
+import 'moto_game.dart';
+import 'penalty_game.dart';
+
+/// The playable screen behind each catalogue entry.
+Widget playScreenFor(Game g) => switch (g.id) {
+      'carrom' => const CarromGameScreen(),
+      'chess' => const ChessGameScreen(),
+      'cricket' => const CricketGameScreen(),
+      'penalty' => const PenaltyGameScreen(),
+      'billiard' => const BilliardGameScreen(),
+      'moto' => const MotoGameScreen(),
+      'cards' => const CardsGameScreen(),
+      'archery' => const ArcheryGameScreen(),
+      'bounce' => const BounceGameScreen(),
+      _ => throw ArgumentError('No game screen for ${g.id}'),
+    };

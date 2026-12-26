@@ -249,9 +249,9 @@ class DemoAdminApi implements AdminApi {
   final List<LedgerRow> _ledger = [];
   final List<AuditRow> _audit = [];
   final List<AdminGame> _games = const [
-    AdminGame(id: 'demo_slot', name: 'Demo Slot', category: 'slots', provider: 'demo', enabled: true),
-    AdminGame(id: 'demo_fishing', name: 'Demo Fishing', category: 'fishing', provider: 'demo', enabled: true),
-    AdminGame(id: 'demo_cards', name: 'Demo Cards', category: 'table', provider: 'demo', enabled: true),
+    AdminGame(id: 'carrom', name: 'Carrom', category: 'table', provider: 'demo', enabled: true),
+    AdminGame(id: 'chess', name: 'Chess', category: 'table', provider: 'demo', enabled: true),
+    AdminGame(id: 'moto', name: 'Moto GP Rush', category: 'other', provider: 'demo', enabled: true),
   ].toList();
   final List<AdminDeposit> _deposits = [];
   final List<ReferralRow> _referrals = [];

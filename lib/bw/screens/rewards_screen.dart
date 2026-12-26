@@ -119,7 +119,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                   child: Column(children: [
                     _Mission(icon: Icons.add_card_rounded, title: context.tr('Make your first deposit', 'প্রথম জমা দিন'), reward: '৳50', done: true),
                     Divider(height: 1, indent: 16, endIndent: 16, color: p.border.withValues(alpha: .7)),
-                    _Mission(icon: Icons.casino_rounded, title: context.tr('Try 3 different games', '৩টি ভিন্ন গেম খেলুন'), reward: '৳30', done: false),
+                    _Mission(icon: Icons.sports_esports_rounded, title: context.tr('Try 3 different games', '৩টি ভিন্ন গেম খেলুন'), reward: '৳30', done: false),
                     Divider(height: 1, indent: 16, endIndent: 16, color: p.border.withValues(alpha: .7)),
                     _Mission(icon: Icons.group_add_rounded, title: context.tr('Invite a friend', 'একজন বন্ধুকে আমন্ত্রণ জানান'), reward: '৳100', done: false),
                   ]),

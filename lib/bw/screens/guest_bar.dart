@@ -11,7 +11,7 @@ import '../widgets/tap.dart';
 import 'sheets.dart';
 
 /// Replaces the bottom navigation while nobody is signed in: two full-width buttons (Sign in / Sign up).
-/// Guests can still open the lobby and play every game in demo mode (free play coins, no real money).
+/// Guests can still open the lobby and play every game (all games are free).
 class GuestBar extends StatelessWidget {
   const GuestBar({super.key});
 
@@ -34,7 +34,7 @@ class GuestBar extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(context.tr('Your session ended. Please log in again.', 'আপনার সেশন শেষ হয়েছে। আবার লগইন করুন।'), key: const ValueKey('session_expired'), textAlign: TextAlign.center, style: TextStyle(color: p.danger, fontSize: 12.5, fontWeight: FontWeight.w600)),
             ),
-          Text(context.tr('Demo mode · free play coins, no real money', 'ডেমো মোড · ফ্রি প্লে কয়েন, আসল টাকা নয়'), key: const ValueKey('demo_hint'), textAlign: TextAlign.center, style: TextStyle(color: p.navLabel, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(context.tr('Guest mode · every game is free to play', 'গেস্ট মোড · সব গেম ফ্রি খেলুন'), key: const ValueKey('demo_hint'), textAlign: TextAlign.center, style: TextStyle(color: p.navLabel, fontSize: 12, fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(child: _Btn(key: const ValueKey('guest_signin'), label: context.tr('Sign in', 'সাইন ইন'), filled: false, onTap: () => showAuthSheet(context, register: false))),

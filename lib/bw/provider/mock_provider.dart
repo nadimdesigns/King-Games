@@ -16,7 +16,7 @@ class MockGameProvider implements GameProvider {
         ProviderGame(
           id: g.id,
           name: g.name,
-          category: g.tags.contains(GameTag.fishing) ? ProviderCategory.fishing : (g.tags.contains(GameTag.slots) ? ProviderCategory.slots : ProviderCategory.table),
+          category: ProviderCategory.other,
           provider: 'mock',
         ),
     ];

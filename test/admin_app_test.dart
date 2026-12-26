@@ -159,8 +159,8 @@ void main() {
       final before = (await a.user('player-1')).user.balance;
       expect(await a.adjust('player-1', 100, 'goodwill'), before + 100);
       expect((await a.setBan('player-1', true, reason: 'test')).banned, isTrue);
-      await a.setGameEnabled('demo_cards', false);
-      expect((await a.games()).firstWhere((g) => g.id == 'demo_cards').enabled, isFalse);
+      await a.setGameEnabled('moto', false);
+      expect((await a.games()).firstWhere((g) => g.id == 'moto').enabled, isFalse);
       await a.setMaintenance(true);
       expect(await a.maintenance(), isTrue);
       final log = (await a.audit()).items.map((r) => r.action).toList();
@@ -290,9 +290,9 @@ void main() {
       await _open(tester, api);
       await _signIn(tester);
       await _tab(tester, 'Games');
-      await tester.tap(find.byKey(const ValueKey('game_demo_cards')));
+      await tester.tap(find.byKey(const ValueKey('game_moto')));
       await _settle(tester);
-      expect((await api.games()).firstWhere((g) => g.id == 'demo_cards').enabled, isFalse);
+      expect((await api.games()).firstWhere((g) => g.id == 'moto').enabled, isFalse);
     });
 
     testWidgets('signing out returns to the staff login', (tester) async {

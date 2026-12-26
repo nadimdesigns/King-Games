@@ -1,24 +1,21 @@
 # KING GAMES: gaming app UI (Flutter)
 
-A UI-only Flutter app for a gaming / casino lobby, in **light and dark mode**. Everything runs on sample data: no backend, no accounts,
+A Flutter app with free classic games (no casino, no betting), in **light and dark mode**. Everything runs on sample data: no backend, no accounts,
 **no real payments**. Sign-in accepts any details and Deposit / Withdraw only change an in-memory demo balance.
 
-- Screens: Login / Register, Home (hero banner, live-ticking JACKPOT, category tiles, game grid), Games (filters, search, Fishing section),
+- Screens: Login / Register, Home (category tiles, game grid), Games (filters, search),
   Wallet (balance, deposit / withdraw, history), Profile, plus Promotion and Rewards tabs in the same style.
 - Light / dark follows the phone; override it (and the language) from the hamburger menu on Home or the gear on Profile.
 - Bangla and English: by default the screens use the language shown in the design (Wallet / Profile in Bangla); Settings can force one language everywhere.
-- **Playable free games** (`lib/bw/play/`): tapping a game opens a real, play-money version: slots (Super Ace, Mahjong Ways 2, Fortune Gems, 777 Slots,
-  Money Coming, Golden Empire, Mega Ace), European Roulette, Jacks-or-Better Video Poker and a fishing shooter (Dragon Fishing, Fishing World, Fishing Panda).
-  Wins pop an animated celebration (rays, confetti, count-up, greeting) with sound and a vibration; the speaker button in the game header mutes it.
-  Sounds are small synthesized WAVs in `assets/sfx/` played through a tiny native SoundPool (`MainActivity.kt`), so no plugin is needed.
-  **Ace Royale** (the card slot opened from the "Super Ace" tile) is a dedicated card slot (`play/super_ace_*.dart`): 5 reels x 4 rows (1,024 ways), golden cards that turn wild, cascading wins with a ×1 ×2 ×3 ×5 multiplier, scatter coins for free games (×2 ×4 ×6 ×10), Buy Bonus, turbo and autoplay, with a loading/PLAY intro and a COMBO popup. The maths is a pure-Dart engine tuned by simulation to about 95% RTP (`test/super_ace_engine_test.dart`). It is an original implementation of that style of game, not the licensed provider game.
-  They use a separate **play-coin** balance (10,000 to start; tap the balance to top up). Coins have no cash value and nothing connects to a real-money
-  provider. Payout maths is plain Dart (`slotPayout`, `rouletteMultiplier`, `evaluatePoker`, `fishCatchChance`) and unit-tested in `test/play_games_test.dart`.
+- **Playable free games** (`lib/bw/games/`), all offline, no money involved. Each game keeps its own best score (shown in the header):
+  Carrom (flick the striker against the computer), Chess (full rules, three AI levels, undo), Billiard (9-ball, 15 shots), Moto GP Rush (endless lane racer),
+  Crazy Eights (cards vs the computer), Archery (hold to steady, wind), Bounce Ball (steer a bouncing ball up), Indoor Cricket (timing chase, 12 balls) and
+  Penalty Kicks (5 kicks against a diving keeper). Covers are drawn in code (`games/covers.dart`), the catalogue is `data/games.dart` and
+  `games/game_registry.dart` maps each id to its screen. Chess rules are checked with perft tests (`test/chess_engine_test.dart`); every game has a smoke test
+  in `test/games_test.dart`. Sounds are small synthesized WAVs in `assets/sfx/` played through a tiny native SoundPool (`MainActivity.kt`).
 - Launch: native splash (`drawable/launch_background.xml`, Android 12 splash theme in `values-v31`) followed by an animated Flutter splash (`screens/splash_screen.dart`).
   The app icon is an adaptive icon (full-bleed art, no white plate) with a legacy fallback in `mipmap-*`. The app icon is the KING GAMES lion emblem (`assets/app_icon.png`); the in-app logo is `assets/bw/logo.png`.
-- Artwork (logo, hero banner, jackpot panel, category icons, the 8 game covers, nav icons) is cut from the supplied design and lives in `assets/bw/`.
-  Replace those PNGs with higher-resolution exports for crisper results. Package id `com.kinggames.app`, app name **KING GAMES**. The 4 games not in the design (Money Coming, Golden Empire, Mega Ace, Fishing Panda)
-  use placeholder art drawn in code (`lib/bw/widgets/art.dart`); set `Game.asset` in `lib/bw/data/games.dart` to give them covers.
+- Artwork (logo, nav icons) is in `assets/bw/`. Package id `com.kinggames.app`, app name **KING GAMES**.
 - Code lives in `lib/bw/` (`theme/palette.dart` holds every colour for both modes). Fonts: Poppins + Hind Siliguri (SIL OFL).
 - Run: `flutter pub get && flutter run`. Tests: `flutter test`.
 

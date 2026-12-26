@@ -7,7 +7,7 @@ import '../theme/palette.dart';
 import '../widgets/art.dart';
 import '../widgets/background.dart';
 import '../widgets/common.dart';
-import '../play/play_registry.dart';
+import '../games/game_registry.dart';
 import '../provider/provider_game_screen.dart';
 import '../provider/provider_hub.dart';
 import '../widgets/tap.dart';
@@ -20,7 +20,7 @@ void openGame(BuildContext context, Game g) {
   Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => provider == null ? playScreenFor(g) : ProviderGameScreen(game: g, provider: provider, lang: lang)));
 }
 
-enum GamesFilter { all, casino, sports, slots }
+enum GamesFilter { all, board, sports, arcade }
 
 /// All games: filter chips, a search box and the two grids ("All" + "Fishing Games"). Pushed on top of Home, so the bottom bar stays.
 class GamesScreen extends StatefulWidget {
@@ -42,9 +42,9 @@ class _GamesScreenState extends State<GamesScreen> {
 
   bool _match(Game g) => switch (_filter) {
         GamesFilter.all => true,
-        GamesFilter.casino => g.tags.contains(GameTag.casino),
-        GamesFilter.slots => g.tags.contains(GameTag.slots),
-        GamesFilter.sports => false, // no sportsbook in the demo catalogue
+        GamesFilter.board => g.tags.contains(GameTag.board),
+        GamesFilter.sports => g.tags.contains(GameTag.sports),
+        GamesFilter.arcade => g.tags.contains(GameTag.arcade),
       };
 
   @override
@@ -53,21 +53,14 @@ class _GamesScreenState extends State<GamesScreen> {
     final q = _query.text.trim().toLowerCase();
     final searching = _searching && q.isNotEmpty;
 
-    List<Game> main, fishing;
-    if (searching) {
-      main = kGames.where((g) => g.name.toLowerCase().contains(q)).toList();
-      fishing = const [];
-    } else {
-      main = [for (final id in kGamesGridOrder) gameById(id)].where(_match).toList();
-      fishing = _filter == GamesFilter.all ? [for (final id in kFishingOrder) gameById(id)] : const [];
-    }
-    final empty = main.isEmpty && fishing.isEmpty;
+    final main = searching ? kGames.where((g) => g.name.toLowerCase().contains(q)).toList() : kGames.where(_match).toList();
+    final empty = main.isEmpty;
 
     final chips = <(GamesFilter, String)>[
       (GamesFilter.all, context.tr('All', 'সব')),
-      (GamesFilter.casino, context.tr('Casino', 'ক্যাসিনো')),
+      (GamesFilter.board, context.tr('Board & Cards', 'বোর্ড ও কার্ড')),
       (GamesFilter.sports, context.tr('Sports', 'স্পোর্টস')),
-      (GamesFilter.slots, context.tr('Slots', 'স্লটস')),
+      (GamesFilter.arcade, context.tr('Arcade', 'আর্কেড')),
     ];
 
     return Scaffold(
@@ -108,6 +101,7 @@ class _GamesScreenState extends State<GamesScreen> {
             SizedBox(
               height: 44,
               child: ListView.separated(
+                key: const ValueKey('filter_chips'),
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 itemCount: chips.length,
@@ -132,15 +126,6 @@ class _GamesScreenState extends State<GamesScreen> {
                   : CustomScrollView(slivers: [
                       const SliverToBoxAdapter(child: SizedBox(height: 10)),
                       _grid(main),
-                      if (fishing.isNotEmpty) ...[
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 22, 16, 12),
-                            child: Text(context.tr('Fishing Games', 'ফিশিং গেমস'), style: TextStyle(color: p.text, fontSize: 17, fontWeight: FontWeight.w700)),
-                          ),
-                        ),
-                        _grid(fishing),
-                      ],
                       const SliverToBoxAdapter(child: SizedBox(height: 24)),
                     ]),
             ),

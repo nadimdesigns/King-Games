@@ -21,9 +21,9 @@ const PROVIDER_SECRET = process.env.PROVIDER_SECRET || 'dev-only-change-me';
 const APP_TOKEN = process.env.APP_TOKEN || 'demo-token'; // a ready-made token for the demo user, handy for curl
 
 const GAMES = [
-  { id: 'demo_slot', name: 'Demo Slot', category: 'slots', provider: 'mock', enabled: true },
-  { id: 'demo_fishing', name: 'Demo Fishing', category: 'fishing', provider: 'mock', enabled: true },
-  { id: 'demo_cards', name: 'Demo Cards', category: 'table', provider: 'mock', enabled: true },
+  { id: 'carrom', name: 'Carrom', category: 'table', provider: 'mock', enabled: true },
+  { id: 'chess', name: 'Chess', category: 'table', provider: 'mock', enabled: true },
+  { id: 'moto', name: 'Moto GP Rush', category: 'other', provider: 'mock', enabled: true },
 ];
 const publicGame = ({ enabled, ...g }) => g; // the app never sees the admin flag
 const settings = { maintenance: false };

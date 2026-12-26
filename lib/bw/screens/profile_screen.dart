@@ -35,7 +35,7 @@ class ProfileScreen extends StatelessWidget {
     void soon() => showToast(context, context.tr('Coming soon', 'শীঘ্রই আসছে', bnByDefault: true));
     final items = <(IconData, String, VoidCallback)>[
       (Icons.account_circle_rounded, context.tr('My Account', 'আমার হিসাব', bnByDefault: true), soon),
-      (Icons.history_rounded, context.tr('Bet History', 'বেট ইতিহাস', bnByDefault: true), soon),
+      (Icons.history_rounded, context.tr('Game History', 'গেম ইতিহাস', bnByDefault: true), soon),
       (Icons.group_add_rounded, context.tr('Referral', 'রেফারেল', bnByDefault: true), () => showReferralScreen(context)),
       (Icons.support_agent_rounded, context.tr('Support Center', 'সাপোর্ট সেন্টার', bnByDefault: true), soon),
       (Icons.description_rounded, context.tr('Rules & Terms', 'নিয়ম ও শর্তাবলী', bnByDefault: true), soon),

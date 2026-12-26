@@ -1,0 +1,341 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../i18n.dart';
+import '../sfx.dart';
+import '../widgets/tap.dart';
+import 'cards_engine.dart';
+import 'play_kit.dart';
+
+class CardsGameScreen extends StatelessWidget {
+  const CardsGameScreen({super.key, this.seed});
+  final int? seed;
+  @override
+  Widget build(BuildContext context) => GameFrame(
+        id: 'cards',
+        title: context.tr('Crazy Eights', 'ক্রেজি এইটস'),
+        hint: context.tr('Match the suit or number. An 8 is wild. Empty your hand first!', 'একই সুট বা নম্বর দিন। ৮ যেকোনো সুট। আগে হাত খালি করুন!'),
+        child: CardsGame(seed: seed),
+      );
+}
+
+class CardsGame extends StatefulWidget {
+  const CardsGame({super.key, this.seed, this.thinkDelay = const Duration(milliseconds: 900)});
+  final int? seed;
+  final Duration thinkDelay;
+  @override
+  State<CardsGame> createState() => CardsGameState();
+}
+
+class CardsGameState extends State<CardsGame> {
+  late CrazyEights game = CrazyEights(widget.seed);
+  int _round = 0;
+  String message = '';
+  PlayingCard? _pendingEight;
+  bool newBest = false;
+  int rounds = 0, points = 0;
+  Timer? _timer;
+
+  bool get _myTurn => game.turn == 0 && game.winner == null;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _again() {
+    _timer?.cancel();
+    setState(() {
+      _round++;
+      game = CrazyEights(widget.seed == null ? null : widget.seed! + _round);
+      message = '';
+      _pendingEight = null;
+      newBest = false;
+    });
+  }
+
+  void _tapCard(PlayingCard c) {
+    if (!_myTurn || _pendingEight != null || !game.canPlay(c)) return;
+    if (c.rank == 8) {
+      setState(() => _pendingEight = c);
+      return;
+    }
+    _play(c);
+  }
+
+  void _play(PlayingCard c, {int? chosen}) {
+    if (!game.play(0, c, chosen: chosen)) return;
+    Sfx.play('card');
+    setState(() {
+      _pendingEight = null;
+      message = '';
+    });
+    _afterMove();
+  }
+
+  void _drawTap() {
+    if (!_myTurn) return;
+    final c = game.draw(0);
+    if (c == null) {
+      if (game.turn == 1) _afterMove(); // nothing left to draw: turn passes
+      return;
+    }
+    Sfx.play('card', volume: .6);
+    setState(() => message = context.tr('You drew ${c.rankLabel}', 'আপনি ${c.rankLabel} তুলেছেন'));
+  }
+
+  void _afterMove() {
+    if (game.winner != null) {
+      _finish();
+      return;
+    }
+    if (game.turn == 1) {
+      setState(() => message = context.tr('Computer is thinking…', 'কম্পিউটার ভাবছে…'));
+      _timer = Timer(widget.thinkDelay, () {
+        if (!mounted) return;
+        final r = game.computerTurn();
+        Sfx.play('card');
+        setState(() {
+          message = r.played == null
+              ? context.tr('Computer cannot play and passes', 'কম্পিউটার খেলতে পারছে না')
+              : (r.drawn > 0 ? context.tr('Computer drew ${r.drawn} and played ${r.played}', 'কম্পিউটার ${r.drawn}টি তুলে ${r.played} খেলেছে') : context.tr('Computer played ${r.played}', 'কম্পিউটার ${r.played} খেলেছে'));
+        });
+        if (game.winner != null) {
+          _finish();
+        } else if (game.turn == 1) {
+          _afterMove(); // computer must go again (it passed back to itself)
+        }
+      });
+    }
+  }
+
+  void _finish() {
+    final won = game.winner == 0;
+    points = won ? game.playerPoints : 0;
+    newBest = won && BestScores.submit('cards', points);
+    Sfx.play(won ? 'win_big' : 'win_small');
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = game;
+    final canDraw = _myTurn && c.playable(0).isEmpty;
+    return Stack(children: [
+      Column(children: [
+        const SizedBox(height: 8),
+        HudChip(context.tr('Computer: ${c.hands[1].length} cards', 'কম্পিউটার: ${c.hands[1].length}টি কার্ড'), key: const ValueKey('cards_ai_count')),
+        SizedBox(
+          height: 78,
+          child: Center(
+            child: SizedBox(
+              width: math.min(c.hands[1].length, 10) * 16.0 + 40,
+              height: 64,
+              child: Stack(children: [
+                for (var i = 0; i < math.min(c.hands[1].length, 10); i++) Positioned(left: i * 16.0, top: 0, child: const CardBack(width: 40, height: 60)),
+              ]),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Center(
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              BwTap(
+                onTap: _drawTap,
+                child: Container(
+                  key: const ValueKey('cards_draw'),
+                  decoration: canDraw ? BoxDecoration(borderRadius: BorderRadius.circular(10), boxShadow: const [BoxShadow(color: kGameGold, blurRadius: 14)]) : null,
+                  child: Stack(alignment: Alignment.center, children: [
+                    const CardBack(width: 70, height: 100),
+                    Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(10)), child: Text('${c.drawPile.length}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+                  ]),
+                ),
+              ),
+              const SizedBox(width: 22),
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                CardFace(c.top, width: 70, height: 100, key: const ValueKey('cards_top')),
+                const SizedBox(height: 8),
+                Container(
+                  key: const ValueKey('cards_suit'),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(12)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(context.tr('Suit', 'সুট'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    const SizedBox(width: 6),
+                    SuitIcon(c.suit, 16, color: c.suit == 1 || c.suit == 2 ? const Color(0xFFFF6A5A) : Colors.white),
+                  ]),
+                ),
+              ]),
+            ]),
+          ),
+        ),
+        SizedBox(height: 26, child: Text(message, key: const ValueKey('cards_msg'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5))),
+        SizedBox(
+          height: 130,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            scrollDirection: Axis.horizontal,
+            itemCount: c.hands[0].length,
+            separatorBuilder: (_, _) => const SizedBox(width: 6),
+            itemBuilder: (context, i) {
+              final card = c.hands[0][i];
+              final ok = _myTurn && c.canPlay(card);
+              return BwTap(
+                onTap: () => _tapCard(card),
+                child: AnimatedContainer(
+                  key: ValueKey('hand_$i'),
+                  duration: const Duration(milliseconds: 140),
+                  transform: Matrix4.translationValues(0, ok ? -8 : 0, 0),
+                  child: Opacity(opacity: _myTurn && !ok ? .55 : 1, child: CardFace(card, width: 66, height: 96, glow: ok)),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 4),
+      ]),
+      if (_pendingEight != null)
+        Center(
+          child: Container(
+            key: const ValueKey('suit_picker'),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: const Color(0xEE1A0D10), borderRadius: BorderRadius.circular(20), border: Border.all(color: kGameGold)),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(context.tr('Pick a suit', 'সুট বেছে নিন'), style: const TextStyle(color: kGameInk, fontSize: 17, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                for (var s = 0; s < 4; s++)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: BwTap(
+                      onTap: () => _play(_pendingEight!, chosen: s),
+                      child: Container(key: ValueKey('pick_$s'), width: 54, height: 54, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)), child: Center(child: SuitIcon(s, 30, color: s == 1 || s == 2 ? const Color(0xFFD93025) : const Color(0xFF1A1A1A)))),
+                    ),
+                  ),
+              ]),
+            ]),
+          ),
+        ),
+      if (game.winner != null)
+        ResultCard(
+          emoji: game.winner == 0 ? '🏆' : '🃏',
+          title: game.winner == 0 ? context.tr('You won the round!', 'আপনি রাউন্ড জিতেছেন!') : context.tr('Computer won this round', 'কম্পিউটার জিতেছে'),
+          lines: [if (game.winner == 0) context.tr('Points: $points', 'পয়েন্ট: $points') else context.tr('You still hold ${game.hands[0].length} cards', 'আপনার হাতে ${game.hands[0].length}টি কার্ড বাকি')],
+          newBest: newBest,
+          onAgain: _again,
+        ),
+    ]);
+  }
+}
+
+/// Face of a playing card.
+class CardFace extends StatelessWidget {
+  const CardFace(this.card, {super.key, required this.width, required this.height, this.glow = false});
+  final PlayingCard card;
+  final double width, height;
+  final bool glow;
+  @override
+  Widget build(BuildContext context) {
+    final col = card.red ? const Color(0xFFD93025) : const Color(0xFF1A1A1A);
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFDF6),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: glow ? kGameGold : const Color(0xFFB9A989), width: glow ? 2 : 1),
+        boxShadow: [BoxShadow(color: glow ? kGameGold.withValues(alpha: .5) : Colors.black38, blurRadius: glow ? 10 : 4, offset: const Offset(0, 2))],
+      ),
+      child: Stack(children: [
+        Positioned(left: 6, top: 4, child: Column(children: [Text(card.rankLabel, style: TextStyle(color: col, fontSize: width * .27, fontWeight: FontWeight.w900, height: 1)), SuitIcon(card.suit, width * .2, color: col)])),
+        Center(child: SuitIcon(card.suit, width * .48, color: col)),
+      ]),
+    );
+  }
+}
+
+class CardBack extends StatelessWidget {
+  const CardBack({super.key, required this.width, required this.height});
+  final double width, height;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1F3A7A), Color(0xFF0D172D)]),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: kGameGold, width: 1.4),
+          boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 2))],
+        ),
+        child: Center(child: Icon(Icons.star_rounded, color: kGameGold.withValues(alpha: .8), size: width * .42)),
+      );
+}
+
+/// A suit symbol drawn as a path (no font needed): 0 spade, 1 heart, 2 diamond, 3 club.
+class SuitIcon extends StatelessWidget {
+  const SuitIcon(this.suit, this.size, {super.key, required this.color});
+  final int suit;
+  final double size;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _SuitPainter(suit, color));
+}
+
+class _SuitPainter extends CustomPainter {
+  _SuitPainter(this.suit, this.color);
+  final int suit;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width);
+    final p = Paint()..color = color;
+    final path = Path();
+    switch (suit) {
+      case 1: // heart
+        path
+          ..moveTo(.5, .92)
+          ..cubicTo(.05, .6, .0, .3, .22, .17)
+          ..cubicTo(.38, .08, .5, .2, .5, .3)
+          ..cubicTo(.5, .2, .62, .08, .78, .17)
+          ..cubicTo(1.0, .3, .95, .6, .5, .92);
+      case 2: // diamond
+        path
+          ..moveTo(.5, .05)
+          ..lineTo(.86, .5)
+          ..lineTo(.5, .95)
+          ..lineTo(.14, .5)
+          ..close();
+      case 0: // spade
+        path
+          ..moveTo(.5, .06)
+          ..cubicTo(.95, .4, 1.0, .62, .78, .72)
+          ..cubicTo(.64, .78, .54, .68, .52, .62)
+          ..cubicTo(.54, .78, .6, .88, .68, .94)
+          ..lineTo(.32, .94)
+          ..cubicTo(.4, .88, .46, .78, .48, .62)
+          ..cubicTo(.46, .68, .36, .78, .22, .72)
+          ..cubicTo(.0, .62, .05, .4, .5, .06);
+      default: // club
+        canvas.drawCircle(const Offset(.5, .28), .2, p);
+        canvas.drawCircle(const Offset(.29, .58), .2, p);
+        canvas.drawCircle(const Offset(.71, .58), .2, p);
+        path
+          ..moveTo(.5, .45)
+          ..lineTo(.54, .62)
+          ..cubicTo(.55, .78, .6, .88, .68, .95)
+          ..lineTo(.32, .95)
+          ..cubicTo(.4, .88, .45, .78, .46, .62)
+          ..close();
+    }
+    canvas.drawPath(path, p);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_SuitPainter old) => old.suit != suit || old.color != color;
+}
