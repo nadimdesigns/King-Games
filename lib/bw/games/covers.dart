@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
 import 'chess_game.dart' show paintPiece;
-import 'illustrate.dart';
 import 'chess_engine.dart' show knight;
 
 /// The picture on a game's tile, drawn in code (no image files). [id] is the catalogue id of the game.

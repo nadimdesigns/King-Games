@@ -1,13 +1,10 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../i18n.dart';
-import '../sfx.dart';
-import '../widgets/tap.dart';
 import 'chess_3d.dart';
 import 'chess_engine.dart';
-import 'play_kit.dart';
 
 
 /// Chess against the computer: you are white. Full rules (castling, en passant, check, mate, stalemate); pawns reaching the far

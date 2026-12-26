@@ -1,12 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../i18n.dart';
-import '../sfx.dart';
-import 'ball_physics.dart';
-import 'play_kit.dart';
-import 'render3d.dart';
 
 const _tw = 50.0, _th = 100.0; // table units (portrait)
 const _ballR = 2.35, _pocketR = 4.6;

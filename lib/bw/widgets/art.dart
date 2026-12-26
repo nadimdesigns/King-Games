@@ -1,10 +1,10 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
 import '../data/games.dart';
 import '../games/covers.dart';
-import '../games/render3d.dart' show darken, lighten;
 import '../state.dart';
 import 'premium.dart';
 

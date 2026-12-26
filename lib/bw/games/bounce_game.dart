@@ -1,11 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../i18n.dart';
-import '../sfx.dart';
-import 'play_kit.dart';
-import 'render3d.dart';
 
 const _w = 300.0;
 const _g = 1250.0, _jump = 690.0, _ballR = 11.0;

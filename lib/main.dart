@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
 import 'bw/app.dart';
-import 'bw/sfx.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

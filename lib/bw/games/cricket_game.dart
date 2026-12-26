@@ -1,11 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../i18n.dart';
-import '../sfx.dart';
-import 'play_kit.dart';
-import 'render3d.dart';
 
 const _balls = 12, _wickets = 3, _target = 30;
 const _sweet = .86; // ball progress (0..1) at which a tap is perfectly timed

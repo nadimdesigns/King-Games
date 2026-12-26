@@ -7,12 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../i18n.dart';
-import '../sfx.dart';
 import 'moto3d_bundle.dart';
 import 'moto_game.dart';
-import 'play_kit.dart';
 
 /// The bike game. On Android it runs as a real 3D scene (three.js / WebGL, bundled in `assets/moto3d/`); anywhere else, and when the
 /// phone cannot do WebGL, the Flutter-drawn game ([MotoGameScreen]) takes over.

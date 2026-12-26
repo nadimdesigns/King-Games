@@ -1,15 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
 import '../data/games.dart';
-import '../i18n.dart';
 import '../state.dart';
-import '../theme/palette.dart';
 import '../widgets/app_icon_tile.dart';
-import '../widgets/glass.dart';
-import '../widgets/background.dart';
-import '../widgets/common.dart';
 import '../games/game_registry.dart';
-import '../widgets/tap.dart';
 
 /// Opens [g] above the bottom bar.
 void openGame(BuildContext context, Game g) {

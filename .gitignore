@@ -48,3 +48,7 @@ app.*.map.json
 .widget_preview/
 *.apk
 node_modules/
+
+# a package inside this repo is resolved through the app that uses it
+packages/*/pubspec.lock
+packages/*/.dart_tool/

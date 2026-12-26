@@ -2,21 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
 import '../data/games.dart';
-import '../games/illustrate.dart' show IllustrationView;
-import '../i18n.dart';
 import '../state.dart';
-import '../theme/palette.dart';
 import '../widgets/app_icon_tile.dart';
-import '../widgets/glass.dart';
-import '../widgets/background.dart';
-import '../widgets/common.dart';
-import '../widgets/motion.dart';
 import '../widgets/promo_banners.dart';
 import '../widgets/premium.dart';
-import '../widgets/tap.dart';
-import '../updates/patch_service.dart';
 import 'games_screen.dart';
 import 'sheets.dart';
 

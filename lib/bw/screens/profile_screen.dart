@@ -1,12 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../games/play_kit.dart';
-import '../i18n.dart';
 import '../state.dart';
-import '../theme/palette.dart';
-import '../widgets/background.dart';
-import '../widgets/common.dart';
-import '../widgets/tap.dart';
 import 'patch_label.dart';
 import 'sheets.dart';
 

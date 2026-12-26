@@ -2,10 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:king_games/bw/app.dart';
-import 'package:king_games/bw/i18n.dart';
 import 'package:king_games/bw/state.dart';
-import 'package:king_games/bw/store.dart';
-import 'package:king_games/bw/updates/patch_service.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
 /// Stands in for Shorebird: returns what the test says and counts the checks.
 class _FakePatches extends PatchService {

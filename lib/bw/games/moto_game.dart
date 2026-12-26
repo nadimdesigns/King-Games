@@ -3,14 +3,10 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../i18n.dart';
-import '../sfx.dart';
-import '../widgets/glass.dart';
-import '../widgets/tap.dart';
 import 'moto_cockpit.dart';
 import 'moto_scene.dart';
-import 'play_kit.dart';
 
 /// Metres from the middle of the road to the middle of each lane; the road itself is 10.8 m wide.
 const kLaneM = [-3.6, 0.0, 3.6];

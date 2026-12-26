@@ -2,10 +2,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../i18n.dart';
-import '../sfx.dart';
-import 'play_kit.dart';
 
 const _view = 300.0;
 const _targetR = 90.0; // ten rings of 9 units

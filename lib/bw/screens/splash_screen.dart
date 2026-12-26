@@ -2,12 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../i18n.dart';
-import '../sfx.dart';
-import '../theme/palette.dart';
 import '../widgets/logo.dart';
-import '../widgets/motion.dart';
 
 /// Launch screen: the logo zooms in with rays and sparkles behind it while a gold bar fills, then [onDone] fires.
 class SplashScreen extends StatefulWidget {

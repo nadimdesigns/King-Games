@@ -1,9 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../games/illustrate.dart';
-import '../games/render3d.dart' show darken, lighten;
 
 /// Shared pieces of the "premium" card look: a gold rim, a glass gloss and a passing shine. All drawn in code.
 

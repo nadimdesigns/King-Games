@@ -1,11 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../i18n.dart';
-import '../sfx.dart';
-import 'play_kit.dart';
-import 'render3d.dart';
 
 const _w = 300.0, _h = 420.0;
 const _goal = Rect.fromLTRB(50, 70, 250, 160);

@@ -1,12 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
 import '../data/games.dart';
 import '../games/covers.dart';
-import '../games/illustrate.dart' show IllustrationView;
-import '../games/render3d.dart' show lighten;
 import '../state.dart';
-import '../theme/palette.dart';
-import 'glass.dart';
 import 'premium.dart';
 
 /// A game as a phone app icon: a square (1:1) rounded icon with the 3D picture filling it, and the game's name BELOW the

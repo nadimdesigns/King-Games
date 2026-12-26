@@ -2,9 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:king_games/bw/games/cards_engine.dart';
 import 'package:king_games/bw/games/marriage29_engine.dart';
 import 'package:king_games/bw/games/marriage29_game.dart';
-import 'package:king_games/bw/games/play_kit.dart';
-import 'package:king_games/bw/theme/theme.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
 /// Plays whole deals with the computer on every seat.
 void playDeal(Marriage29 g) {

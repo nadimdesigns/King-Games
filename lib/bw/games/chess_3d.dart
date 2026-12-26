@@ -2,9 +2,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
 import 'chess_engine.dart';
-import 'render3d.dart';
 
 const _fw = .55; // frame width, in squares
 const _slab = .34; // board thickness

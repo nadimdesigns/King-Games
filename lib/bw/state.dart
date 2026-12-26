@@ -1,9 +1,8 @@
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import 'games/play_kit.dart';
-import 'store.dart';
 
 /// App-wide state as plain notifiers (no state-management package, like the rest of this repo).
 

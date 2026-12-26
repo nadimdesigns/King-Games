@@ -1,12 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../i18n.dart';
-import '../sfx.dart';
-import 'ball_physics.dart';
-import 'play_kit.dart';
-import 'render3d.dart';
 
 const _board = 100.0; // the board is 100 x 100 units
 const _coinR = 2.5, _strikerR = 3.3, _pocketR = 5.2;

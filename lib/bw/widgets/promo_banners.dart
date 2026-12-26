@@ -1,14 +1,10 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
 import '../data/games.dart';
-import '../games/illustrate.dart' show IllustrationView;
-import '../games/render3d.dart' show lighten, darken;
-import '../i18n.dart';
 import '../screens/games_screen.dart' show openGame;
-import 'glass.dart';
-import 'tap.dart';
 
 class _Promo {
   const _Promo(this.gameId, this.art, this.badge, this.titleEn, this.titleBn, this.subEn, this.subBn, this.colors, {this.artScale = 1});

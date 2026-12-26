@@ -4,10 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:king_games/bw/app.dart';
 import 'package:king_games/bw/data/games.dart';
-import 'package:king_games/bw/games/play_kit.dart';
-import 'package:king_games/bw/i18n.dart';
 import 'package:king_games/bw/state.dart';
-import 'package:king_games/bw/store.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
 /// Phone-sized surface (the default 800x600 test window is a landscape tablet).
 Future<void> _pump(WidgetTester tester, {ThemeMode mode = ThemeMode.light}) async {

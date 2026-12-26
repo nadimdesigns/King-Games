@@ -1,10 +1,8 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import '../i18n.dart';
-import '../theme/palette.dart';
-import '../updates/patch_service.dart';
 
 /// "Patch 2 · pull down on Home to update": which over-the-air patch is running. Hidden in builds that have no updater.
 class PatchLabel extends StatefulWidget {

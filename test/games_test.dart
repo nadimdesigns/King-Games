@@ -16,9 +16,8 @@ import 'package:king_games/bw/games/moto3d_bundle.dart';
 import 'package:king_games/bw/games/moto3d_screen.dart';
 import 'package:king_games/bw/games/moto_game.dart';
 import 'package:king_games/bw/games/penalty_game.dart';
-import 'package:king_games/bw/games/play_kit.dart';
-import 'package:king_games/bw/theme/theme.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
 Widget host(Widget child) => MaterialApp(theme: buildBwTheme(Brightness.dark), home: child);
 

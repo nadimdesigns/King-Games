@@ -1,12 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import 'i18n.dart';
 import 'screens/shell.dart';
 import 'screens/splash_screen.dart';
 import 'state.dart';
-import 'theme/palette.dart';
-import 'theme/theme.dart';
 
 /// Olimpin: free classic games in a light and dark navy-and-gold lobby. No accounts, no money, nothing is sent anywhere.
 class KingGamesApp extends StatefulWidget {

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:olimpin_core/olimpin_core.dart';
 
-import 'motion.dart';
 
 /// The Olimpin emblem (transparent artwork, `assets/bw/logo.png`) at [width] x [width]. With [float] it bobs gently.
 class BwLogo extends StatelessWidget {
