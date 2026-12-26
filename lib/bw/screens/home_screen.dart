@@ -11,6 +11,7 @@ import '../widgets/background.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import '../widgets/news_ticker.dart';
+import '../widgets/premium.dart';
 import '../widgets/tap.dart';
 import '../updates/patch_service.dart';
 import 'games_screen.dart';
@@ -136,6 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ]),
                 ),
               ),
+              SliverToBoxAdapter(child: _SectionTitle(cat: _cat, count: games.length)),
               if (games.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -149,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(_kPad, 12, _kPad, 0),
+                  padding: const EdgeInsets.fromLTRB(_kPad, 8, _kPad, 0),
                   sliver: SliverGrid(
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 220 / 226),
                     delegate: SliverChildBuilderDelegate(
@@ -166,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               toggleFavorite(g.id);
                               showToast(context, favorites.value.contains(g.id) ? context.tr('Added to Favorites', 'ফেভারিটে যোগ হয়েছে') : context.tr('Removed from Favorites', 'ফেভারিট থেকে সরানো হয়েছে'));
                             },
-                            child: GameArt(game: g, short: true, heart: true, radius: 16, titleSize: 12.5),
+                            child: GameArt(game: g, short: true, heart: true, radius: 16, titleSize: 12.5, premium: true, shinePhase: (i * .17) % 1),
                           ),
                         );
                       },
@@ -179,11 +181,30 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.fromLTRB(_kPad, 16, _kPad, 24),
                   child: BwTap(
                     onTap: _allGames,
-                    child: Container(
-                      height: 46,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: p.secondaryFill, borderRadius: BorderRadius.circular(23), border: Border.all(color: p.dark ? p.border : p.secondaryBorder.withValues(alpha: .5))),
-                      child: Text(context.tr('View all games', 'সব গেম দেখুন'), style: TextStyle(color: p.dark ? Colors.white : p.secondaryText, fontSize: 14, fontWeight: FontWeight.w600)),
+                    child: SizedBox(
+                      height: 50,
+                      child: Stack(children: [
+                        Positioned.fill(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(25),
+                              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF22366A), Color(0xFF0E1A3A)]),
+                              boxShadow: [BoxShadow(color: p.gold.withValues(alpha: .25), blurRadius: 14, offset: const Offset(0, 4))],
+                            ),
+                          ),
+                        ),
+                        const Positioned.fill(child: CustomPaint(painter: GoldRim(radius: 25, width: 1.4))),
+                        Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(25), child: const ShineSweep(phase: .5))),
+                        Center(
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.apps_rounded, color: p.gold, size: 20),
+                            const SizedBox(width: 8),
+                            Text(context.tr('View all games', 'সব গেম দেখুন'), style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: .3)),
+                            const SizedBox(width: 6),
+                            Icon(Icons.chevron_right_rounded, color: p.gold, size: 22),
+                          ]),
+                        ),
+                      ]),
                     ),
                   ),
                 ),
@@ -283,6 +304,37 @@ class _Burger extends StatelessWidget {
   }
 }
 
+(String, IconData, Color) _catLook(BuildContext context, HomeCat cat) => switch (cat) {
+      HomeCat.popular => (context.tr('Popular', 'জনপ্রিয়'), Icons.local_fire_department_rounded, const Color(0xFFFF7A29)),
+      HomeCat.favorites => (context.tr('Favorites', 'ফেভারিট'), Icons.favorite_rounded, const Color(0xFFFF4D79)),
+      HomeCat.board => (context.tr('Board', 'বোর্ড'), Icons.grid_view_rounded, const Color(0xFF7C83FF)),
+      HomeCat.sports => (context.tr('Sports', 'স্পোর্টস'), Icons.sports_soccer_rounded, const Color(0xFF34D07A)),
+      HomeCat.arcade => (context.tr('Arcade', 'আর্কেড'), Icons.speed_rounded, const Color(0xFF2EC9F0)),
+    };
+
+/// "Popular  ----------  7 games": a gold title and a fading line.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.cat, required this.count});
+  final HomeCat cat;
+  final int count;
+  @override
+  Widget build(BuildContext context) {
+    final (label, icon, accent) = _catLook(context, cat);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_kPad + 4, 16, _kPad + 4, 2),
+      child: Row(children: [
+        Icon(icon, size: 18, color: accent),
+        const SizedBox(width: 6),
+        ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: goldShader, child: Text(label.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
+        const SizedBox(width: 10),
+        Expanded(child: Container(height: 1.4, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xCCFFC21A), Color(0x00FFC21A)])))),
+        const SizedBox(width: 10),
+        Text(context.tr('$count games', '$countটি গেম'), style: TextStyle(color: context.bw.textDim, fontSize: 11.5, fontWeight: FontWeight.w700)),
+      ]),
+    );
+  }
+}
+
 class _CatTile extends StatelessWidget {
   const _CatTile({required this.cat, required this.selected, required this.onTap});
   final HomeCat cat;
@@ -291,34 +343,34 @@ class _CatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.bw;
-    final (label, icon) = switch (cat) {
-      HomeCat.popular => (context.tr('Popular', 'জনপ্রিয়'), Icons.local_fire_department_rounded),
-      HomeCat.favorites => (context.tr('Favorites', 'ফেভারিট'), Icons.favorite_rounded),
-      HomeCat.board => (context.tr('Board', 'বোর্ড'), Icons.grid_view_rounded),
-      HomeCat.sports => (context.tr('Sports', 'স্পোর্টস'), Icons.sports_soccer_rounded),
-      HomeCat.arcade => (context.tr('Arcade', 'আর্কেড'), Icons.speed_rounded),
-    };
+    final (label, icon, accent) = _catLook(context, cat);
     return BwTap(
       onTap: onTap,
       child: AspectRatio(
-        aspectRatio: .98,
+        aspectRatio: .86,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: p.tile),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? p.gold : p.tileBorder, width: selected ? 2 : 1.2),
-            boxShadow: [BoxShadow(color: selected ? p.gold.withValues(alpha: .6) : p.tileBorder.withValues(alpha: p.dark ? .35 : .15), blurRadius: selected ? 14 : 8)],
+            borderRadius: BorderRadius.circular(18),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: selected ? const [Color(0xFF2C4486), Color(0xFF101D45)] : const [Color(0xFF1A2A58), Color(0xFF0A1330)]),
+            boxShadow: [
+              if (selected) BoxShadow(color: const Color(0xFFFFC21A).withValues(alpha: .55), blurRadius: 18) else BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 8, offset: const Offset(0, 3)),
+            ],
           ),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            SizedBox(
-              height: 40,
-              child: Floaty(amplitude: selected ? 3.2 : 2, phase: cat.index * .21, tilt: selected ? .06 : .03, period: const Duration(milliseconds: 2600), child: Icon(icon, color: selected ? const Color(0xFFFFC21A) : Colors.white, size: 34)),
-            ),
-            const SizedBox(height: 2),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
-          ]),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Stack(fit: StackFit.expand, children: [
+              if (selected) DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(0, -.5), radius: .9, colors: [accent.withValues(alpha: .28), accent.withValues(alpha: 0)]))),
+              CustomPaint(painter: GlossPainter(strength: selected ? .2 : .12, reach: .5)),
+              Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Floaty(amplitude: selected ? 2.6 : 1.4, phase: cat.index * .21, tilt: selected ? .05 : .02, period: const Duration(milliseconds: 2600), child: IconMedallion(icon: icon, accent: accent, size: 44, selected: selected)),
+                const SizedBox(height: 6),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: selected ? const Color(0xFFFFE08A) : Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .2)),
+              ]),
+              if (selected) Positioned(left: 14, right: 14, bottom: 0, height: 3, child: DecoratedBox(decoration: BoxDecoration(borderRadius: const BorderRadius.vertical(top: Radius.circular(3)), gradient: const LinearGradient(colors: [Color(0x00FFC21A), Color(0xFFFFE08A), Color(0x00FFC21A)])))),
+              IgnorePointer(child: CustomPaint(painter: GoldRim(radius: 18, width: selected ? 2 : 1.2, opacity: selected ? 1 : .55, inner: selected))),
+            ]),
+          ),
         ),
       ),
     );

@@ -147,7 +147,7 @@ class _GamesScreenState extends State<GamesScreen> {
               },
               child: DecoratedBox(
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: context.bw.shadow, blurRadius: 14, offset: const Offset(0, 6))]),
-                child: GameArt(game: g, radius: 18, titleSize: 13, heart: true),
+                child: GameArt(game: g, radius: 18, titleSize: 13, heart: true, premium: true, shinePhase: (i * .23) % 1),
               ),
             );
           },
