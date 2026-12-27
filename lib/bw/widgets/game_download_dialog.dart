@@ -112,10 +112,9 @@ class _GameDownloadDialogState extends State<GameDownloadDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
-        child: Glass(
+        child: GlassPanel(
           radius: 30,
-          strength: 1.5,
-          blur: 8,
+          lightGlass: true,
           padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             SizedBox(

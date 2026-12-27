@@ -85,11 +85,10 @@ class _GameSplashState extends State<GameSplash> with SingleTickerProviderStateM
     return Scaffold(
       body: BwBackground(
         child: Center(
-          child: Glass(
+          child: GlassPanel(
             key: const ValueKey('game_splash'),
             radius: 34,
-            strength: 1.5,
-            blur: 8,
+            lightGlass: true,
             padding: const EdgeInsets.fromLTRB(26, 30, 26, 26),
             child: SizedBox(
               width: card - 52,

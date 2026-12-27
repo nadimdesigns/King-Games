@@ -5,14 +5,18 @@ import '../state.dart';
 
 /// Shared bottom-sheet chrome: drag handle, title, keyboard-aware padding.
 Future<T?> _sheet<T>(BuildContext context, {required String title, required Widget Function(BuildContext) body}) {
+  final dark = context.bw.dark;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useRootNavigator: true, // above the bottom bar even when opened from inside the Home tab's own Navigator
     showDragHandle: false,
+    // dark mode: a floating dark-glass card instead of the flat sheet
+    backgroundColor: dark ? Colors.transparent : null,
+    elevation: dark ? 0 : null,
     builder: (ctx) {
       final p = ctx.bw;
-      return SafeArea(
+      final content = SafeArea(
         child: Padding(
           padding: EdgeInsets.fromLTRB(20, 10, 20, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
           child: SingleChildScrollView(
@@ -23,6 +27,25 @@ Future<T?> _sheet<T>(BuildContext context, {required String title, required Widg
               const SizedBox(height: 14),
               body(ctx),
             ]),
+          ),
+        ),
+      );
+      if (!p.dark) return content;
+      return SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(10, 0, 10, 10 + MediaQuery.viewInsetsOf(ctx).bottom),
+          child: GlassPanel(
+            radius: 28,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: p.border, borderRadius: BorderRadius.circular(3)))),
+                const SizedBox(height: 16),
+                Text(title, style: TextStyle(color: p.text, fontSize: 20, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 14),
+                body(ctx),
+              ]),
+            ),
           ),
         ),
       );

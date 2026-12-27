@@ -13,10 +13,8 @@ class ProfileScreen extends StatelessWidget {
     final c = TextEditingController(text: profile.name == PlayerProfile.defaultName ? '' : profile.name);
     final name = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassDialog(
         key: const ValueKey('rename_dialog'),
-        backgroundColor: p.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: p.border)),
         title: Text(ctx.tr('Your name', 'আপনার নাম'), style: TextStyle(color: p.text, fontWeight: FontWeight.w800)),
         content: TextField(
           key: const ValueKey('rename_field'),
@@ -40,10 +38,8 @@ class ProfileScreen extends StatelessWidget {
     final p = context.bw;
     final yes = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassDialog(
         key: const ValueKey('reset_dialog'),
-        backgroundColor: p.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: p.border)),
         title: Text(ctx.tr('Reset all scores?', 'সব স্কোর মুছবেন?'), style: TextStyle(color: p.text, fontWeight: FontWeight.w800, fontSize: 18)),
         content: Text(ctx.tr('Your best scores and the games-played count go back to zero.', 'সেরা স্কোর ও খেলার সংখ্যা শূন্য হয়ে যাবে।'), style: TextStyle(color: p.textDim, height: 1.4)),
         actions: [
