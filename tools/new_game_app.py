@@ -63,10 +63,12 @@ def rewire(path):
             seen.add(line)
         out.append(line)
     open(path, 'w').write('\n'.join(out))
-rewire('lib/bw/games/game_registry.dart')
-for tf in os.listdir('test'):
-    if tf.endswith('.dart'): rewire(f'test/{tf}')
-sub('pubspec.yaml', '  olimpin_chess:\n    path: packages/olimpin_chess\n', f'  olimpin_chess:\n    path: packages/olimpin_chess\n  olimpin_{gid}:\n    path: packages/olimpin_{gid}\n') if f'olimpin_{gid}:' not in open('pubspec.yaml').read() else None
+# the hub no longer plays games (it offers each game's APK to download); the all-games test package and registry do
+rewire('tools/all_games/lib/game_registry.dart')
+for tf in os.listdir('tools/all_games/test'):
+    if tf.endswith('.dart'): rewire(f'tools/all_games/test/{tf}')
+sub('tools/all_games/pubspec.yaml', '  olimpin_chess:\n    path: ../../packages/olimpin_chess\n', f'  olimpin_chess:\n    path: ../../packages/olimpin_chess\n  olimpin_{gid}:\n    path: ../../packages/olimpin_{gid}\n') if f'olimpin_{gid}:' not in open('tools/all_games/pubspec.yaml').read() else None
+# (still by hand for a new game: its entry in lib/bw/data/games.dart, its file in lib/bw/downloads/game_apk.dart, the APK in downloads/)
 # ---- 2. the app, from the Chess template
 if os.path.exists(app): shutil.rmtree(app)
 def skip(d, names):

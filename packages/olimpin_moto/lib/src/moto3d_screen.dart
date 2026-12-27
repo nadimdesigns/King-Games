@@ -12,7 +12,7 @@ import 'package:olimpin_core/olimpin_core.dart';
 import 'moto3d_bundle.dart';
 import 'moto_game.dart';
 
-/// The bike game. On Android it runs as a real 3D scene (three.js / WebGL, bundled in `assets/moto3d/`); anywhere else, and when the
+/// The bike game. On Android it runs as a real 3D scene (three.js / WebGL, bundled as a string, see moto3d_bundle.dart); anywhere else, and when the
 /// phone cannot do WebGL, the Flutter-drawn game ([MotoGameScreen]) takes over.
 class MotoEntry extends StatelessWidget {
   const MotoEntry({super.key});

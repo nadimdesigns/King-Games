@@ -1,0 +1,38 @@
+name: olimpin_all_games
+description: "For developers only. Depends on every game package and runs the tests that cover all ten games together. Not an app and not shipped."
+publish_to: none
+version: 0.0.0
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  olimpin_core:
+    path: ../../packages/olimpin_core
+  olimpin_chess:
+    path: ../../packages/olimpin_chess
+  olimpin_moto:
+    path: ../../packages/olimpin_moto
+  olimpin_bounce:
+    path: ../../packages/olimpin_bounce
+  olimpin_archery:
+    path: ../../packages/olimpin_archery
+  olimpin_marriage29:
+    path: ../../packages/olimpin_marriage29
+  olimpin_cards:
+    path: ../../packages/olimpin_cards
+  olimpin_cricket:
+    path: ../../packages/olimpin_cricket
+  olimpin_penalty:
+    path: ../../packages/olimpin_penalty
+  olimpin_billiard:
+    path: ../../packages/olimpin_billiard
+  olimpin_carrom:
+    path: ../../packages/olimpin_carrom
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

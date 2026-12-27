@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:olimpin_core/olimpin_core.dart';
 
-import 'package:olimpin_chess/olimpin_chess.dart' show knight, paintPiece;
 
 /// The picture on a game's tile, drawn in code (no image files). [id] is the catalogue id of the game.
 class GameCover extends StatelessWidget {
@@ -31,8 +30,11 @@ class _CoverPainter extends CustomPainter {
             canvas.drawRect(Rect.fromLTWH(-36 + c * 12.0, -30 + r * 15.0, 12, 15), Paint()..color = (r + c).isEven ? const Color(0xFFF1DDB5) : const Color(0xFFA9613F));
           }
         }
-        paintPiece(canvas, const Rect.fromLTWH(-30, -42, 60, 60), knight);
-        paintPiece(canvas, const Rect.fromLTWH(-4, -22, 40, 40), -knight);
+        // a simple pawn (the real picture replaces this as soon as it is drawn)
+        final ivory = Paint()..color = const Color(0xFFF6EAD0);
+        canvas.drawCircle(const Offset(0, -26), 8, ivory);
+        canvas.drawPath(Path()..moveTo(-6, -19)..lineTo(6, -19)..lineTo(11, 8)..lineTo(-11, 8)..close(), ivory);
+        canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-15, 8, 30, 6), const Radius.circular(3)), ivory);
       case 'carrom':
         canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 70, height: 70), const Radius.circular(5)), Paint()..color = const Color(0xFF6B3A1E));
         canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: 62, height: 62), Paint()..color = const Color(0xFFEFD9A7));

@@ -12,7 +12,7 @@ class Game {
     this.shortName,
   });
 
-  /// Catalogue id; also picks the cover picture (`games/covers.dart`) and the playable screen (`games/game_registry.dart`).
+  /// Catalogue id; also picks the cover picture (`games/covers.dart`) and the download address of the game's own app (`downloads/game_apk.dart`).
   final String id;
   final String name;
   final String nameBn;

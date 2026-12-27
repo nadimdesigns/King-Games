@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.7+8
+version: 1.0.8+9
 
 environment:
   sdk: ^3.14.2
@@ -33,35 +33,12 @@ dependencies:
   material_ui: ^1.1.0
   olimpin_core:
     path: packages/olimpin_core
-  olimpin_chess:
-    path: packages/olimpin_chess
-  olimpin_moto:
-    path: packages/olimpin_moto
-  olimpin_bounce:
-    path: packages/olimpin_bounce
-  olimpin_archery:
-    path: packages/olimpin_archery
-  olimpin_marriage29:
-    path: packages/olimpin_marriage29
-  olimpin_cards:
-    path: packages/olimpin_cards
-  olimpin_cricket:
-    path: packages/olimpin_cricket
-  olimpin_penalty:
-    path: packages/olimpin_penalty
-  olimpin_billiard:
-    path: packages/olimpin_billiard
-  olimpin_carrom:
-    path: packages/olimpin_carrom
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   flutter_secure_storage: ^11.2.0
   shorebird_code_push: ^2.0.7
-  sensors_plus: ^7.1.1
-  webview_flutter: ^4.14.1
-  webview_flutter_android: ^4.14.1
   # Already in the app through path_provider_android (so no new native code, a patch can carry this): lets Dart ask Android's DownloadManager to fetch a game's APK.
   jni: ^1.3.0
   jni_flutter: ^1.1.1
@@ -92,7 +69,6 @@ flutter:
     - assets/app_icon.png
     - assets/bw/
     - assets/sfx/
-    - assets/moto3d/
     - shorebird.yaml
   fonts:
     - family: Comfortaa

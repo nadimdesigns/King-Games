@@ -62,3 +62,5 @@ packages/*/build/
 
 # the stand-alone game apps the King Games app downloads (see lib/bw/downloads/game_apk.dart)
 !downloads/*.apk
+tools/all_games/.dart_tool/
+tools/all_games/pubspec.lock

@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:king_games/bw/data/games.dart';
 import 'package:olimpin_archery/olimpin_archery.dart';
 import 'package:olimpin_billiard/olimpin_billiard.dart';
 import 'package:olimpin_bounce/olimpin_bounce.dart';
@@ -9,7 +8,7 @@ import 'package:olimpin_cards/olimpin_cards.dart';
 import 'package:olimpin_carrom/olimpin_carrom.dart';
 import 'package:olimpin_chess/olimpin_chess.dart';
 import 'package:olimpin_cricket/olimpin_cricket.dart';
-import 'package:king_games/bw/games/game_registry.dart';
+import 'package:olimpin_all_games/game_registry.dart';
 import 'package:olimpin_moto/olimpin_moto.dart';
 import 'package:olimpin_penalty/olimpin_penalty.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,25 +25,24 @@ Future<void> sizePhone(WidgetTester t) async {
 void main() {
   setUp(BestScores.reset);
 
-  test('the catalogue has the ten free games and every one opens a screen', () {
-    expect(kGames.map((g) => g.id), ['carrom', 'chess', 'cricket', 'penalty', 'billiard', 'moto', 'cards', 'marriage29', 'archery', 'bounce']);
-    for (final g in kGames) {
-      expect(playScreenFor(g), isA<Widget>(), reason: g.id);
+  test('the ten free games each have a screen', () {
+    for (final id in kGameIds) {
+      expect(playScreenFor(id), isA<Widget>(), reason: id);
     }
   });
 
   testWidgets('every game screen builds, runs a while and shows its frame', (t) async {
     await sizePhone(t);
-    for (final g in kGames) {
-      await t.pumpWidget(host(playScreenFor(g)));
+    for (final id in kGameIds) {
+      await t.pumpWidget(host(playScreenFor(id)));
       for (var i = 0; i < 30; i++) {
         await t.pump(const Duration(milliseconds: 50));
       }
-      if (g.id == 'moto') {
+      if (id == 'moto') {
         expect(find.byType(MotoGame), findsOneWidget); // the bike game is full screen, with its own back and sound buttons
       } else {
-        expect(find.byType(GameFrame), findsOneWidget, reason: g.id);
-        expect(find.byKey(const ValueKey('best_score')), findsOneWidget, reason: g.id);
+        expect(find.byType(GameFrame), findsOneWidget, reason: id);
+        expect(find.byKey(const ValueKey('best_score')), findsOneWidget, reason: id);
       }
       await t.pumpWidget(const SizedBox());
     }
@@ -52,7 +50,7 @@ void main() {
 
   group('Moto GP 3D', () {
     test('the bundled three.js game is among the assets and the entry falls back to the Flutter game off Android', () {
-      final html = File('assets/moto3d/index.html'), js = File('assets/moto3d/moto3d.js');
+      final html = File('../../moto3d/dist/index.html'), js = File('../../moto3d/dist/moto3d.js');
       expect(html.existsSync(), isTrue);
       expect(js.existsSync(), isTrue);
       expect(js.readAsStringSync(), contains('WebGLRenderer'));
@@ -66,7 +64,7 @@ void main() {
 
     testWidgets('the registry opens the entry, which shows the Flutter game here', (t) async {
       await sizePhone(t);
-      await t.pumpWidget(host(playScreenFor(gameById('moto'))));
+      await t.pumpWidget(host(playScreenFor('moto')));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.byType(MotoGame), findsOneWidget);
     });

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/games.dart';
 import 'package:olimpin_archery/olimpin_archery.dart';
 import 'package:olimpin_billiard/olimpin_billiard.dart';
 import 'package:olimpin_bounce/olimpin_bounce.dart';
@@ -12,8 +11,11 @@ import 'package:olimpin_marriage29/olimpin_marriage29.dart';
 import 'package:olimpin_moto/olimpin_moto.dart';
 import 'package:olimpin_penalty/olimpin_penalty.dart';
 
-/// The playable screen behind each catalogue entry.
-Widget playScreenFor(Game g) => switch (g.id) {
+/// The ten games, in the order of the King Games lobby.
+const List<String> kGameIds = ['carrom', 'chess', 'cricket', 'penalty', 'billiard', 'moto', 'cards', 'marriage29', 'archery', 'bounce'];
+
+/// The playable screen of each game (every game is its own app; this is only for tests that run them all).
+Widget playScreenFor(String id) => switch (id) {
       'carrom' => const CarromGameScreen(),
       'chess' => const ChessGameScreen(),
       'cricket' => const CricketGameScreen(),
@@ -24,5 +26,5 @@ Widget playScreenFor(Game g) => switch (g.id) {
       'marriage29' => const Marriage29GameScreen(),
       'archery' => const ArcheryGameScreen(),
       'bounce' => const BounceGameScreen(),
-      _ => throw ArgumentError('No game screen for ${g.id}'),
+      _ => throw ArgumentError('No game screen for $id'),
     };
