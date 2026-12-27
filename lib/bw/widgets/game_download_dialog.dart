@@ -144,7 +144,8 @@ class _GameDownloadDialogState extends State<GameDownloadDialog> {
             const SizedBox(height: 14),
             Opacity(
               opacity: busy ? .6 : 1,
-              child: GradientButton(key: const ValueKey('dl_cta'), label: cta, icon: _step == _Step.started ? Icons.check_rounded : Icons.download_rounded, height: 50, fontSize: 16, onTap: busy ? null : _onCta),
+              // no icon on purpose: a patch cannot add glyphs to the app's icon font, only the release can
+              child: GradientButton(key: const ValueKey('dl_cta'), label: cta, height: 50, fontSize: 16, onTap: busy ? null : _onCta),
             ),
             const SizedBox(height: 6),
             Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
