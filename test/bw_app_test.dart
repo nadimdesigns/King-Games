@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:king_games/bw/app.dart';
 import 'package:king_games/bw/data/games.dart';
+import 'package:king_games/bw/downloads/game_apk.dart';
 import 'package:king_games/bw/state.dart';
 import 'package:olimpin_core/olimpin_core.dart';
 
@@ -87,20 +88,17 @@ void main() {
     });
   }
 
-  testWidgets('tapping a game opens it', (tester) async {
+  testWidgets('tapping a game offers its app to download instead of opening it', (tester) async {
+    apkDownloader = _NoNet();
+    addTearDown(() => apkDownloader = AndroidApkDownloader());
     await _pump(tester);
     await tester.tap(find.byKey(const ValueKey('game_chess')));
-    await tester.pump(const Duration(milliseconds: 300)); // the tile's press animation ends and the route is pushed
+    await tester.pump(const Duration(milliseconds: 300)); // the tile's press animation ends
     await tester.pump(const Duration(milliseconds: 400));
-    // first the game's splash window, like the single-game app ...
-    expect(find.byKey(const ValueKey('game_splash')), findsOneWidget);
-    expect(find.byType(GameFrame), findsNothing);
-    await tester.pump(const Duration(milliseconds: 1500));
-    await _settle(tester);
-    // ... then the game itself
+    expect(find.byKey(const ValueKey('game_download_dialog')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dl_cta')), findsOneWidget);
+    expect(find.byType(GameFrame), findsNothing, reason: 'the game itself is not opened in the lobby');
     expect(find.byKey(const ValueKey('game_splash')), findsNothing);
-    expect(find.byType(GameFrame), findsOneWidget);
-    expect(find.byKey(const ValueKey('chess_board')), findsOneWidget);
   });
 
   testWidgets('the header trophy and the name pill jump to Scores and Profile', (tester) async {
@@ -240,4 +238,11 @@ void main() {
       expect(g.id, isNot(anyOf('slots', 'roulette', 'poker', 'fishing')));
     }
   });
+}
+
+class _NoNet implements ApkDownloader {
+  @override
+  Future<ApkProbe> probe(Uri url) async => const ApkProbe.ok(1048576);
+  @override
+  Future<void> start({required Uri url, required String fileName, required String title}) async {}
 }

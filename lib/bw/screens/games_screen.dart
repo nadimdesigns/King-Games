@@ -4,18 +4,10 @@ import 'package:olimpin_core/olimpin_core.dart';
 import '../data/games.dart';
 import '../state.dart';
 import '../widgets/app_icon_tile.dart';
-import '../games/game_registry.dart';
+import '../widgets/game_download_dialog.dart';
 
-/// Opens [g] above the bottom bar: first its splash window (as in the single-game apps), then the game.
-void openGame(BuildContext context, Game g) {
-  Navigator.of(context, rootNavigator: true).push(gameLaunchRoute(
-    heroId: 'i_${g.id}',
-    title: g.name,
-    titleBn: g.nameBn,
-    accent: g.colors.first,
-    builder: (_) => playScreenFor(g),
-  ));
-}
+/// Tapping a game: each game is its own app, so a dialog offers that app's APK to download (the game is not opened in here).
+void openGame(BuildContext context, Game g) => showGameDownloadDialog(context, g);
 
 enum GamesFilter { all, board, sports, arcade }
 
