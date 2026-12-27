@@ -10,12 +10,14 @@ import '../theme/palette.dart';
 /// Use it for every button and chip so they all share one look. [tint] colours the glass (white by default; gold for the
 /// selected state); [strength] makes it more or less milky.
 class Glass extends StatelessWidget {
-  const Glass({super.key, required this.child, this.radius = 20, this.padding = EdgeInsets.zero, this.tint = Colors.white, this.strength = 1, this.blur = 5, this.glow});
+  const Glass({super.key, required this.child, this.radius = 20, this.padding = EdgeInsets.zero, this.tint = Colors.white, this.strength = 1, this.blur = 0, this.glow});
   final Widget child;
   final double radius;
   final EdgeInsets padding;
   final Color tint;
   final double strength;
+  /// Blur of what is behind the glass. 0 by default: a blur layer costs a lot of GPU time on a phone (the lobby has ~20 glass pieces
+  /// at once) and the page behind is a smooth gradient, where it cannot be seen anyway. Only dialogs and sheets set it.
   final double blur;
 
   /// Optional coloured halo around the glass (for a selected or primary state).

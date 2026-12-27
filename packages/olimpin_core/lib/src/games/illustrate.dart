@@ -551,7 +551,7 @@ List<Item> _carromIcon() {
 /// A striped pool ball (the yellow 9): white, with a coloured band around it, and a white disc with the number on the band.
 /// Built from finely cut rings that follow the band, so its edges are crisp and the surface smooth, whatever the picture size.
 Mesh _stripedBall({Color stripe = const Color(0xFFF4B400), String number = '9'}) {
-  const seg = 220, rings = 148, halfBand = .62, tilt = .5;
+  const seg = 72, rings = 48, halfBand = .62, tilt = .5;
   const white = Color(0xFFFAF8F2);
   final ct = math.cos(tilt), st = math.sin(tilt);
   // the band's axis leans over, so the stripe runs across the ball at a slant (rotate about z)
